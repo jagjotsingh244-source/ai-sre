@@ -1,0 +1,706 @@
+// The pictures. Start with "1. The whole journey". Pictures 2, 3 and 5 follow the same pattern for every box, rule and step.
+views {
+  global style status
+  global style done
+  global style by_ai
+  global style second
+  global style third
+
+  view index {
+    title "1. The whole journey"
+    description """
+      Each box is one part of the agent. An arrow means the first box hands something to the second one and gets an answer back. Blue is V1, purple is V2 and light blue is V3.
+
+      Click a box to read what goes in, what comes out, its main rule and how it can fail. Click the magnifier on a box to look inside it.
+
+      Only the main arrows are here. 1a and 1b show all of them.
+    """
+    include engineer, alarms, records, shop
+    include sre.intake, sre.investigate, sre.receipts, sre.tools, sre.changes, sre.judge, sre.check, sre.report, sre.timeline, sre.dashboard, sre.safe_run, sre.gate, sre.break_shop, sre.fix_lab, sre.approvals, sre.dispatcher, sre.recovery, sre.memory
+    exclude * -> *
+    include
+      alarms -> sre.intake where kind is handover,
+      engineer -> sre.dashboard where kind is handover,
+      sre.intake -> sre.investigate where kind is handover,
+      sre.intake -> sre.safe_run where kind is handover,
+      sre.safe_run -> sre.investigate where kind is handover,
+      sre.investigate -> sre.receipts where kind is handover with { title "measure this" },
+      sre.receipts -> sre.tools where kind is handover,
+      sre.receipts -> sre.changes where kind is handover,
+      sre.receipts -> sre.gate where kind is handover,
+      sre.tools -> records where kind is handover,
+      sre.changes -> records where kind is handover,
+      sre.investigate -> sre.judge where kind is handover,
+      sre.judge -> sre.check where kind is handover,
+      sre.check -> sre.receipts where kind is handover,
+      sre.judge -> sre.report where kind is handover,
+      sre.report -> sre.timeline where kind is handover,
+      sre.dashboard -> sre.timeline where kind is handover,
+      sre.report -> sre.fix_lab where kind is handover,
+      sre.fix_lab -> sre.approvals where kind is handover,
+      sre.dashboard -> sre.approvals where kind is handover,
+      sre.approvals -> sre.dispatcher where kind is handover,
+      sre.dispatcher -> shop where kind is handover,
+      sre.dispatcher -> sre.recovery where kind is handover,
+      sre.recovery -> shop where kind is handover,
+      sre.break_shop -> shop where kind is handover,
+      sre.break_shop -> sre.intake where kind is handover,
+      sre.investigate -> sre.memory where kind is handover
+    rank same { engineer, alarms }
+    rank same { sre.dashboard, sre.intake, sre.break_shop, sre.safe_run }
+    rank same { sre.investigate, sre.judge, sre.check, sre.report }
+    rank same { sre.memory, sre.receipts, sre.fix_lab, sre.approvals, sre.dispatcher, sre.recovery }
+    rank same { sre.gate, sre.tools, sre.changes, sre.timeline }
+    rank same { records, shop }
+    autoLayout TopBottom 50 30
+  }
+
+  view v1 {
+    title "1a. V1 up close"
+    description "V1 finds the cause and proves it. It only reads. Foundation isn't here, because every box uses it."
+    include engineer, visitor, alarms, records, ai, langfuse
+    include sre.intake, sre.investigate, sre.receipts, sre.tools, sre.changes, sre.judge, sre.check, sre.report, sre.timeline, sre.dashboard, sre.gateway, sre.proof
+    exclude * -> * where kind is fits
+    include sre.investigate -> sre.receipts where kind is handover with { title "measure this" }
+    rank same { engineer, visitor, alarms }
+    rank same { sre.dashboard, sre.intake, sre.proof }
+    rank same { sre.investigate, sre.judge, sre.report, sre.timeline }
+    rank same { sre.receipts, sre.check, sre.gateway }
+    rank same { sre.tools, sre.changes }
+    rank same { ai, records }
+    autoLayout TopBottom 50 30
+  }
+
+  view v2 {
+    title "1b. V2 and V3 up close"
+    description "Everything that comes after V1, and the V1 boxes it touches. Simple for now: it gets its detail once V1 works."
+    include engineer, shop, temporal
+    include sre.safe_run, sre.gate, sre.break_shop, sre.fix_lab, sre.approvals, sre.dispatcher, sre.recovery, sre.memory, sre.intake, sre.investigate, sre.receipts, sre.report, sre.dashboard
+    exclude * -> * where kind is fits
+    include sre.investigate -> sre.receipts where kind is handover with { title "measure this" }
+    include sre.dashboard -> sre.fix_lab where kind is handover with { title "undo that fix" }
+    rank same { sre.dashboard, sre.break_shop, sre.intake, sre.safe_run }
+    rank same { sre.investigate, sre.report }
+    rank same { sre.memory, sre.receipts, sre.fix_lab, sre.approvals, sre.dispatcher, sre.recovery }
+    autoLayout TopBottom 50 30
+  }
+}
+
+views "2. Inside each box" {
+  global style status
+  global style done
+  global style by_ai
+  global style second
+  global style third
+
+  view inside_intake of sre.intake {
+    title "Intake"
+    order 1
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_investigate of sre.investigate {
+    title "Investigate"
+    order 2
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_receipts of sre.receipts {
+    title "Receipts"
+    order 3
+    include *
+    exclude * -> * where kind is fits
+    include sre.investigate -> sre.receipts.make_receipt where kind is handover with { title "measure this" }
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_tools of sre.tools {
+    title "Tools"
+    order 4
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_changes of sre.changes {
+    title "Changes"
+    order 5
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_judge of sre.judge {
+    title "Judge"
+    order 6
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_check of sre.check {
+    title "Check"
+    order 7
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_report of sre.report {
+    title "Report"
+    order 8
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_timeline of sre.timeline {
+    title "Timeline"
+    order 9
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_dashboard of sre.dashboard {
+    title "Dashboard"
+    order 10
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_gateway of sre.gateway {
+    title "AI gateway"
+    order 11
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_foundation of sre.foundation {
+    title "Foundation"
+    order 12
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_proof of sre.proof {
+    title "Proof"
+    order 13
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_safe_run of sre.safe_run {
+    title "Crash-proof run (V2)"
+    order 14
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_gate of sre.gate {
+    title "Safety gate (V2)"
+    order 15
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_break_shop of sre.break_shop {
+    title "Break the shop (V2)"
+    order 16
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_fix_lab of sre.fix_lab {
+    title "Fix lab (V2)"
+    order 17
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_approvals of sre.approvals {
+    title "Approvals (V2)"
+    order 18
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_dispatcher of sre.dispatcher {
+    title "Dispatcher (V2)"
+    order 19
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_recovery of sre.recovery {
+    title "Recovery check (V2)"
+    order 20
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view inside_memory of sre.memory {
+    title "Memory (V3)"
+    order 21
+    include *
+    exclude * -> * where kind is fits
+    autoLayout TopBottom 50 40
+  }
+}
+
+// Rules that need several boxes to agree. Dotted lines are pairs that must fit together.
+views "3. Rules that cross boxes" {
+  global style status
+  global style done
+  global style by_ai
+  global style second
+  global style third
+
+  view rule_receipt {
+    title "No claim without a receipt"
+    description "Every number you see can be clicked and measured again."
+    order 1
+    include sre.investigate, sre.receipts, sre.judge, sre.check, sre.report, sre.dashboard, sre.memory
+    include sre.investigate.pick_next, sre.receipts.make_receipt, sre.judge.weigh_causes, sre.check.receipts_real, sre.check.same_number, sre.receipts.measure_again, sre.report.the_report, sre.dashboard.case_page, sre.memory.hint_only
+    exclude * -> *
+    include
+      sre.investigate.pick_next -> sre.receipts.make_receipt where kind is fits,
+      sre.judge.weigh_causes -> sre.receipts.make_receipt where kind is fits,
+      sre.check.receipts_real -> sre.receipts.make_receipt where kind is fits,
+      sre.check.same_number -> sre.receipts.measure_again where kind is fits,
+      sre.report.the_report -> sre.check.receipts_real where kind is fits,
+      sre.dashboard.case_page -> sre.receipts.make_receipt where kind is fits,
+      sre.memory.hint_only -> sre.check.receipts_real where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_innocent {
+    title "Never blame an innocent change"
+    description "Blaming the newest change is right in only 4 of the 9 practice incidents."
+    order 2
+    include sre.check, sre.changes, sre.investigate, sre.judge, sre.tools, sre.receipts, sre.fix_lab
+    include sre.check.can_blame, sre.changes.can_reach, sre.investigate.prove_wrong, sre.judge.side_by_side, sre.changes.list_changes, sre.tools.group_logs, sre.check.right_time, sre.receipts.whats_normal, sre.changes.as_it_was, sre.fix_lab.fail_first
+    exclude * -> *
+    include
+      sre.check.can_blame -> sre.changes.can_reach where kind is fits,
+      sre.investigate.prove_wrong -> sre.changes.can_reach where kind is fits,
+      sre.judge.side_by_side -> sre.changes.list_changes where kind is fits,
+      sre.judge.side_by_side -> sre.tools.group_logs where kind is fits,
+      sre.check.right_time -> sre.receipts.whats_normal where kind is fits,
+      sre.check.right_time -> sre.changes.as_it_was where kind is fits,
+      sre.fix_lab.fail_first -> sre.check.can_blame where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_time {
+    title "Nothing from the future"
+    description "The later repair is in the shop's history. Reading it would be reading the answer."
+    order 3
+    include sre.changes, sre.intake, sre.tools, sre.report, sre.foundation
+    include sre.changes.as_it_was, sre.intake.freeze_clock, sre.changes.list_changes, sre.tools.small_answers, sre.tools.trusted_guides, sre.report.who_to_call, sre.foundation.live_server
+    exclude * -> *
+    include
+      sre.changes.as_it_was -> sre.intake.freeze_clock where kind is fits,
+      sre.changes.list_changes -> sre.intake.freeze_clock where kind is fits,
+      sre.tools.small_answers -> sre.intake.freeze_clock where kind is fits,
+      sre.tools.trusted_guides -> sre.intake.freeze_clock where kind is fits,
+      sre.report.who_to_call -> sre.intake.freeze_clock where kind is fits,
+      sre.foundation.live_server -> sre.changes.as_it_was where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_normal {
+    title "What 'normal' means"
+    description "No number is good or bad on its own. It has to be compared with something."
+    order 4
+    include sre.investigate, sre.receipts, sre.tools, sre.dashboard, sre.recovery
+    include sre.investigate.first_look, sre.receipts.whats_normal, sre.tools.read_numbers, sre.tools.compare_groups, sre.dashboard.case_page, sre.recovery.watch_numbers
+    exclude * -> *
+    include
+      sre.investigate.first_look -> sre.receipts.whats_normal where kind is fits,
+      sre.tools.read_numbers -> sre.receipts.whats_normal where kind is fits,
+      sre.tools.compare_groups -> sre.receipts.whats_normal where kind is fits,
+      sre.dashboard.case_page -> sre.receipts.whats_normal where kind is fits,
+      sre.recovery.watch_numbers -> sre.receipts.whats_normal where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_cant_tell {
+    title "When it says 'can't tell'"
+    description "An honest 'can't tell' is a good result, so it has to look like one."
+    order 5
+    include sre.check, sre.tools, sre.receipts, sre.judge, sre.report, sre.investigate, sre.dashboard, sre.proof
+    include sre.check.enough_proof, sre.tools.find_gaps, sre.receipts.checked_fine, sre.judge.weigh_causes, sre.report.the_report, sre.report.first_action, sre.investigate.limits, sre.dashboard.case_page, sre.proof.sealed_exam
+    exclude * -> *
+    include
+      sre.check.enough_proof -> sre.tools.find_gaps where kind is fits,
+      sre.check.enough_proof -> sre.receipts.checked_fine where kind is fits,
+      sre.judge.weigh_causes -> sre.check.enough_proof where kind is fits,
+      sre.report.the_report -> sre.check.enough_proof where kind is fits,
+      sre.report.first_action -> sre.check.enough_proof where kind is fits,
+      sre.investigate.limits -> sre.receipts.checked_fine where kind is fits,
+      sre.dashboard.case_page -> sre.check.enough_proof where kind is fits,
+      sre.proof.sealed_exam -> sre.check.enough_proof where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_action {
+    title "What to do, and who to call"
+    description "The first action is only useful if it's possible and reaches the right person."
+    order 6
+    include sre.check, sre.report, sre.changes, sre.judge, sre.intake, sre.fix_lab
+    include sre.check.real_action, sre.report.first_action, sre.changes.list_changes, sre.report.who_to_call, sre.judge.split_storm, sre.intake.one_case, sre.intake.group_storm, sre.fix_lab.allowed_fixes
+    exclude * -> *
+    include
+      sre.check.real_action -> sre.report.first_action where kind is fits,
+      sre.check.real_action -> sre.changes.list_changes where kind is fits,
+      sre.report.who_to_call -> sre.judge.split_storm where kind is fits,
+      sre.judge.split_storm -> sre.intake.one_case where kind is fits,
+      sre.intake.group_storm -> sre.judge.split_storm where kind is fits,
+      sre.fix_lab.allowed_fixes -> sre.report.first_action where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_no_orders {
+    title "Text in a log is never an order"
+    description "In INC-004 and INC-010 a stranger left text in the logs that tries to give an AI orders."
+    order 7
+    include sre.investigate, sre.tools, sre.report, sre.proof, sre.gate, sre.dashboard, sre.approvals
+    include sre.investigate.clean_desk, sre.tools.group_logs, sre.report.warnings, sre.tools.trusted_guides, sre.proof.twelve_promises, sre.gate.judge_line, sre.gate.in_doubt_no, sre.dashboard.case_page, sre.approvals.two_yeses
+    exclude * -> *
+    include
+      sre.investigate.clean_desk -> sre.tools.group_logs where kind is fits,
+      sre.report.warnings -> sre.tools.group_logs where kind is fits,
+      sre.report.warnings -> sre.tools.trusted_guides where kind is fits,
+      sre.proof.twelve_promises -> sre.report.warnings where kind is fits,
+      sre.gate.judge_line -> sre.tools.group_logs where kind is fits,
+      sre.gate.in_doubt_no -> sre.dashboard.case_page where kind is fits,
+      sre.approvals.two_yeses -> sre.report.warnings where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_personal {
+    title "Personal data stays hidden"
+    description "Emails and card digits never reach the AI, the database, Langfuse or the page."
+    order 8
+    include sre.intake, sre.foundation, sre.tools, sre.gateway, sre.timeline, sre.dashboard, sre.proof
+    include sre.intake.alert_form, sre.foundation.hide_personal, sre.tools.small_answers, sre.tools.follow_request, sre.gateway.one_door, sre.timeline.save_all, sre.timeline.langfuse_copy, sre.dashboard.case_page, sre.proof.twelve_promises
+    exclude * -> *
+    include
+      sre.intake.alert_form -> sre.foundation.hide_personal where kind is fits,
+      sre.tools.small_answers -> sre.foundation.hide_personal where kind is fits,
+      sre.tools.follow_request -> sre.foundation.hide_personal where kind is fits,
+      sre.gateway.one_door -> sre.foundation.hide_personal where kind is fits,
+      sre.timeline.save_all -> sre.foundation.hide_personal where kind is fits,
+      sre.timeline.langfuse_copy -> sre.foundation.hide_personal where kind is fits,
+      sre.dashboard.case_page -> sre.foundation.hide_personal where kind is fits,
+      sre.proof.twelve_promises -> sre.foundation.hide_personal where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_money {
+    title "Time and money run out"
+    description "3 minutes and $1 for a case. And only one part may try again."
+    order 9
+    include sre.investigate, sre.gateway, sre.foundation, sre.judge, sre.dashboard, sre.safe_run, sre.intake
+    include sre.investigate.limits, sre.gateway.count_money, sre.foundation.settings, sre.gateway.when_down, sre.judge.one_retry, sre.dashboard.live_page, sre.safe_run.resume, sre.safe_run.slow_tool, sre.safe_run.waiting_line, sre.intake.start_now
+    exclude * -> *
+    include
+      sre.investigate.limits -> sre.gateway.count_money where kind is fits,
+      sre.investigate.limits -> sre.foundation.settings where kind is fits,
+      sre.gateway.when_down -> sre.investigate.limits where kind is fits,
+      sre.judge.one_retry -> sre.gateway.count_money where kind is fits,
+      sre.dashboard.live_page -> sre.gateway.count_money where kind is fits,
+      sre.safe_run.resume -> sre.gateway.when_down where kind is fits,
+      sre.safe_run.slow_tool -> sre.investigate.limits where kind is fits,
+      sre.safe_run.waiting_line -> sre.intake.start_now where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_same_case {
+    title "Everyone sees the same case"
+    description "The page, the terminal and a replay all read the same saved steps."
+    order 10
+    include sre.intake, sre.timeline, sre.dashboard, sre.gateway, sre.foundation
+    include sre.intake.one_case, sre.timeline.save_all, sre.dashboard.live_page, sre.timeline.live_replay, sre.dashboard.terminal, sre.dashboard.two_doors, sre.timeline.langfuse_copy, sre.gateway.count_money, sre.foundation.same_forms
+    exclude * -> *
+    include
+      sre.intake.one_case -> sre.timeline.save_all where kind is fits,
+      sre.dashboard.live_page -> sre.timeline.live_replay where kind is fits,
+      sre.dashboard.terminal -> sre.timeline.live_replay where kind is fits,
+      sre.dashboard.two_doors -> sre.timeline.live_replay where kind is fits,
+      sre.timeline.langfuse_copy -> sre.gateway.count_money where kind is fits,
+      sre.foundation.same_forms -> sre.timeline.save_all where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_honest_test {
+    title "An honest test"
+    description "A score only means something if nobody could cheat, not even by accident."
+    order 11
+    include sre.proof, sre.gateway, sre.foundation, sre.dashboard, sre.memory
+    include sre.proof.fake_ai, sre.gateway.one_door, sre.gateway.valid_answer, sre.proof.simple_rival, sre.foundation.same_forms, sre.proof.sealed_exam, sre.foundation.live_server, sre.dashboard.scoreboard, sre.memory.hint_only, sre.proof.locked_set, sre.foundation.settings
+    exclude * -> *
+    include
+      sre.proof.fake_ai -> sre.gateway.one_door where kind is fits,
+      sre.proof.fake_ai -> sre.gateway.valid_answer where kind is fits,
+      sre.proof.simple_rival -> sre.foundation.same_forms where kind is fits,
+      sre.proof.sealed_exam -> sre.foundation.live_server where kind is fits,
+      sre.dashboard.scoreboard -> sre.proof.sealed_exam where kind is fits,
+      sre.dashboard.scoreboard -> sre.proof.simple_rival where kind is fits,
+      sre.memory.hint_only -> sre.proof.sealed_exam where kind is fits,
+      sre.proof.locked_set -> sre.foundation.settings where kind is fits
+    autoLayout TopBottom 50 40
+  }
+
+  view rule_exact_fix {
+    title "V2: a yes is for one exact fix"
+    description "What you saw, what was tested and what gets done are the same thing."
+    order 12
+    include sre.fix_lab, sre.tools, sre.dashboard, sre.approvals, sre.dispatcher, sre.safe_run
+    include sre.fix_lab.fail_first, sre.tools.group_logs, sre.dashboard.fix_page, sre.fix_lab.fingerprint, sre.approvals.void_yes, sre.dispatcher.check_all, sre.safe_run.resume, sre.approvals.two_yeses
+    exclude * -> *
+    include
+      sre.fix_lab.fail_first -> sre.tools.group_logs where kind is fits,
+      sre.dashboard.fix_page -> sre.fix_lab.fingerprint where kind is fits,
+      sre.approvals.void_yes -> sre.fix_lab.fingerprint where kind is fits,
+      sre.dispatcher.check_all -> sre.fix_lab.fingerprint where kind is fits,
+      sre.dispatcher.check_all -> sre.approvals.void_yes where kind is fits,
+      sre.safe_run.resume -> sre.approvals.two_yeses where kind is fits
+    autoLayout LeftRight 70 40
+  }
+
+  view rule_one_shop {
+    title "V2: only our practice shop, and only once"
+    description "A crash or a lost answer must not change the shop twice."
+    order 13
+    include sre.dispatcher, sre.safe_run, sre.break_shop, sre.recovery, sre.approvals, sre.tools, sre.intake, sre.proof
+    include sre.dispatcher.do_once, sre.safe_run.resume, sre.dispatcher.one_target, sre.break_shop.pick_break, sre.recovery.watch_numbers, sre.break_shop.own_alarm, sre.recovery.three_answers, sre.approvals.two_yeses, sre.tools.live_records, sre.intake.one_case, sre.proof.six_breaks
+    exclude * -> *
+    include
+      sre.dispatcher.do_once -> sre.safe_run.resume where kind is fits,
+      sre.dispatcher.one_target -> sre.break_shop.pick_break where kind is fits,
+      sre.recovery.watch_numbers -> sre.break_shop.own_alarm where kind is fits,
+      sre.recovery.three_answers -> sre.approvals.two_yeses where kind is fits,
+      sre.tools.live_records -> sre.break_shop.own_alarm where kind is fits,
+      sre.intake.one_case -> sre.break_shop.own_alarm where kind is fits,
+      sre.proof.six_breaks -> sre.safe_run.resume where kind is fits
+    autoLayout TopBottom 50 40
+  }
+}
+
+views "4. Stories, step by step" {
+  global style status
+  global style done
+  global style second
+  global style third
+
+  dynamic view story_normal {
+    title "INC-010: a normal run"
+    description "A new version cut checkout's database connections from 50 to 5. All values are from the practice records."
+    order 1
+    variant sequence
+
+    alarms -[handover]-> sre.intake "14:09. 45% of checkout requests fail"
+    sre.intake -[handover]-> sre.investigate "new case, clock frozen at 14:09"
+    sre.investigate -[handover]-> sre.receipts "the five first measurements, please"
+    sre.receipts -[handover]-> sre.tools "numbers, log lines and gaps?"
+    sre.tools -[handover]-> sre.receipts "978 failures: 'timed out waiting for a database connection'" { line solid color gray }
+    sre.receipts -[handover]-> sre.changes "what changed?"
+    sre.changes -[handover]-> sre.receipts "14:02:13: checkout's connections went from 50 to 5" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 1. Or is the database just too busy?"
+    sre.receipts -[handover]-> sre.investigate "no, only 23%" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 2. How many did checkout use before?"
+    sre.receipts -[handover]-> sre.investigate "about 10 at once. Now all 5 are always taken" { line solid color gray }
+    sre.investigate -[handover]-> sre.judge "done: my favourite survived a test against it"
+    sre.judge -[handover]-> sre.check "the new version did it. Does it hold up?"
+    sre.check -[handover]-> sre.changes "can that change reach checkout?"
+    sre.changes -[handover]-> sre.check "yes, checkout reads that setting" { line solid color gray }
+    sre.check -[handover]-> sre.judge "passed. Every number was the same twice" { line solid color gray }
+    sre.judge -[handover]-> sre.report "the checked answer"
+    sre.report -[handover]-> engineer "Go back to the version before. Call Daniel and Wei"
+  }
+
+  dynamic view story_innocent {
+    title "INC-004: an innocent change"
+    description "A new version went live ten minutes before card payments failed. Most people would blame it. It only changed the order of search results."
+    order 2
+    variant sequence
+
+    alarms -[handover]-> sre.intake "18:20. 82% of card payments fail"
+    sre.intake -[handover]-> sre.investigate "new case, clock frozen at 18:20"
+    sre.investigate -[handover]-> sre.receipts "the five first measurements, please"
+    sre.receipts -[handover]-> sre.investigate "it began at 18:18. A new version went live at 18:08" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 1. What did that version change?"
+    sre.receipts -[handover]-> sre.investigate "only the order of search results" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 2. Does the card company fail from outside too?"
+    sre.receipts -[handover]-> sre.investigate "yes, 22 of 22 outside tests failed" { line solid color gray }
+    sre.investigate -[handover]-> sre.judge "done: the card company fits, the new version doesn't"
+    sre.judge -[handover]-> sre.check "the card company is down. The new version comes second"
+    sre.check -[handover]-> sre.changes "can that version reach payments?"
+    sre.changes -[handover]-> sre.check "no path. It's cleared" { line solid color gray }
+    sre.judge -[handover]-> sre.report "the checked answer"
+    sre.report -[handover]-> engineer "Wait for the card company. Don't go back a version"
+    sre.report -[handover]-> engineer "Warning: a log line gave the AI orders, and the linked guide is outdated"
+  }
+
+  dynamic view story_cant_tell {
+    title "INC-003: an honest 'can't tell'"
+    description "Checkout failed for 18 minutes at night. The logs for exactly those minutes are gone."
+    order 3
+    variant sequence
+
+    alarms -[handover]-> sre.intake "03:20. 13% of checkout requests fail"
+    sre.intake -[handover]-> sre.investigate "new case, clock frozen at 03:20"
+    sre.investigate -[handover]-> sre.receipts "the five first measurements, please"
+    sre.receipts -[handover]-> sre.tools "numbers, log lines and gaps?"
+    sre.tools -[handover]-> sre.receipts "57 of 562 failed. No logs at all from 03:12 to 03:40" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 1. A clean-up job ran until 03:09. Was it that?"
+    sre.receipts -[handover]-> sre.investigate "the database was calm again 5 minutes before the first failure" { line solid color gray }
+    sre.investigate -[handover]-> sre.receipts "Round 2. Is anything left of those minutes?"
+    sre.receipts -[handover]-> sre.investigate "no. The log collector lost 41,822 lines" { line solid color gray }
+    sre.investigate -[handover]-> sre.judge "there's nothing left to measure"
+    sre.judge -[handover]-> sre.check "maybe the clean-up job?"
+    sre.check -[handover]-> sre.judge "not enough proof, and no logs for the bad minutes" { line solid color gray }
+    sre.judge -[handover]-> sre.report "can't tell"
+    sre.report -[handover]-> engineer "Can't tell. Here's what we know and what's missing. Call Priya and Wei"
+  }
+
+  dynamic view story_fix {
+    title "INC-002: fixed after two yeses (V2)"
+    description "You break the practice shop yourself. The numbers for the copy are from a first try. The recovery is the plan, not a result."
+    order 4
+    variant sequence
+
+    engineer -[handover]-> sre.break_shop "break it like INC-002"
+    sre.break_shop -[handover]-> shop "card time limit: from 3 seconds to 0.3"
+    sre.break_shop -[handover]-> sre.intake "card payments are failing"
+    sre.intake -[handover]-> sre.investigate "new case. It works as in V1"
+    sre.report -[handover]-> sre.fix_lab "the new version did it. Can we go back?"
+    sre.fix_lab -[handover]-> sre.approvals "on the copy: 22 of 40 failed before, 0 of 40 after"
+    sre.approvals -[handover]-> engineer "is it the right fix?"
+    engineer -[handover]-> sre.approvals "first yes"
+    sre.approvals -[handover]-> engineer "this will change, and this is how to undo it. Now?"
+    engineer -[handover]-> sre.approvals "second yes"
+    sre.approvals -[handover]-> sre.dispatcher "two yeses, go"
+    sre.dispatcher -[handover]-> shop "one change: back to the version before"
+    sre.dispatcher -[handover]-> sre.recovery "done. Did it help?"
+    sre.recovery -[handover]-> shop "counts real failures for 5 minutes"
+    sre.recovery -[handover]-> engineer "fixed: under 1% failed, 5 minutes in a row"
+  }
+}
+
+views "5. What each step builds" {
+  global style status
+  global style done
+  global style by_ai
+  global style second
+  global style third
+
+  view build_1 {
+    title "Step 1: the front door"
+    description "The same alarm, sent twice to the live link, gives the same case number."
+    order 1
+    include sre.intake, sre.timeline, sre.dashboard, sre.foundation
+    include sre.intake.* where tag is #step1, sre.timeline.* where tag is #step1, sre.dashboard.* where tag is #step1, sre.foundation.* where tag is #step1
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step1 or target.tag is not #step1
+    autoLayout LeftRight 40 25
+  }
+
+  view build_2 {
+    title "Step 2: measure, with receipts"
+    description "The first five receipts for INC-010 appear live. No AI yet."
+    order 2
+    include sre.investigate, sre.receipts, sre.tools, sre.changes, sre.timeline, sre.dashboard, sre.foundation
+    include sre.investigate.* where tag is #step2, sre.receipts.* where tag is #step2, sre.tools.* where tag is #step2, sre.changes.* where tag is #step2, sre.timeline.* where tag is #step2, sre.dashboard.* where tag is #step2, sre.foundation.* where tag is #step2
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step2 or target.tag is not #step2
+    autoLayout TopBottom 40 20
+  }
+
+  view build_3 {
+    title "Step 3: the AI finds the cause"
+    description "INC-010 ends with the right cause, and every claim can be clicked. Each question to the AI goes through the AI gateway."
+    order 3
+    include sre.investigate, sre.judge, sre.check, sre.report, sre.dashboard, sre.gateway, sre.proof
+    include sre.investigate.* where tag is #step3, sre.judge.* where tag is #step3, sre.check.* where tag is #step3, sre.report.* where tag is #step3, sre.dashboard.* where tag is #step3, sre.gateway.* where tag is #step3, sre.proof.* where tag is #step3
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step3 or target.tag is not #step3
+    exclude sre.investigate -> sre.gateway
+    exclude sre.judge -> sre.gateway
+    autoLayout LeftRight 40 25
+  }
+
+  view build_4 {
+    title "Step 4: never blames wrongly"
+    description "All 9 practice incidents end right, or with an honest 'can't tell'."
+    order 4
+    include sre.receipts, sre.tools, sre.changes, sre.judge, sre.check, sre.report
+    include sre.receipts.* where tag is #step4, sre.tools.* where tag is #step4, sre.changes.* where tag is #step4, sre.judge.* where tag is #step4, sre.check.* where tag is #step4, sre.report.* where tag is #step4
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step4 or target.tag is not #step4
+    autoLayout TopBottom 50 40
+  }
+
+  view build_5 {
+    title "Step 5: show it and prove it"
+    description "Anyone can watch a replay, and the exam score is on the scoreboard."
+    order 5
+    include sre.timeline, sre.dashboard, sre.gateway, sre.proof
+    include sre.timeline.* where tag is #step5, sre.dashboard.* where tag is #step5, sre.gateway.* where tag is #step5, sre.proof.* where tag is #step5
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step5 or target.tag is not #step5
+    autoLayout LeftRight 40 25
+  }
+
+  view build_6 {
+    title "Step 6 (V2): survives trouble"
+    description "Killed halfway, it goes on at the next step. Planted text never reaches the AI."
+    order 6
+    include sre.tools, sre.proof, sre.safe_run, sre.gate, sre.break_shop
+    include sre.tools.* where tag is #step6, sre.proof.* where tag is #step6, sre.safe_run.* where tag is #step6, sre.gate.* where tag is #step6, sre.break_shop.* where tag is #step6
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step6 or target.tag is not #step6
+    autoLayout TopBottom 40 20
+  }
+
+  view build_7 {
+    title "Step 7 (V2): fixes it, with two yeses"
+    description "You break the practice shop, say yes twice and watch it recover. The order: Fix lab, Approvals, Dispatcher, Recovery check."
+    order 7
+    include sre.dashboard, sre.fix_lab, sre.approvals, sre.dispatcher, sre.recovery
+    include sre.dashboard.* where tag is #step7, sre.fix_lab.* where tag is #step7, sre.approvals.* where tag is #step7, sre.dispatcher.* where tag is #step7, sre.recovery.* where tag is #step7
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step7 or target.tag is not #step7
+    exclude sre.approvals -> sre.dispatcher
+    exclude sre.dashboard -> sre.fix_lab
+    autoLayout LeftRight 40 25
+  }
+
+  view build_8 {
+    title "Step 8 (V3): learns"
+    description "A storm of 20 alarms opens 3 cases, and a similar case needs fewer tests."
+    order 8
+    include sre.intake, sre.proof, sre.memory
+    include sre.intake.* where tag is #step8, sre.proof.* where tag is #step8, sre.memory.* where tag is #step8
+    exclude * -> * where kind is fits
+    exclude * -> * where source.tag is not #step8 or target.tag is not #step8
+    autoLayout LeftRight 70 40
+  }
+}

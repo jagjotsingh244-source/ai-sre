@@ -1,0 +1,152 @@
+// What one box hands to another. The first box always starts it, and gets an answer back.
+// These are the only ways boxes may use each other.
+model {
+  // From outside
+  alarms -[handover]-> sre.intake.alert_form "something's wrong"
+  engineer -[handover]-> sre.dashboard.two_doors "watches, decides"
+  visitor -[handover]-> sre.dashboard.two_doors "watches a replay"
+
+  // A new case
+  sre.dashboard.two_doors -[handover]-> sre.intake.alert_form "look into this alarm" {
+    description "Gives: an alarm, sent from the page or the terminal, with the passcode already checked. Gets: the case number, or the reason why not."
+  }
+  sre.intake.start_now -[handover]-> sre.investigate.first_look "new case" {
+    description "Gives: the case, the frozen time and the version that was live. Gets: nothing back. The case goes on in the background."
+  }
+
+  // Measuring
+  sre.investigate.first_look -[handover]-> sre.receipts.make_receipt "measure these five" {
+    description "Gives: the five fixed questions. Gets: five receipts, or 'missing' with the reason."
+  }
+  sre.investigate.pick_next -[handover]-> sre.receipts.make_receipt "measure this" {
+    description "Gives: a tool, a service, the minutes and what it hopes to learn. Gets: a receipt, or a clear no."
+  }
+  sre.receipts.make_receipt -[handover]-> sre.tools.small_answers "what do the records say?" {
+    description "Gives: the question. Gets: a small answer with the total count, personal data already hidden, or a clear no."
+  }
+  sre.receipts.make_receipt -[handover]-> sre.changes.list_changes "what changed?" {
+    description "Gives: the case, or one change. Gets: the changes with their exact settings and code lines. Nothing from after the alarm."
+  }
+  sre.tools.small_answers -[handover]-> records "only reads" {
+    description "Gives: which file, which service and which minutes. Gets: lines and rows. It never writes."
+  }
+  sre.changes.as_it_was -[handover]-> records "reads old versions" {
+    description "Gives: one version. Gets: the code as it was. It never writes."
+  }
+
+  // Judging and checking
+  sre.investigate.limits -[handover]-> sre.judge.weigh_causes "here's the proof, you judge" {
+    description "Gives: the receipts, what wasn't checked, and why it stopped. Not its own opinion. Gets: nothing back."
+  }
+  sre.judge.one_retry -[handover]-> sre.check.receipts_real "does it hold up?" {
+    description "Gives: the causes with their receipts and the first action. Gets: passed, 'can't tell', or which check failed and why."
+  }
+  sre.check.same_number -[handover]-> sre.receipts.measure_again "still the same number?" {
+    description "Gives: the receipts it wants to use. Gets: same, different or gone, for each one."
+  }
+  sre.check.can_blame -[handover]-> sre.changes.can_reach "can it reach what broke?" {
+    description "Gives: one change and the part that broke. Gets: yes with the path through the code, or no path."
+  }
+  sre.judge.one_retry -[handover]-> sre.report.the_report "the checked answer" {
+    description "Gives: the checked causes, or 'can't tell', or 'checks failed'. Gets: the saved report."
+  }
+  sre.report.who_to_call -[handover]-> sre.tools.small_answers "who's on call?" {
+    description "Gives: the team and the day. Gets: the person, or their team lead if they're on leave."
+  }
+
+  // The AI
+  sre.investigate.pick_next -[handover]-> sre.gateway.one_door "what should we test next?" {
+    description "Gives: the alarm, the receipts so far and the list of tools. Gets: up to 3 tests, or 'done'."
+  }
+  sre.judge.weigh_causes -[handover]-> sre.gateway.one_door "which cause fits best?" {
+    description "Gives: the receipts and what wasn't checked. Gets: up to 3 causes in a fixed form."
+  }
+  sre.gateway.one_door -[handover]-> ai "one question at a time" {
+    description "Gives: text with personal data hidden. Gets: a filled-in form, never free text we have to trust."
+  }
+
+  // Saving and showing
+  sre.report.the_report -[handover]-> sre.timeline.save_all "every step, from every box" {
+    description "Gives: box, step, what it did, seconds, tokens and cost. Every box does this, not only Report. Gets: saved, or an error that stops the case."
+  }
+  sre.dashboard.live_page -[handover]-> sre.timeline.live_replay "what happened so far?" {
+    description "Gives: the case and the last step it saw. Gets: the missed steps, then the live ones."
+  }
+  sre.dashboard.case_page -[handover]-> sre.receipts.measure_again "measure it again, please" {
+    description "Gives: one receipt. Gets: the new number next to the old one."
+  }
+  sre.timeline.langfuse_copy -[handover]-> langfuse "time and cost" {
+    description "Gives: each step's seconds, tokens and cost, with personal data hidden. Gets: nothing we wait for."
+  }
+
+  // Testing
+  sre.proof.twelve_promises -[handover]-> sre.intake.alert_form "test and exam alarms" {
+    description "Gives: practice alarms, broken alarms and, when you run it, the exam alarms. Gets: what any user gets."
+  }
+
+  // V2: survives trouble
+  sre.intake.start_now -[handover]-> sre.safe_run.waiting_line "don't lose this one" {
+    description "Gives: the case and its severity. Gets: its place in the line."
+  }
+  sre.safe_run.resume -[handover]-> sre.investigate.first_look "go on from here" {
+    description "Gives: the case and its last finished step. Gets: the next finished step."
+  }
+  sre.safe_run.resume -[handover]-> temporal "where did it stop?" {
+    description "Gives: each finished step. Gets: the step to go on with after a crash."
+  }
+  sre.intake.alert_form -[handover]-> sre.gate.judge_line "is this alarm's text safe?" {
+    description "Gives: the alarm's own text. Gets: allow or refuse, with a reason."
+  }
+  sre.receipts.make_receipt -[handover]-> sre.gate.judge_line "is this line safe?" {
+    description "Gives: each new kind of line. Gets: allow, or a marker to show in its place."
+  }
+  sre.gate.judge_line -[handover]-> sre.gateway.one_door "is this an order?" {
+    description "Gives: one line. Gets: allow or refuse, with a reason."
+  }
+  sre.break_shop.pick_break -[handover]-> shop "breaks it, puts it back" {
+    description "Gives: one failure from the list, or 'put it back'. Gets: the version that runs now."
+  }
+  sre.break_shop.own_alarm -[handover]-> sre.intake.alert_form "our shop is failing" {
+    description "Gives: an alarm in the same form as Pinecart's. Gets: a case number."
+  }
+  sre.tools.live_records -[handover]-> shop "reads its logs" {
+    description "Gives: which service and which minutes. Gets: lines and numbers in the same form as the records."
+  }
+
+  // V2: fixes, after two yeses
+  sre.report.first_action -[handover]-> sre.fix_lab.allowed_fixes "can we try this?" {
+    description "Gives: the checked cause and the suggested action. Gets: a tested fix, or the reason why it doesn't work."
+  }
+  sre.dashboard.fix_page -[handover]-> sre.fix_lab.allowed_fixes "undo that fix" {
+    description "Gives: the fix that didn't help. Gets: a tested way back, which needs two new yeses."
+  }
+  sre.fix_lab.empty_room -[handover]-> sre.changes.as_it_was "that day's code, please" {
+    description "Gives: the version that was live. Gets: a copy of it."
+  }
+  sre.fix_lab.fingerprint -[handover]-> sre.approvals.two_yeses "ready for your yes" {
+    description "Gives: the fix, its fingerprint, the test before and after, and how to undo it. Gets: waiting, yes or no."
+  }
+  sre.dashboard.fix_page -[handover]-> sre.approvals.two_yeses "yes, or no" {
+    description "Gives: your answer, your approval code and the fingerprint you saw. Gets: what's still needed."
+  }
+  sre.approvals.two_yeses -[handover]-> sre.dispatcher.check_all "two yeses, go" {
+    description "Gives: only the fix's number. The Dispatcher reads the rest from the database itself. Gets: done, refused or unknown."
+  }
+  sre.dispatcher.do_once -[handover]-> shop "one change" {
+    description "Gives: the fix's number and the version to run. Gets: the version that runs now, or no answer."
+  }
+  sre.dispatcher.do_once -[handover]-> sre.recovery.watch_numbers "done. Did it help?" {
+    description "Gives: which fix and when. Gets: nothing back. The Recovery check finds out for itself."
+  }
+  sre.recovery.watch_numbers -[handover]-> shop "counts real failures" {
+    description "Gives: the minutes to look at. Gets: requests, failures and speed for each minute."
+  }
+
+  // V3: learns
+  sre.investigate.first_look -[handover]-> sre.memory.hint_only "seen this before?" {
+    description "Gives: the signs from the first look. Gets: up to 3 similar past cases, as a hint."
+  }
+  sre.dashboard.case_page -[handover]-> sre.memory.past_cases "yes, that was the cause" {
+    description "Gives: a case that a person confirmed. Gets: saved."
+  }
+}

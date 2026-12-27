@@ -1,0 +1,15 @@
+// Everything inside the Recovery check. V2, simple for now.
+model {
+  extend sre.recovery {
+    watch_numbers = mechanic "Watch real failures" {
+      #step7
+      summary "Errors under 1% and normal speed for 5 minutes in a row. The shop's own 'I'm healthy' doesn't count."
+    }
+    three_answers = mechanic "Three honest answers" {
+      #step7
+      summary "Fixed, not fixed after 10 minutes, or too few customers to tell. Undoing the fix needs two new yeses."
+    }
+
+    watch_numbers -[next]-> three_answers "time's up"
+  }
+}

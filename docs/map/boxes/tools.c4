@@ -1,0 +1,45 @@
+// Everything inside Tools. They only read.
+model {
+  extend sre.tools {
+    small_answers = mechanic "Small answers only" {
+      #step2
+      summary "At most 30 lines plus the total count. A month of logs or an unknown service gets a clear no."
+    }
+    read_numbers = mechanic "Read the numbers" {
+      #step2
+      summary "One number for one service, minute by minute. A missing minute is shown as missing, never as zero."
+    }
+    group_logs = mechanic "Group the log lines" {
+      #step2
+      summary "Equal lines become one group with a count. The rarest are always shown, because clues hide there."
+    }
+    find_gaps = mechanic "Find what's missing" {
+      #step2
+      summary "Lists minutes without logs or numbers, and lines that say records were lost."
+    }
+    follow_request = mechanic "Follow one request" {
+      #step4
+      summary "One customer's request from start to end, through every service, with its trace if there is one."
+    }
+    compare_groups = mechanic "Compare two groups" {
+      #step4
+      summary "Splits requests or orders by one thing, such as version, page or coupon, and compares their numbers."
+    }
+    trusted_guides = mechanic "Trusted guides only" {
+      #step4
+      summary "Reads a team guide only if you marked it as trusted and it existed on that day. 7 of the 8 pass."
+    }
+    live_records = mechanic "Read our practice shop" {
+      #step6
+      summary "The same tools read our own running shop too, not only the recorded incidents."
+    }
+
+    small_answers -[next]-> read_numbers "how many?"
+    small_answers -[next]-> group_logs "what do they say?"
+    small_answers -[next]-> find_gaps "is all of it there?"
+    small_answers -[next]-> trusted_guides "is there a guide?"
+    small_answers -[next]-> live_records "or live"
+    read_numbers -[next]-> compare_groups "who is hit?"
+    group_logs -[next]-> follow_request "one looks odd"
+  }
+}

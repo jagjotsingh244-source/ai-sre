@@ -1,0 +1,15 @@
+// Everything inside Memory. V3, simple for now.
+model {
+  extend sre.memory {
+    past_cases = mechanic "Remember past cases" {
+      #step8
+      summary "Saves the signs and the cause, but only after a person says it was right."
+    }
+    hint_only = mechanic "A hint, never proof" {
+      #step8
+      summary "It can suggest what to measure first. It can't be a receipt, and it's frozen before the exam."
+    }
+
+    past_cases -[next]-> hint_only "next time"
+  }
+}

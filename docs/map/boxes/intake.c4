@@ -1,0 +1,31 @@
+// Everything inside Intake.
+model {
+  extend sre.intake {
+    alert_form = mechanic "Check the alarm" {
+      #step1
+      summary "Needs a service, a symptom, a start time and a severity. One missing? Sent back with the reason, nothing runs."
+    }
+    one_case = mechanic "Same alarm, same case" {
+      #step1
+      summary "The database takes each alarm once. Sent again, it gives back the first case. 20 sent together are one case."
+    }
+    freeze_clock = mechanic "Freeze the clock" {
+      #step1
+      summary "Saves when the first alarm fired and which version was live. Newer code can't be read."
+    }
+    start_now = mechanic "Answer at once" {
+      #step1
+      summary "Gives the case number within a second. The work goes on in the background."
+    }
+    group_storm = mechanic "Group a storm" {
+      #step8
+      summary "Alarms that belong together become one case before any money is spent. It never joins two different causes."
+    }
+
+    alert_form -[next]-> one_case "complete"
+    one_case -[next]-> freeze_clock "it's a new one"
+    freeze_clock -[next]-> start_now "case is ready"
+    alert_form -[next]-> group_storm "many at once"
+    group_storm -[next]-> one_case "one per problem"
+  }
+}

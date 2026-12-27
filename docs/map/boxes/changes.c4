@@ -1,0 +1,20 @@
+// Everything inside Changes. The shop's code and versions, as they were that day.
+model {
+  extend sre.changes {
+    list_changes = mechanic "List every change" {
+      #step2
+      summary "Every new version in the records, newest first: who, when, which settings and code. No old one is left out."
+    }
+    as_it_was = mechanic "The code as it was" {
+      #step2
+      summary "Opens only the version that was live. A change must be part of its history, because dates can lie."
+    }
+    can_reach = mechanic "Can it reach this?" {
+      #step4
+      summary "Follows the code from the change to the part that broke. If there's no path, the change is cleared."
+    }
+
+    list_changes -[next]-> as_it_was "open one"
+    as_it_was -[next]-> can_reach "follow the code"
+  }
+}

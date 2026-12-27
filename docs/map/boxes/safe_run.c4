@@ -1,0 +1,20 @@
+// Everything inside the Crash-proof run. V2, simple for now.
+model {
+  extend sre.safe_run {
+    waiting_line = mechanic "Waiting line" {
+      #step6
+      summary "At most 2 cases at once. The others wait, the most urgent first."
+    }
+    resume = mechanic "Go on where it stopped" {
+      #step6
+      summary "Temporal saves every finished step. After a crash the next step starts, and only a half-done one runs again."
+    }
+    slow_tool = mechanic "Cut off slow tools" {
+      #step6
+      summary "A tool gets 10 seconds. Then it's stopped and listed as 'not checked'."
+    }
+
+    waiting_line -[next]-> resume "your turn"
+    resume -[next]-> slow_tool "for each step"
+  }
+}

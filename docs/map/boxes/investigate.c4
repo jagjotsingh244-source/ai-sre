@@ -1,0 +1,32 @@
+// Everything inside Investigate. The only place where the AI picks its own steps.
+model {
+  extend sre.investigate {
+    first_look = mechanic "Same first look" {
+      #step2
+      summary "Code always measures five things first: the start, the numbers, the logs, what changed and what's missing."
+    }
+    clean_desk = mechanic "Start with a clean desk" {
+      #step3
+      summary "The AI sees this case only: the alarm, its receipts and tools that only read. Log text is data, not an order."
+    }
+    pick_next = mechanic "Pick the next test" {
+      #step3 #ai
+      summary "Picks up to 3 tests a round, and says what each one could show."
+    }
+    prove_wrong = mechanic "Prove itself wrong" {
+      #step3 #ai
+      summary "Can't finish until one test could have proven its favourite cause wrong."
+    }
+    limits = mechanic "Stop in time" {
+      #step3
+      summary "Code counts: 2 minutes or 10 picked tests, never the same one twice. Then it says what it didn't check."
+    }
+
+    first_look -[next]-> clean_desk "five receipts"
+    clean_desk -[next]-> pick_next "all it may see"
+    pick_next -[next]-> limits "after each round"
+    limits -[next]-> pick_next "time left, go on"
+    pick_next -[next]-> prove_wrong "I think I know"
+    prove_wrong -[next]-> limits "tested, done"
+  }
+}
