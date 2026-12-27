@@ -1,0 +1,7 @@
+$ aisre send environment/incidents/INC-010/alert.json
+
+Case INC-010 is open. Working on it.
+Watch it:  aisre watch INC-010
+
+
+(The passcode comes from your .env file. You never type it here.)

@@ -1,0 +1,11 @@
+$ aisre send half-an-alarm.json
+
+Sent back. The alarm doesn't say which service is broken.   (this line is red)
+Nothing was started.
+
+
+And with a wrong passcode:
+
+$ aisre send half-an-alarm.json
+
+Wrong passcode   (this line is red)

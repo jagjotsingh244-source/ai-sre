@@ -1,0 +1,5 @@
+$ aisre send environment/incidents/INC-010/alert.json
+
+You already sent this one. It's still case INC-010.
+Nothing new was started.
+Watch it:  aisre watch INC-010

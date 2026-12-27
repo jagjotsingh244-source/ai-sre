@@ -1,0 +1,49 @@
+$ aisre watch INC-010
+
+      Case opened. Clock frozen at 14:09                         0.1 s
+  R1  When did it start?                                         0.4 s
+      14:03
+      read_number (checkout, failed requests)
+  R2  How many requests fail?                                    0.3 s
+      978 of 2,418
+      read_number (checkout, failed requests)
+  R3  What do the errors say?                                    0.9 s
+      978 of 979 say the same
+      group_logs (errors)
+  R4  What changed before it started?                            0.2 s
+      1 new version, at 14:02:13
+      list_changes (until 14:09)
+  R5  Is anything missing?                                       0.5 s
+      Nothing
+      find_gaps
+  no  The AI gave no answer. 3 tries                           117.4 s
+      Stopped. The receipts are saved                            0.1 s
+
+  TOTAL                                                          2 min  $0.00
+
+------------------------------------------------------------------------------
+
+INC-010   P1   Checkout   12 November, 14:09
+
+The AI didn't answer, so there's no cause.   (this line is red)
+3 tries in 2 minutes. Then the case stopped by itself.
+
+Checkout fails for 4 in 10 requests
+
+WHAT WE HAVE
+  R1  When did it start?                14:03
+  R2  How many requests fail?           978 of 2,418
+  R3  What do the errors say?           978 of 979 say the same
+  R4  What changed before it started?   1 new version, at 14:02:13
+  R5  Is anything missing?              Nothing
+
+NOT CHECKED
+  - Is the database too busy?
+  - Are there more customers than usual?
+  - Can the new version reach checkout?
+
+CALL
+  Daniel Okafor   Payments team, on call. Also wrote the change
+  Wei Chen        Platform lead, because it's a P1
+
+Try again:  aisre send environment/incidents/INC-010/alert.json --again

@@ -1,0 +1,105 @@
+$ aisre watch INC-010
+
+      Case opened. Clock frozen at 14:09                         0.1 s
+  R1  When did it start?                                         0.4 s
+      14:03
+      read_number (checkout, failed requests)
+  R2  How many requests fail?                                    0.3 s
+      978 of 2,418
+      read_number (checkout, failed requests)
+  R3  What do the errors say?                                    0.9 s
+      978 of 979 say the same
+      group_logs (errors)
+  R4  What changed before it started?                            0.2 s
+      1 new version, at 14:02:13
+      list_changes (until 14:09)
+  R5  Is anything missing?                                       0.5 s
+      Nothing
+      find_gaps
+  AI  Checkout waits for database connections. Is the           17.2 s  $0.05
+      database too busy? Or are there more customers?
+      6,900 tokens
+  R6  Is the database itself too busy?                           0.3 s
+      No, 23% busy
+      read_number (postgres, cpu)
+  R7  Are there more customers than usual?                       0.3 s
+      No, 110 requests a minute
+      read_number (checkout, requests)
+  AI  Neither. How many connections did checkout need           13.6 s  $0.03
+      before?
+      9,900 tokens
+  R8  How many connections does checkout need?                   0.3 s
+      About 10 at once
+      read_number (checkout, connections)
+  AI  About 10, and now it gets 5. A busy database could        10.9 s  $0.04
+      have proven me wrong. It didn't. Done.
+      12,900 tokens
+  AI  Judge: the new version cut the connections. Nothing       32.4 s  $0.10
+      speaks against it.
+      12,000 tokens
+  no  Check: receipt R12 doesn't exist. One more try             0.6 s
+  AI  Judge: the new version cut the connections. The           24.8 s  $0.03
+      database was also restarted.
+      13,800 tokens
+  R9  Can this change reach checkout?                            0.4 s
+      Yes
+      can_reach (c6611ad5, checkout)
+  no  Check: receipt R12 still doesn't exist                     0.6 s
+      Report ready, with a warning                               0.1 s
+
+  TOTAL                                                     1 min 44 s  $0.25
+
+------------------------------------------------------------------------------
+
+INC-010   P1   Checkout   12 November, 14:09
+
+CHECKS FAILED. Don't act on this answer.   (this line is red)
+One sentence points to a receipt that doesn't exist. The AI got a second
+try and did it again.
+
+A new version cut checkout's database connections from 50 to 5.
+The problem: checkout fails for 4 in 10 requests
+
+1 min 44 s of 3 min   $0.25 of $1   4 for, 0 against   5 of 6 checks
+
+WHY
+  Checkout normally needs about 10 connections at once [R8]. With only 5, the
+  other requests wait 8 seconds and then fail [R3].
+  The new version went live at 14:02:13 [R4]. The first error came 49 seconds
+  later [R3].
+  NO SUCH RECEIPT: Someone also restarted the database at 13:58 [R12].   (this line is red)
+
+FIRST ACTION
+  Don't do anything yet
+  Before you act:
+  - Look at the sentence with R12 first. Nothing we measured shows a restart.
+  - Without that sentence, the first action would be: go back to version
+    911fd80b.
+  The agent only suggests this. It can't do it.
+
+CALL
+  Daniel Okafor   Payments team, on call. Also wrote the change
+  Wei Chen        Platform lead, because it's a P1
+
+EVERY CAUSE IT WEIGHED
+  1. The new version cut the connections                    Chosen
+     for: R3 R4 R8 R9   against: nothing
+  2. The database is too busy                               Ruled out
+     for: R3   against: R6
+  3. More customers than usual                              Ruled out
+     for: nothing   against: R7
+
+NOT EXPLAINED OR NOT CHECKED
+  - One cart request failed at 14:23 with a different error [R3]. This cause
+    doesn't explain it.
+
+CHECKED BY PLAIN CODE, NOT BY AN AI
+  no  Are the receipts real?   No. R12 doesn't exist in this case   (this line is red)
+  ok  Same number twice?       9 of 9 gave the same number again
+  ok  Is the time right?       The change came before the first error, and no
+                               code from after the alarm was read
+  ok  Can it be to blame?      Yes, checkout reads this setting [R9]
+  ok  Is it enough proof?      4 different sources, and it needs 2
+  ok  Is the action real?      Version 911fd80b was live before
+
+Open a receipt on the page: [the live link]/case/INC-010/R4
