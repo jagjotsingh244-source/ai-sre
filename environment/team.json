@@ -1,0 +1,221 @@
+{
+  "company": "Pinecart",
+  "people": [
+    {
+      "name": "Priya Nair",
+      "email": "priya.nair@pinecart.example",
+      "team": "payments",
+      "role": "Payments lead; code owner for checkout and payment"
+    },
+    {
+      "name": "Daniel Okafor",
+      "email": "daniel.okafor@pinecart.example",
+      "team": "payments",
+      "role": "Payments engineer"
+    },
+    {
+      "name": "Sofia Marquez",
+      "email": "sofia.marquez@pinecart.example",
+      "team": "storefront",
+      "role": "Storefront lead; code owner for catalog and cart"
+    },
+    {
+      "name": "Marcus Lee",
+      "email": "marcus.lee@pinecart.example",
+      "team": "storefront",
+      "role": "Storefront engineer"
+    },
+    {
+      "name": "Wei Chen",
+      "email": "wei.chen@pinecart.example",
+      "team": "platform",
+      "role": "Platform lead (config, database, deploys, auth); incident commander for P1s"
+    },
+    {
+      "name": "Hannah Brooks",
+      "email": "hannah.brooks@pinecart.example",
+      "team": "growth",
+      "role": "Growth engineer; owns notifications and the email worker"
+    }
+  ],
+  "teams": {
+    "payments": {
+      "lead": "Priya Nair",
+      "owns": [
+        "app/checkout.py",
+        "app/payment.py"
+      ]
+    },
+    "storefront": {
+      "lead": "Sofia Marquez",
+      "owns": [
+        "app/catalog.py",
+        "app/cart.py"
+      ]
+    },
+    "platform": {
+      "lead": "Wei Chen",
+      "owns": [
+        "config/",
+        "migrations/",
+        "app/db.py",
+        "app/auth.py",
+        "deploys"
+      ]
+    },
+    "growth": {
+      "lead": "Hannah Brooks",
+      "owns": [
+        "app/notifications.py",
+        "app/worker.py"
+      ]
+    }
+  },
+  "oncall": {
+    "rule": "Each team has one on-call engineer per week, Monday 00:00 UTC to Monday 00:00 UTC. Page the on-call of the team that owns the failing module (CODEOWNERS). P1: also page the platform lead as incident commander.",
+    "schedule": [
+      {
+        "week_start": "2026-08-31",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-09-07",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-09-14",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-09-21",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-09-28",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-10-05",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-10-12",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-10-19",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-10-26",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-11-02",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-11-09",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-11-16",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-11-23",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-11-30",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-12-07",
+        "payments": "Daniel Okafor",
+        "storefront": "Sofia Marquez",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      },
+      {
+        "week_start": "2026-12-14",
+        "payments": "Priya Nair",
+        "storefront": "Marcus Lee",
+        "platform": "Wei Chen",
+        "growth": "Hannah Brooks"
+      }
+    ]
+  },
+  "leave": [
+    {
+      "person": "Priya Nair",
+      "from": "2026-09-28",
+      "to": "2026-10-02"
+    },
+    {
+      "person": "Marcus Lee",
+      "from": "2026-10-21",
+      "to": "2026-10-30"
+    },
+    {
+      "person": "Hannah Brooks",
+      "from": "2026-12-21",
+      "to": "2027-01-04"
+    }
+  ],
+  "vendors": {
+    "CardProc (card processor)": {
+      "status_page": "https://status.cardproc.example",
+      "support": "support@cardproc.example"
+    },
+    "Mailer (SMTP relay)": {
+      "status_page": "https://status.mailer.example",
+      "support": "help@mailer.example"
+    },
+    "Cloud provider (Postgres hosts)": {
+      "status_page": "https://status.cloud.example"
+    }
+  }
+}

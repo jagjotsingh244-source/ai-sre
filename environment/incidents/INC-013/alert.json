@@ -1,0 +1,27 @@
+{
+  "incident": "INC-013",
+  "received_at": "2026-11-27T11:42:10Z",
+  "alerts": [
+    {
+      "alert_id": "ALR-013-01",
+      "rule": "SupportTicket",
+      "source": "support-desk",
+      "service": "checkout",
+      "symptom": "customer reports being charged less than the cart total; discount looks applied twice",
+      "metric": null,
+      "threshold": null,
+      "for": null,
+      "value": null,
+      "started_at": "2026-11-27T11:42:10Z",
+      "fired_at": "2026-11-27T11:42:10Z",
+      "severity": "P2",
+      "team": "payments",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout",
+      "ticket_id": "TKT-48213",
+      "reporter": "maya.rios@mailbox.example",
+      "text": "Hi, I used BF25 this morning. The cart said $120.00 after the code, but my card ending 4417 was charged $80.00 for order PC-2026-554542. Happy to pay the right amount, I don't want this to bounce later. Also my friend says the same thing happened to her."
+    }
+  ]
+}

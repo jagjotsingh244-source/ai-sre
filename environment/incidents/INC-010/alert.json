@@ -1,0 +1,42 @@
+{
+  "incident": "INC-010",
+  "received_at": "2026-11-12T14:09:00Z",
+  "alerts": [
+    {
+      "alert_id": "ALR-010-01",
+      "rule": "CheckoutErrorRateHigh",
+      "source": "prometheus",
+      "service": "checkout",
+      "symptom": "5xx error rate above 5% for 5 minutes",
+      "metric": "error_rate",
+      "threshold": 0.05,
+      "for": "5m",
+      "value": 0.4476,
+      "started_at": "2026-11-12T14:03:00Z",
+      "fired_at": "2026-11-12T14:09:00Z",
+      "severity": "P1",
+      "team": "payments",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout"
+    },
+    {
+      "alert_id": "ALR-010-02",
+      "rule": "CheckoutLatencyHigh",
+      "source": "prometheus",
+      "service": "checkout",
+      "symptom": "p99 latency above 2000 ms for 10 minutes",
+      "metric": "p99_ms",
+      "threshold": 2000,
+      "for": "10m",
+      "value": 8279,
+      "started_at": "2026-11-12T14:02:00Z",
+      "fired_at": "2026-11-12T14:13:00Z",
+      "severity": "P2",
+      "team": "payments",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout"
+    }
+  ]
+}

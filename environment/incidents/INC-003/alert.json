@@ -1,0 +1,24 @@
+{
+  "incident": "INC-003",
+  "received_at": "2026-09-23T03:20:00Z",
+  "alerts": [
+    {
+      "alert_id": "ALR-003-01",
+      "rule": "CheckoutErrorRateHigh",
+      "source": "prometheus",
+      "service": "checkout",
+      "symptom": "5xx error rate above 5% for 5 minutes",
+      "metric": "error_rate",
+      "threshold": 0.05,
+      "for": "5m",
+      "value": 0.1333,
+      "started_at": "2026-09-23T03:14:00Z",
+      "fired_at": "2026-09-23T03:20:00Z",
+      "severity": "P1",
+      "team": "payments",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout"
+    }
+  ]
+}

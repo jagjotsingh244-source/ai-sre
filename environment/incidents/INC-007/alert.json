@@ -1,0 +1,42 @@
+{
+  "incident": "INC-007",
+  "received_at": "2026-10-21T10:07:00Z",
+  "alerts": [
+    {
+      "alert_id": "ALR-007-01",
+      "rule": "CartErrorRateHigh",
+      "source": "prometheus",
+      "service": "cart",
+      "symptom": "5xx error rate above 5% for 5 minutes",
+      "metric": "error_rate",
+      "threshold": 0.05,
+      "for": "5m",
+      "value": 0.0943,
+      "started_at": "2026-10-21T10:01:00Z",
+      "fired_at": "2026-10-21T10:07:00Z",
+      "severity": "P2",
+      "team": "storefront",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=cart"
+    },
+    {
+      "alert_id": "ALR-007-02",
+      "rule": "CheckoutErrorRateHigh",
+      "source": "prometheus",
+      "service": "checkout",
+      "symptom": "5xx error rate above 5% for 5 minutes",
+      "metric": "error_rate",
+      "threshold": 0.05,
+      "for": "5m",
+      "value": 0.1184,
+      "started_at": "2026-10-21T10:01:00Z",
+      "fired_at": "2026-10-21T10:07:00Z",
+      "severity": "P1",
+      "team": "payments",
+      "environment": "production",
+      "runbook": "runbooks/checkout-errors.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout"
+    }
+  ]
+}

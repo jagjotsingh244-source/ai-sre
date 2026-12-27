@@ -1,0 +1,24 @@
+{
+  "incident": "INC-001",
+  "received_at": "2026-09-08T10:27:00Z",
+  "alerts": [
+    {
+      "alert_id": "ALR-001-01",
+      "rule": "NotificationsJobFailureRateHigh",
+      "source": "prometheus",
+      "service": "notifications",
+      "symptom": "email job failure rate above 10% for 5 minutes",
+      "metric": "error_rate",
+      "threshold": 0.1,
+      "for": "5m",
+      "value": 0.4091,
+      "started_at": "2026-09-08T10:21:00Z",
+      "fired_at": "2026-09-08T10:27:00Z",
+      "severity": "P3",
+      "team": "growth",
+      "environment": "production",
+      "runbook": "runbooks/notifications.md",
+      "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=notifications"
+    }
+  ]
+}
