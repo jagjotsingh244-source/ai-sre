@@ -14,6 +14,7 @@ from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
 from aisre.timeline.live import Shelf, live
 from aisre.timeline.live import replay as play_again
@@ -83,6 +84,12 @@ def the_saved_cases(request: Request) -> list[dict]:
     """The nine practice incidents of one real run. Anybody can watch them again."""
     saved = request.app.state.saved
     return [{"name": name, "case": saved.case(saved.number(name)), "recorded": saved.recorded(name)} for name in saved.names()]
+
+
+@router.get("/scores")
+def the_scoreboard() -> dict:
+    """Every result, counted from the saved runs. It needs no database."""
+    return scores()
 
 
 def known_receipt(receipt: int, found: Found = Depends(known)) -> Receipt:

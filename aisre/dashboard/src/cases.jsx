@@ -10,12 +10,13 @@ const SHAPES = {
   ask: 'M8 0a8 8 0 100 16A8 8 0 008 0zM7.1 11.2h1.8V13H7.1zM7.1 3.5h1.8v6H7.1z',
 }
 
+export const Sign = ({ sign }) => <svg className={`i ${sign}`} viewBox="0 0 16 16" aria-hidden="true"><path fillRule="evenodd" d={SHAPES[sign]} /></svg>
+
 export function State({ state }) {
   const [sign, text] = STATES[state]
   return (
     <span className="result">
-      {sign === 'pulse' ? <span className="pulse" /> : SHAPES[sign] &&
-        <svg className={`i ${sign}`} viewBox="0 0 16 16" aria-hidden="true"><path fillRule="evenodd" d={SHAPES[sign]} /></svg>}
+      {sign === 'pulse' ? <span className="pulse" /> : SHAPES[sign] && <Sign sign={sign} />}
       {text}
     </span>
   )

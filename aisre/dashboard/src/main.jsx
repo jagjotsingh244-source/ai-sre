@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { CasePage } from './case.jsx'
 import { Cases } from './cases.jsx'
 import { Home } from './home.jsx'
+import { Scoreboard } from './scoreboard.jsx'
 import './style.css'
 
 const Logo = () => (
@@ -65,13 +66,14 @@ function App() {
     <>
       <header id="top">
         <a className="brand" href="#/"><Logo />AI SRE</a>
-        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a></nav>
+        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a><a href="#/scoreboard" aria-current={page === '#/scoreboard' ? 'page' : undefined}>Scoreboard</a></nav>
         <p className="who">{signedIn ? 'Signed in' : <>Visitor <a href="#/passcode">Enter passcode</a></>}</p>
       </header>
       <main>
         {page === '#/passcode'
           ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/cases' }} />
           : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={signedOut} />
+          : page === '#/scoreboard' ? <Scoreboard />
           : number ? <CasePage key={`${page} ${round}`} number={number[1]} replay={!!number[2]} signedIn={signedIn} onSignedOut={signedOut} onWatchAgain={watch} />
           : <Home />}
       </main>

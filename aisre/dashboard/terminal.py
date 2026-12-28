@@ -2,7 +2,7 @@
 
     uv run aisre watch INC-010                                      one of the saved cases, played again
     uv run aisre watch 7                                            a case of the live server
-    uv run aisre send environment/incidents/INC-010/alert.json      needs the passcode in your .env file
+    uv run aisre send alert.json                                    needs the passcode in your .env file. The practice alarms are in the incidents folder
 
 They talk to the live link. For another server add --at http://localhost:8080
 """

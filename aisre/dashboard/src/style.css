@@ -164,3 +164,13 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 @media (max-width: 620px) { .home .hero { padding: 14px 0 44px; } .home .buttons .button { width: 100%; text-align: center; } }
 .sheet .small a, .replay a { color: var(--pine); }
 .slip > .got + pre { margin-top: 14px; }
+
+/* The scoreboard */
+.scores section > .small { margin: 4px 0 12px; max-width: 70ch; } .scores table + p.small, .scores .scroll + p.small { margin-top: 12px; }
+.scores .scroll + .scroll { margin-top: 24px; } .scores td .result + .result { margin-left: 12px; }
+.grid.totals td:nth-child(2) { width: auto; min-width: 70px; } .scores .grid td:nth-child(2) { width: 34%; }
+.wrongs { list-style: none; padding: 0; margin: 8px 0 0; } .wrongs li { padding: 10px 0; border-bottom: 1px solid var(--line); } .wrongs li:last-child { border-bottom: 0; }
+.wrongs .result { margin-right: 8px; } .promises { padding-left: 22px; } .promises li { margin: 6px 0; } .promises .result { margin-left: 6px; }
+#top nav { display: flex; gap: 22px; } .scores a, .grid td a { color: var(--pine); }
+.home > .lead, .home > .lead a { color: var(--on-desk); }
+@media (max-width: 480px) { #top { flex-wrap: wrap; row-gap: 6px; } #top nav { gap: 16px; } }

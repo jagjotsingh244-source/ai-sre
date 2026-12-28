@@ -20,9 +20,11 @@ const FLOW = [
 export function Home() {
   const [saved, setSaved] = useState([])
   const [receipt, setReceipt] = useState(null)
+  const [scores, setScores] = useState(null)
   useEffect(() => {
     fetch('/api/saved').then(answer => answer.ok ? answer.json() : []).then(setSaved).catch(() => {})
     fetch('/api/cases/INC-010/receipts/3').then(answer => answer.ok ? answer.json() : null).then(setReceipt).catch(() => {})
+    fetch('/api/scores').then(answer => answer.ok ? answer.json() : null).then(setScores).catch(() => {})
   }, [])
 
   return (
@@ -54,6 +56,10 @@ export function Home() {
       </div>
       <h2>How it works</h2>
       <ol className="flow">{FLOW.map(([name, text]) => <li key={name}><b>{name}</b>{text}</li>)}</ol>
+      {scores && <>
+        <h2>How good is it?</h2>
+        <p className="lead">{scores.exam ? `Right in ${scores.exam.agent.right} of 4 sealed exam incidents.` : `Right in ${scores.practice.agent.right} of ${scores.practice.agent.runs} real runs on practice incidents. The sealed exam is still to come.`} <a href="#/scoreboard">See every result, the bad ones too</a></p>
+      </>}
       <p className="small">Pinecart is a made-up shop, and its incidents are practice records. The runs of the AI are real.</p>
     </div>
   )
