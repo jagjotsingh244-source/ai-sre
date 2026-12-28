@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Answer, Chips, Slip } from './answer.jsx'
+import { Answer, Chips, Slip } from './report.jsx'
 import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
