@@ -72,7 +72,7 @@ The tools. All of them only read:
 
 number is one of: {', '.join(NUMBERS)}
 level is one of: {', '.join(LEVELS)}
-start and end are minutes in UTC, such as 14:03 or 2026-01-31 14:03. Both count. Without them you get the time from 30 minutes before the trouble to the end.
+start and end are minutes in UTC, such as 14:03 or 2026-01-31 14:03. Both count. Without them you get the time from the first bad minute to the end. Normal is always the same thing measured before the trouble.
 change and version are the number of a change or version, at least its first 7 letters."""
 
 
@@ -109,7 +109,10 @@ def exactly(pick: Pick, desk: Receipts) -> dict[str, Any]:
         given["change"] = desk.shop.version(given["change"])
     if "service" in needs:
         desk.records.service(given["service"])
-        start, end = desk.records.minutes(*(desk.records.time(given[name]) if name in given else None for name in MINUTES))
+        asked = [desk.records.time(given[name]) if name in given else None for name in MINUTES]
+        if asked[0] is None and desk.start and (asked[1] is None or asked[1] >= desk.start.minute):
+            asked[0] = desk.start.minute  # what's normal is measured before that anyway, so mixing both would hide the difference
+        start, end = desk.records.minutes(*asked)
         given |= {"start": start.isoformat(), "end": end.isoformat()}
     return given | ({"details": True} if pick.tool in IN_DETAIL else {})
 

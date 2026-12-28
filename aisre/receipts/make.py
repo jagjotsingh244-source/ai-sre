@@ -114,6 +114,8 @@ def _the_number(desk: Receipts, service: str, number: str, start: datetime | Non
     if desk.start is None:
         return Found(answer, value, None, [*answer.notes, NO_BEFORE])
     before = _headline(read_number(desk.records, service, number, *desk.start.normal), number)
+    if isinstance(before, float):
+        before = f"{before:g}"
     return Found(answer, value, before if before is None else f"{before}, {_hours(desk.start.normal)}", answer.notes)
 
 

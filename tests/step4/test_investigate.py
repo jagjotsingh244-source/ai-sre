@@ -84,6 +84,17 @@ def test_a_tool_that_breaks_is_not_checked_and_shows_no_private_text(store, sett
     assert "RuntimeError" in texts(store, "not checked")[0] and "sam@" not in str(store.steps(1))
 
 
+def test_without_minutes_a_test_covers_the_trouble_only_so_normal_means_something(store, settings):
+    run(store, settings, play(round_of(pick("read_number", service="checkout", number="pool_size")), round_of(REACH), round_of(done=True, sink_test=7)))
+    receipt = store.receipts(1)[5]
+    assert receipt.asked["start"].startswith("2026-11-12T14:03") and (receipt.value, receipt.normal) == (5, "50, 13:30 to 14:01")
+
+
+def test_every_sentence_of_a_picked_test_ends(store, settings):
+    run(store, settings, play(round_of(pick("can_reach", change="c6611ad", could_show="A way", **SINK)), round_of(**DONE)))
+    assert "It could show: A way. It would prove the favourite wrong if: No path from checkout to the change" in texts(store, "tries to sink it")[0]
+
+
 def test_an_unknown_tool_is_an_answer_that_cannot_be_used(store, settings):
     run(store, settings, play(round_of(pick("restart_service", service="checkout")), round_of(REACH), round_of(**DONE)))
     assert "unusable answer" in kinds(store)

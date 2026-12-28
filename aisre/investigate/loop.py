@@ -104,7 +104,7 @@ class Investigation:
             if twin:
                 self._note(REFUSED, f"{words} Refused: that's already measured, see R{twin.number}")
                 continue
-            sinks = f" It would prove the favourite wrong if: {pick.would_sink}" if pick.would_sink else ""
+            sinks = f". It would prove the favourite wrong if: {pick.would_sink}" if pick.would_sink else ""
             self._note(SINKING if sinks else PICKED, f"{words} It could show: {pick.could_show}{sinks}")
             if reason is None:
                 found = measure(self._desk, words, pick.tool, asked)
