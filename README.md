@@ -46,7 +46,7 @@ Each case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. Watching a 
 | INC-010 | Fails only with many customers | right | right 2× |
 | INC-013 | No error, but a wrong price | right | right 3× |
 
-**The ten promises on the live link.** Not run there yet.
+**The ten promises on the live link.** 10 of 10 kept on 2026-12-28.
 <!-- the end of the scores -->
 
 Marked by one set of rules for both. The simple prompt isn't asked what kind of cause it is. So where it blames no change, its words decide. 8 of its 9 answers come from a first small test on the same day.
