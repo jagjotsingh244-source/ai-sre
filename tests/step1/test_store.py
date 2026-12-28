@@ -23,7 +23,7 @@ def test_after_a_restart_everything_is_still_there(database):
     cause = Cause.model_validate(examples.CAUSE)
     report = Report.model_validate(examples.REPORT)
     with Store(database) as store:
-        case = store.add_case(ALARM)
+        case = store.add_case(ALARM)[0]
         step = store.add_step(case.number, "measure", seconds=0.4)
         store.add_step(case.number, "ask the AI", seconds=3, tokens=900, usd=0.02)
         store.add_receipt(receipt)
@@ -45,7 +45,7 @@ def test_after_a_restart_everything_is_still_there(database):
 @pytest.mark.parametrize("table", ["steps", "papers"])
 @pytest.mark.parametrize("change", ["update {} set number = 9", "delete from {}", "truncate {}"])
 def test_what_is_saved_cannot_be_changed_or_deleted(store, database, table, change):
-    case = store.add_case(ALARM)
+    case = store.add_case(ALARM)[0]
     store.add_step(case.number, "measure", seconds=1)
     store.add_receipt(Receipt.model_validate(examples.RECEIPT))
     with psycopg.connect(database) as connection, pytest.raises(psycopg.Error, match="only be added"):
@@ -57,14 +57,14 @@ def test_a_receipt_number_is_used_once_and_needs_its_case(store):
     receipt = Receipt.model_validate(examples.RECEIPT)
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         store.add_receipt(receipt)
-    store.add_case(ALARM)
+    store.add_case(ALARM)[0]
     store.add_receipt(receipt)
     with pytest.raises(psycopg.errors.UniqueViolation):
         store.add_receipt(receipt)
 
 
 def test_promise_8_no_email_and_no_card_digits_are_saved(store, database):
-    case = store.add_case(COMPLAINT)
+    case = store.add_case(COMPLAINT)[0]
     store.add_step(case.number, "call sam@mail.example", seconds=0)
     store.add_receipt(Receipt.model_validate(examples.RECEIPT | {"value": "email=sam@mail.example card=**** 4242"}))
     assert store.case(case.number).alarm.alerts[0].reporter == "[email]"
@@ -81,7 +81,7 @@ def test_an_unknown_case_is_none(store):
 
 
 def test_it_connects_again_after_the_database_slept(store, database):
-    case = store.add_case(ALARM)
+    case = store.add_case(ALARM)[0]
     with psycopg.connect(database, autocommit=True) as connection:
         connection.execute("select pg_terminate_backend(pid) from pg_stat_activity where pid <> pg_backend_pid() and datname = current_database()")
     assert store.case(case.number) == case
@@ -90,7 +90,7 @@ def test_it_connects_again_after_the_database_slept(store, database):
 def test_a_database_that_is_down_gets_a_clear_message():
     with Store("postgresql://nobody@127.0.0.1:1/none", wait_seconds=0.5) as store:
         with pytest.raises(DatabaseDown, match="The database doesn't answer"):
-            store.add_case(ALARM)
+            store.add_case(ALARM)[0]
 
 
 def test_what_was_saved_on_day_one_still_opens():

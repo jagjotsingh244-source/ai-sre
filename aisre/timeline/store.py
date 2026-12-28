@@ -77,13 +77,17 @@ class Store:
 
     # Cases
 
-    def add_case(self, alarm: Alarm) -> Case:
-        """Opens a case, or gives back the one this alarm already has. The database decides which, not this code."""
+    def add_case(self, alarm: Alarm) -> tuple[Case, bool]:
+        """Opens a case, or gives back the one this alarm already has, and says if it's new. The database decides."""
         mark = fingerprint(alarm)
         with self._database() as db:
-            db.execute("insert into cases (fingerprint, alarm) values (%s, %s) on conflict (fingerprint) do nothing", [mark, _form(alarm)])
+            added = db.execute(
+                """insert into cases (fingerprint, alarm) select %(mark)s, %(alarm)s
+                   where not exists (select from cases where fingerprint = %(mark)s)  -- so no case number is wasted
+                   on conflict (fingerprint) do nothing""",  # and this holds when two arrive together
+                {"mark": mark, "alarm": _form(alarm)}).rowcount
             row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
-        return Case.model_validate(row)
+        return Case.model_validate(row), added == 1
 
     def case(self, number: int) -> Case | None:
         with self._database() as db:
@@ -98,6 +102,26 @@ class Store:
     def set_state(self, number: int, state: State) -> None:
         with self._database() as db:
             db.execute("update cases set state = %s where number = %s", [state, number])
+
+    def take_next(self) -> Case | None:
+        """The oldest waiting case, which is now being worked on."""
+        with self._database() as db:
+            row = db.execute(
+                """update cases set state = 'working' where number =
+                   (select number from cases where state = 'waiting' order by number limit 1 for update skip locked)
+                   returning number""").fetchone()
+        return self.case(row["number"]) if row else None
+
+    def stop_cut_off(self) -> None:
+        """A case that still says "working" when the server starts was cut off. It never spins forever."""
+        # ponytail: right for one server. With two, a case needs to say who works on it
+        with self._database() as db:
+            db.execute("update cases set state = 'stopped' where state = 'working'")
+
+    def start_again(self, number: int) -> bool:
+        """Puts a stopped case back in line. False if it isn't stopped."""
+        with self._database() as db:
+            return db.execute("update cases set state = 'waiting' where number = %s and state = 'stopped'", [number]).rowcount == 1
 
     # Steps
 
