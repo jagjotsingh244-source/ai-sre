@@ -129,6 +129,12 @@ class FirstAction(Form):
     check_before: list[Text]
 
 
+class CrossedOut(Form):
+    """What a check refused, and why. It's shown, never hidden."""
+    text: Text
+    why: Text
+
+
 class Report(Form):
     noticed: list[Claim]
     happened: list[Claim]
@@ -139,6 +145,7 @@ class Report(Form):
     first_action: FirstAction
     call: list[Text]
     warnings: list[Text]
+    crossed_out: list[CrossedOut] = []  # added in step 5. If something is in here, the checks failed
 
 
 class Step(Form):

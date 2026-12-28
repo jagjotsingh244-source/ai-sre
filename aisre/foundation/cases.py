@@ -1,29 +1,61 @@
-"""One whole case, from its alarm to its receipts. It only puts the boxes in their order."""
+"""One whole case, from its alarm to its report. It only puts the boxes in their order."""
 
+import json
 import time
+from datetime import UTC
+from typing import NamedTuple
 
-from aisre.foundation.forms import Case, State
+from aisre.check.receipts_real import check
+from aisre.foundation.forms import Case, Cause, CrossedOut, State
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
-from aisre.gateway.door import Door, Send, Stop
+from aisre.gateway.door import Door, LimitReached, Send, Stop
 from aisre.gateway.gemini import gemini
 from aisre.gateway.money import may_start, warning
 from aisre.intake.clock import freeze
 from aisre.intake.records import find_records
 from aisre.investigate.first_look import first_look
-from aisre.investigate.loop import INVESTIGATED, Investigation
+from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation
+from aisre.judge.weigh import cant_tell, weigh
 from aisre.receipts.make import Receipts
+from aisre.report.write import write
 from aisre.timeline.store import Store
 
 OPENED, AGAIN = "case opened", "started again"
 
 
+class Ready(NamedTuple):
+    """An investigated case. Now it can be judged."""
+    desk: Receipts
+    began: float
+
+
+def open_desk(case: Case, settings: Settings, **more: int) -> Receipts:
+    """The records of a case that already has its clock. The database gives its times in the zone of the computer, so UTC comes back here."""
+    if case.frozen_at is None:
+        raise Refused("This case was never started")
+    return Receipts(case.alarm, find_records(case.alarm, settings.incidents_folder), case.frozen_at.astimezone(UTC), case.live_version, settings, case=case.number, **more)
+
+
 def work_on(case: Case, store: Store, settings: Settings, send: Send | None = None) -> State:
     """A case that was stopped goes on: what's already measured stays, and isn't measured again."""
+    ready = look_into(case, store, settings, send)
+    if ready is None:
+        return "stopped"
+    try:
+        return judge(case, ready, store, settings, send)
+    except Stop as stop:
+        text = str(stop) if not isinstance(stop, LimitReached) else f"Stopped at a limit before there was an answer: {stop}. What's measured is saved"
+        store.add_step(case.number, "stopped", seconds=0, text=text)
+        return "stopped"
+
+
+def look_into(case: Case, store: Store, settings: Settings, send: Send | None = None) -> Ready | None:
+    """The first look, and then the tests the AI picks. None if it had to stop."""
     began = time.monotonic()
     if no := may_start(store, settings):
         store.add_step(case.number, "stopped", seconds=0, text=no)
-        return "stopped"
+        return None
     runs = sum(step.kind in (OPENED, AGAIN) for step in store.steps(case.number))
     have = store.receipts(case.number)
     try:
@@ -31,7 +63,7 @@ def work_on(case: Case, store: Store, settings: Settings, send: Send | None = No
         clock = freeze(case.alarm, folder)
     except Refused as no:
         store.add_step(case.number, "stopped", seconds=0, text=str(no))
-        return "stopped"
+        return None
     store.set_clock(case.number, clock.at, clock.live_version)
     live = f"Version {clock.live_version[:8]} was live then" if clock.live_version else "Nobody wrote down which version was live"
     store.add_step(case.number, AGAIN if runs else OPENED, seconds=0, text=(
@@ -50,12 +82,44 @@ def work_on(case: Case, store: Store, settings: Settings, send: Send | None = No
             store.add_step(case.number, "not checked", found.seconds, text=f"{found.question} Not checked: {found.reason}")
 
     if any(step.kind == INVESTIGATED for step in store.steps(case.number)):
-        store.add_step(case.number, "stopped", seconds=0, text="This case is already investigated. The part that names the cause isn't built yet")
-        return "stopped"
-    door = Door(case.number, store, settings, send or gemini(settings))
+        return Ready(receipts, began)
+    # Some calls and some money stay back, so there's always a judge
+    kept = settings.model_copy(update={"ai_calls_per_case": settings.ai_calls_per_case - settings.judge_calls, "usd_per_case": settings.usd_per_case - settings.judge_usd})
+    door = Door(case.number, store, kept, send or gemini(settings))
     try:
         Investigation(case, receipts, store, settings, door, began + settings.investigate_seconds).run()
     except Stop as stop:
         store.add_step(case.number, "stopped", seconds=0, text=str(stop))
-    # Until step 5 nothing goes on from here. "Can't tell" would claim that somebody weighed the causes.
-    return "stopped"
+        return None
+    return Ready(receipts, began)
+
+
+def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send | None = None) -> State:
+    """From the receipts to the report. The judge never sees the steps that hold the first AI's opinion."""
+    desk, team, receipts, steps = ready.desk, json.loads(settings.team_file.read_text()), store.receipts(case.number), store.steps(case.number)
+    not_checked = [step.text for step in steps if step.kind == NOT_CHECKED and step.text]
+    limit = next((step.text.partition(". The AI picked")[0] for step in steps if step.kind == INVESTIGATED and step.text.startswith("Stopped at a limit")), None)
+    if limit:
+        not_checked.append(limit)
+    left = ready.began + settings.case_seconds - time.monotonic()
+    verdict = weigh(Door(case.number, store, settings, send or gemini(settings)), receipts, not_checked, team["vendors"], left)
+
+    began = time.monotonic()
+    checked, blamed = check(verdict, receipts, steps, case.number, desk.run), []
+    for idea in verdict.causes:
+        try:
+            blamed.append(desk.blamed(idea.change) if idea.change else None)
+        except Refused as no:
+            blamed.append(None)
+            checked.crossed_out.append(CrossedOut(text=idea.sentence, why=str(no)))
+    for idea, change in zip(verdict.causes, blamed, strict=True):
+        # ponytail: nobody has counted the proof yet, so no cause is called proven. Step 6 fills in how sure it is
+        store.add_cause(case.number, Cause(**idea.model_dump(exclude={"change"}), change=change.change if change else idea.change, certainty="not enough proof"))
+    report = write(verdict, checked, blamed[0] if blamed else None, not_checked, case.alarm, desk.frozen_at.date(), team, settings.known_services)
+    wrong = len(report.crossed_out)
+    store.add_step(case.number, "checked", time.monotonic() - began, text=(
+        f"Checks failed: {wrong} thing{'s' * (wrong != 1)} in the answer can't be trusted" if wrong
+        else f"All {len(verdict.causes) + sum(map(len, checked.claims.values()))} causes and claims have receipts that were made in this case"))
+    store.add_report(case.number, report)
+    store.add_step(case.number, "report ready", seconds=0, text="Report ready")
+    return "checks failed" if wrong else "can't tell" if cant_tell(verdict) else "cause found"

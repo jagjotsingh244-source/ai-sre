@@ -4,6 +4,7 @@ Every receipt says what was asked, where it looked, the number, what's normal, a
 It's measured twice before anyone sees it. If the two differ, there is no receipt.
 """
 
+import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import cached_property
@@ -15,12 +16,13 @@ from aisre.changes.reach import can_reach
 from aisre.changes.shop import Shop
 from aisre.foundation.forms import LONGEST_TEXT, Alarm, Answer, Receipt
 from aisre.foundation.privacy import hide
+from aisre.foundation.records import FILES, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, find_start, shares, too_late
 from aisre.tools.gaps import find_gaps
 from aisre.tools.logs import LEVELS, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
-from aisre.tools.numbers import NUMBERS, read_number
+from aisre.tools.numbers import COUNTS, NUMBERS, read_number
 from aisre.tools.records import Records, minute_of, minutes_between, span_text, spans
 
 __all__ = ["LEVELS", "NUMBERS", "TOOLS", "Again", "Receipts", "where_it_fails"]  # whoever measures needs no other door to the tools
@@ -36,6 +38,16 @@ class Found(NamedTuple):
     value: float | str | None
     normal: float | str | None
     notes: list[str]
+
+
+class Blamed(NamedTuple):
+    """One change, and what's needed to take it back."""
+    change: str
+    author: str
+    why: str
+    files: list[str]
+    before: str | None  # the version that was live before it. None: the records don't say when it went live
+    others: list[str]  # what else came with the same version
 
 
 class Receipts:
@@ -78,14 +90,35 @@ class Receipts:
         return receipt
 
     def again(self, receipt: Receipt) -> Again:
+        return self.measured_again(receipt)[0]
+
+    def measured_again(self, receipt: Receipt) -> tuple[Again, Receipt | None]:
         """Asks exactly the same question once more. It opens the files again, so it can't just repeat what it remembers."""
         if receipt.case != self.case:
             raise Refused(f"Receipt {receipt.number} belongs to case {receipt.case}, not to case {self.case}")
         try:
-            fresh = Receipts(*self._opened_with, case=self.case)._ask(receipt.tool, receipt.asked)
+            fresh = receipt.model_copy(update=Receipts(*self._opened_with, case=self.case)._ask(receipt.tool, receipt.asked))
         except (Refused, OSError, ValueError):
-            return "gone"
-        return "same" if _measured(receipt.model_copy(update=fresh)) == _measured(receipt) else "different"
+            return "gone", None
+        return "same" if _measured(fresh) == _measured(receipt) else "different", fresh
+
+    def lines(self, receipt: Receipt) -> list[dict[str, Any]]:
+        """The real lines a receipt points to, with personal data hidden. Lines of code stand in its notes already."""
+        if receipt.file not in FILES or not receipt.lines:
+            return []
+        rows = {row.line: row.row for row in read_rows(self.folder, receipt.file)}
+        if not receipt.file.endswith(".csv"):
+            return [{"line": line, "text": hide(json.dumps(rows[line], ensure_ascii=False))} for line in receipt.lines if line in rows]
+        names = {"line": 1, "text": ",".join(next(iter(rows.values()), {}))}  # without the names, a line of numbers says nothing
+        return [names, *({"line": line, "text": ",".join(rows[line].values())} for line in receipt.lines if line in rows)]
+
+    def blamed(self, change: str) -> Blamed:
+        """Refused if the live version doesn't hold this change."""
+        full = self.shop.version(change)
+        author, why = self.shop.about(full)
+        version = next((one for one in list_changes(self.folder, self.frozen_at, self.shop).rows if full in {inside["change"] for inside in one["changes"]}), None)
+        others = [f"change {one['change'][:8]} by {one['author']}: {one['data'].partition(chr(10))[0]}" for one in version["changes"] if one["change"] != full] if version else []
+        return Blamed(full, author, why.partition("\n")[0], self.shop.changed_files(full), version and version["before"], others)
 
 
 def _measured(receipt: Receipt) -> dict:
@@ -113,9 +146,12 @@ def _the_number(desk: Receipts, service: str, number: str, start: datetime | Non
     answer = answer.model_copy(update={"notes": [note for note in answer.notes if note != value]})  # not twice
     if desk.start is None:
         return Found(answer, value, None, [*answer.notes, NO_BEFORE])
-    before = _headline(read_number(desk.records, service, number, *desk.start.normal), number)
+    earlier = read_number(desk.records, service, number, *desk.start.normal)
+    before = _headline(earlier, number)
     if isinstance(before, float):
-        before = f"{before:g}"
+        # The highest alone would look like the usual value
+        lowest = min(row["value"] for row in earlier.rows if not isinstance(row["value"], str))
+        before = f"{before:g}" if number in COUNTS or lowest == before else f"{lowest:g} to {before:g}"
     return Found(answer, value, before if before is None else f"{before}, {_hours(desk.start.normal)}", answer.notes)
 
 

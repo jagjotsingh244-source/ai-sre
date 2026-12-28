@@ -16,7 +16,7 @@ function Home() {
       <section className="hero">
         <h1>No receipt, no claim.</h1>
         <p className="lead">When an online shop breaks, this AI finds out why. It measures first. Then every sentence links to the measurement behind it.</p>
-        <p className="lead">It's still being built. It takes an alarm and makes its first five measurements. Then the AI picks what to measure next, and tries to prove itself wrong. Each result is a receipt. It can't name the cause yet.</p>
+        <p className="lead">It's still being built. It takes an alarm and makes its first five measurements. Then the AI picks what to measure next, and tries to prove itself wrong. Each result is a receipt. A second AI sees only the receipts and names the cause, or says that it can't tell. Counting whether the proof is enough comes next.</p>
         <p className="lead"><a className="button" href="#/cases">See all cases</a></p>
       </section>
     </div>

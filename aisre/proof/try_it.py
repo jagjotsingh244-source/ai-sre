@@ -7,12 +7,12 @@
     uv run python -m aisre.proof.try_it down       it doesn't answer
 
 Then open http://localhost:8090. The passcode there is: only-for-trying-it
-After a case has stopped, "Try again" gets a good AI. When you close it with Ctrl C, everything is gone.
+After a case has stopped, "Try again" gets a good AI. After endless its answer names the wrong receipts, because it was given for other tests. When you close it with Ctrl C, everything is gone.
 """
 
 import json
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from itertools import repeat
 from pathlib import Path
 
@@ -20,9 +20,10 @@ import uvicorn
 
 from aisre.foundation.app import create_app
 from aisre.foundation.cases import work_on
-from aisre.foundation.forms import Case, State
+from aisre.foundation.forms import Case, State, Step
 from aisre.foundation.settings import Settings
 from aisre.gateway.door import Reply
+from aisre.investigate.loop import INVESTIGATED
 from aisre.proof.fake_ai import Answer, FakeAI, broken, down, endless, slow
 from aisre.proof.throwaway import throwaway_postgres
 from aisre.timeline.store import Store
@@ -37,8 +38,10 @@ def saved(incident: str) -> Iterator[Reply]:
     return (Reply(**one) for one in json.loads(file.read_text()))
 
 
-def _good() -> Iterator[Answer]:
-    return _slowly(saved("INC-010"))
+def good_ai(steps: Iterable[Step] = ()) -> Iterator[Answer]:
+    """If the case is already investigated, only the judge's answer is left. It's the last one."""
+    answers = list(saved("INC-010"))
+    return iter(answers[-1:] if any(step.kind == INVESTIGATED for step in steps) else answers)
 
 
 def _slowly(answers: Iterator[Answer]) -> Iterator[Answer]:
@@ -46,7 +49,7 @@ def _slowly(answers: Iterator[Answer]) -> Iterator[Answer]:
 
 
 KINDS: dict[str, Callable[[], Iterator[Answer]]] = {
-    "good": _good, "endless": lambda: _slowly(endless()), "broken": lambda: _slowly(repeat(broken())),
+    "good": lambda: _slowly(good_ai()), "endless": lambda: _slowly(endless()), "broken": lambda: _slowly(repeat(broken())),
     "slow": lambda: repeat(slow(120)), "down": lambda: repeat(down()),
 }
 
@@ -58,9 +61,9 @@ def main(words: list[str]) -> int:
     seen = set()
 
     def work(case: Case, store: Store) -> State:
-        answers = _good if case.number in seen else KINDS[words[0]]
+        answers = _slowly(good_ai(store.steps(case.number))) if case.number in seen else KINDS[words[0]]()
         seen.add(case.number)
-        return work_on(case, store, settings, FakeAI(answers()))
+        return work_on(case, store, settings, FakeAI(answers))
 
     with throwaway_postgres() as address:
         settings = Settings(_env_file=None, passcode=PASSCODE, database_url=address.format("postgres"))

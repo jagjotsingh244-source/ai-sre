@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Answer, Chips, Slip } from './report.jsx'
 import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
@@ -43,14 +44,14 @@ const Meter = ({ value, label, share }) => (
   <div><b>{value}</b> <span>{label}</span><div className="meter"><i style={{ width: `${Math.min(100, share * 100)}%` }} /></div></div>
 )
 
-function SoFar({ steps }) {
+function SoFar({ steps, ...chips }) {
   const receipts = steps.filter(one => one.receipt).map(one => one.receipt)
   if (!receipts.length) return <p className="small">None yet</p>
   return (
     <ul className="sofar">
       {receipts.map(r => (
         <li key={r.number}>
-          <p><span className="mono">R{r.number}</span> {r.question}</p>
+          <p><Chips numbers={[r.number]} {...chips} /> {r.question}</p>
           <b>{r.value ?? 'Nothing is recorded'}</b>
           <dl><dt>Normal</dt><dd>{r.normal ?? 'Nothing to compare with'}</dd><dt>From</dt><dd className="mono">{from(r)}</dd></dl>
           {r.notes?.length > 0 && <details><summary>What it found</summary><ul>{r.notes.map((note, i) => <li key={i}>{note}</li>)}</ul></details>}
@@ -60,14 +61,14 @@ function SoFar({ steps }) {
   )
 }
 
-function Roll({ one, steps, running }) {
+function Roll({ one, steps, running, ...chips }) {
   return (
     <div className="torn"><div className="roll">
       <header><b>AI SRE</b><br />{one.alarm.incident}, case {one.number}<br />Alarm at {fired(one)}</header>
       <hr className="cut" />
       {steps.length ? steps.map(({ step, receipt }) => (
         <div className="line" key={step.number}>
-          <span className="tag">{receipt && `R${receipt.number}`}</span>
+          <span className="tag">{receipt && <Chips numbers={[receipt.number]} {...chips} />}</span>
           <span>{receipt ? <>{receipt.question}<small className="got">{receipt.value ?? 'Nothing is recorded'}</small><small>{receipt.tool}</small></> : step.text ?? step.kind}</span>
           <span className="n">{took(step.seconds)}<br />{usd(step.usd)}</span>
         </div>
@@ -82,6 +83,19 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   const [{ steps, case: one, lost, missing }, watch] = useLive(number)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(null)
+  const [answer, setAnswer] = useState(null)
+  const state = one?.state
+
+  // The answer is saved before the case is finished. So once it says so, everything is there.
+  useEffect(() => {
+    if (!['cause found', "can't tell", 'checks failed'].includes(state)) return
+    let gone = false, timer
+    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes }))
+      .catch(() => { if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER) })
+    get()
+    return () => { gone = true; clearTimeout(timer) }
+  }, [state, number])
 
   async function startAgain() {
     setBusy(true)
@@ -112,6 +126,9 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   const thinks = steps.findLast(({ step }) => step.kind === 'asked the AI')?.step.text
   const said = broke ? null : running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : thinks ?? 'First the same five measurements as always. No AI yet.')
     : steps.at(-1)?.step.text ?? (one.state === 'stopped' ? "This case was cut off before it was done. What's measured is saved." : null)
+  const chips = { open, onOpen: setOpen }
+  const slip = steps.find(({ receipt }) => receipt?.number === open)?.receipt
+  const report = !running && answer?.report
   return (
     <div className="wrap">
       {back}
@@ -120,19 +137,19 @@ export function CasePage({ number, signedIn, onSignedOut }) {
           <p className="facts"><span className="mono">{one.alarm.incident}</span><span className="p1">{alert.severity}</span><span>{alert.service}</span><span>{fired(one)} UTC</span><State state={one.state} /></p>
           {lostNote}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
-          <h1>{alert.symptom}</h1>
+          {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
           <div className="meters">
             <Meter value={took(seconds)} label="of 3 min" share={seconds / 180} />
             <Meter value={picked} label="of 10 picked tests" share={picked / 10} />
             <Meter value={one.ai_calls} label="of 15 AI calls" share={one.ai_calls / 15} />
           </div>
-          {said && <p className="thought" role="status">{said}</p>}
-          <section><h2>Receipts so far</h2><SoFar steps={steps} /></section>
-          {unchecked.length > 0 && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
-          {one.state === 'stopped' && !kinds.includes('investigated') && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
+          {said && !report && <p className="thought" role="status">{said}</p>}
+          <section><h2>{report ? `All ${steps.filter(({ receipt }) => receipt).length} receipts` : 'Receipts so far'}</h2><SoFar steps={steps} {...chips} /></section>
+          {unchecked.length > 0 && !report && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
+          {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </article>
-        <Roll {...{ one, steps, running }} />
+        {slip ? <Slip key={slip.number} number={number} r={slip} onClose={() => setOpen(null)} /> : <Roll {...{ one, steps, running, ...chips }} />}
       </div>
     </div>
   )

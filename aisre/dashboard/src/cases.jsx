@@ -81,8 +81,7 @@ export function CasesView({ money, ...props }) {
     <div className="wrap">
       <div className="page-head">
         <h1>Cases</h1>
-        {/* Goes away in step 5, when the judge goes on from here. */}
-        <p>So far, a case takes five measurements, and then the AI picks up to ten more. It doesn't name the cause yet. That comes next.</p>
+        <p>A case takes five measurements, and then the AI picks up to ten more. A second AI weighs the causes, and every claim links to its receipt.</p>
         {money && <p className="small">The AI has cost ${money.today.toFixed(2)} of ${money.day} today, and ${money.project.toFixed(2)} of ${money.whole} for the whole project.</p>}
         {money?.warning && <div className="banner amber" role="alert"><b>{money.warning}</b></div>}
       </div>
