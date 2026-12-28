@@ -2,6 +2,7 @@
 
     uv run python -m aisre.proof.exam run ~/exam --code ~/shop.bundle --expect 3
     uv run python -m aisre.proof.exam score ~/exam ~/key.json
+    uv run python -m aisre.proof.exam keep ~/exam             there is no key yet: only seconds, cost and how many were answered
 
 ~/exam holds the four incident folders. ~/shop.bundle is the shop's code with their versions: the one in this project
 leaves them out. It's unpacked only for the run. --expect is how many of them you think it gets right. Say it before you know.
@@ -37,7 +38,7 @@ from aisre.proof.throwaway import throwaway_postgres
 from aisre.timeline.store import Store
 
 PROJECT = Path(__file__).resolve().parents[2]
-SCORES = Path(__file__).parent / "exam.jsonl"
+SCORES, RUNS = Path(__file__).parent / "exam.jsonl", Path(__file__).parent / "exam_runs.jsonl"  # RUNS: as long as nobody could score it
 INCIDENTS_IN_IT = 4
 SENTENCE = "this is my exam"
 WORK = {"agent": work_on, "rival": ask_once}
@@ -185,36 +186,59 @@ def _choose(offered: list[str]) -> str:
     return offered[0]
 
 
+def _all_runs(folder: Path) -> list[list[dict[str, Any]]]:
+    return [rows for place in _results(folder) if (rows := _rows(place / "answers.jsonl"))] or [[]]
+
+
+def _kept(row: dict[str, Any], run: int, names: list[str], mark: str | None = None) -> dict[str, Any]:
+    """What may come into the project: no name and no cause."""
+    mark = mark or ("no answer" if marks_for(row["state"]) == ["no answer"] else "not marked")
+    return {name: row[name] for name in ("at", "version", "model", "who", "state", "seconds", "usd", "expected")} | {
+        "again": row.get("again"), "run": run, "exam": names.index(row["incident"]) + 1, "mark": mark}
+
+
+def _write(file: Path, rows: list[dict[str, Any]]) -> None:
+    file.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+    print(f"Kept in {file}. Now write them into the README and the results: uv run python -m aisre.proof.scores")
+
+
+def keep(path: Path) -> int:
+    """Without a key. It opens no incident and prints nothing that was said."""
+    folder, names = exam_folder(path)
+    runs = _all_runs(folder)
+    if len(runs[-1]) != len(names) * len(WORK):
+        raise No("Run the exam to its end first")
+    _write(RUNS, [_kept(row, number, names) for number, rows in enumerate(runs, 1) for row in rows])
+    return 0
+
+
 def score(path: Path, key_file: Path) -> int:
     folder, names = exam_folder(path)
     key_file = outside(key_file, "The answer key")
     if not key_file.is_file():
         raise No(f"There's no file {key_file}")
-    runs = [rows for place in _results(folder) if (rows := _rows(place / "answers.jsonl"))] or [[]]
+    runs = _all_runs(folder)
     rows = {(row["incident"], row["who"]): row for row in runs[-1]}
     if len(rows) != len(names) * len(WORK):
         raise No(f"{len(rows)} of {len(names) * len(WORK)} answers are there. Run the exam to its end first")
     if SCORES.exists():
         raise No(f"It's scored already: {SCORES}")
     key = key_file.read_text()
-    keep = lambda row, number, mark: {name: row[name] for name in ("at", "version", "model", "who", "state", "seconds", "usd", "expected")} | {
-        "again": row.get("again"), "run": number, "exam": names.index(row["incident"]) + 1, "mark": mark}
     kept = []
     for number, name in enumerate(names, 1):
         print(f"\n===== Exam {number}, {name}\nTHE KEY SAYS\n{part_of(key, name) or 'Nothing I can find. Look into the key yourself'}")
         for who in WORK:
             row = rows[name, who]
             print(f"\n{who.upper()} SAYS: {row['state']}", *(f"\n  {cause['sentence']} (change: {cause['change'] or 'none'}, {cause['certainty']})" for cause in row["causes"]), *([f"\n  {row['why']}"] if row["why"] else []))
-            kept.append(keep(row, len(runs), _choose(marks_for(row["state"]))))
+            kept.append(_kept(row, len(runs), names, _choose(marks_for(row["state"]))))
     for who in WORK:
         marks = [row["mark"] for row in kept if row["who"] == who]
         print(f"\n{who}: {marks.count('right')} of {len(marks)} right, {marks.count('wrong, but sure')} wrong but sure")
     if input('Type "yes" to keep these marks. They can\'t be changed later: ').strip().lower() != "yes":
         raise No("Nothing was kept")
     for number, earlier in enumerate(runs[:-1], 1):  # it's kept too, but only the last run is the score
-        kept += [keep(row, number, "no answer" if marks_for(row["state"]) == ["no answer"] else "not marked") for row in earlier]
-    SCORES.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in kept))
-    print(f"Kept in {SCORES}. Now write them into the README and the results: uv run python -m aisre.proof.scores")
+        kept += [_kept(row, number, names) for row in earlier]
+    _write(SCORES, kept)
     return 0
 
 
@@ -222,8 +246,8 @@ def main(words: list[str], choose: Choose | None = None) -> int:
     """choose: a fake AI for each incident, for the tests."""
     parser = argparse.ArgumentParser(prog="exam", description="The sealed exam. Only the project's owner runs and scores it.")
     commands = parser.add_subparsers(dest="command", required=True)
-    runs, scores = commands.add_parser("run"), commands.add_parser("score")
-    for command in (runs, scores):
+    runs, scores, keeps = commands.add_parser("run"), commands.add_parser("score"), commands.add_parser("keep")
+    for command in (runs, scores, keeps):
         command.add_argument("folder", type=Path, help="the folder that holds the four incident folders, outside this project")
     runs.add_argument("--code", type=Path, required=True, help="the shop's code with the exam's versions, as a git bundle outside this project")
     runs.add_argument("--again", metavar="WHY", help="a second run, only if the first one was set up wrong. Why? It's shown on the scoreboard")
@@ -231,6 +255,8 @@ def main(words: list[str], choose: Choose | None = None) -> int:
     scores.add_argument("key", type=Path, help="the answer key, outside this project")
     asked = parser.parse_args(words)
     try:
+        if asked.command == "keep":
+            return keep(asked.folder)
         if not at_a_terminal():
             raise No("Only you run and score the exam, by hand in a terminal")
         return run(asked.folder, asked.code, asked.expect, asked.again, choose) if asked.command == "run" else score(asked.folder, asked.key)

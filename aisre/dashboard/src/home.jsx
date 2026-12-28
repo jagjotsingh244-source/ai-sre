@@ -58,7 +58,7 @@ export function Home() {
       <ol className="flow">{FLOW.map(([name, text]) => <li key={name}><b>{name}</b>{text}</li>)}</ol>
       {scores && <>
         <h2>How good is it?</h2>
-        <p className="lead">{scores.exam ? `Right in ${scores.exam.agent.right} of 4 sealed exam incidents.` : `Right in ${scores.practice.agent.right} of ${scores.practice.agent.runs} real runs on practice incidents. The sealed exam is still to come.`} <a href="#/scoreboard">See every result, the bad ones too</a></p>
+        <p className="lead">{scores.exam?.scored ? `Right in ${scores.exam.agent.right} of 4 sealed exam incidents.` : `Right in ${scores.practice.agent.right} of ${scores.practice.agent.runs} real runs on practice incidents. ${scores.exam ? "The sealed exam ran, but it isn't scored yet." : 'The sealed exam is still to come.'}`} <a href="#/scoreboard">See every result, the bad ones too</a></p>
       </>}
       <p className="small">Pinecart is a made-up shop, and its incidents are practice records. The runs of the AI are real.</p>
     </div>

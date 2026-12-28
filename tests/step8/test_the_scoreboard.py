@@ -41,6 +41,7 @@ def scored(tmp_path, monkeypatch):
 
 def test_without_an_exam_it_says_so_and_shows_no_number(monkeypatch, tmp_path):
     monkeypatch.setattr(exam, "SCORES", tmp_path / "none.jsonl")
+    monkeypatch.setattr(exam, "RUNS", tmp_path / "none.jsonl")
     assert scores.scores()["exam"] is None and "not run yet" in scores.as_text().lower()
 
 
@@ -87,3 +88,16 @@ def test_the_command_writes_it_between_the_two_marks_only(tmp_path):
     file.write_text(f"before\n{scores.BEGIN}\nold\n{scores.END}\nafter\n")
     scores.write(file)
     assert file.read_text() == f"before\n{scores.BEGIN}\n{scores.as_text()}\n{scores.END}\nafter\n"
+
+
+def test_an_exam_that_ran_but_has_no_score_never_looks_like_a_result(monkeypatch, tmp_path):
+    row = {"at": "2026-12-30T10:00:00+00:00", "version": "abc", "model": "m", "state": "cause found", "seconds": 60, "usd": 0.1, "expected": 4, "again": None, "run": 1}
+    file = tmp_path / "runs.jsonl"
+    file.write_text("".join(json.dumps(row | {"who": who, "exam": n, "mark": "no answer" if (who, n) == ("agent", 4) else "not marked"}) + "\n" for who in ("agent", "rival") for n in range(1, 5)))
+    monkeypatch.setattr(exam, "SCORES", tmp_path / "none.jsonl")
+    monkeypatch.setattr(exam, "RUNS", file)
+    said = scores.scores()
+    assert not said["exam"]["scored"] and said["exam"]["agent"]["answered"] == 3 and said["exam"]["agent"]["right"] is None
+    assert [(one["who"], one["incident"]) for one in said["wrong"] if one["incident"].startswith("Exam")] == [("agent", "Exam 4")]
+    top = scores.as_text().split("**The 9 practice")[0]
+    assert "not scored" in top and "3 of 4" in top and "| Right |" not in top

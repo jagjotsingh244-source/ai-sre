@@ -35,7 +35,7 @@ test('what went wrong stands above the practice incidents, and every run is ther
 })
 
 test('with an exam, both scores stand next to each other', async () => {
-  await open(async () => new Response(JSON.stringify({ ...said, exam: { at: '2026-12-30T10:00:00Z', expected: 3, agent: { ...total, runs: 4, right: 3 }, rival: { ...total, runs: 4, right: 1 }, before: { answered: 0, why: 'the code was missing' } } })))
+  await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: true, at: '2026-12-30T10:00:00Z', expected: 3, agent: { ...total, runs: 4, right: 3 }, rival: { ...total, runs: 4, right: 1 }, before: { answered: 0, why: 'the code was missing' } } })))
   expect(text()).toContain('3 of 4')
   expect(text()).toContain('1 of 4')
   expect(text()).toContain('second run. In the first one the agent answered 0 of 4: the code was missing')
@@ -45,4 +45,12 @@ test('if the scores can not be loaded, it says that nothing is lost', async () =
   await open(async () => { throw new TypeError('no connection') })
   expect(text()).toContain("The scores can't be loaded.")
   expect(text()).toContain('Nothing is lost. Try again in a minute.')
+})
+
+test('an exam without a score says so, and shows only how many were answered', async () => {
+  const half = { ...total, runs: 4, right: null, wrong: null, answered: 3 }
+  await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: false, at: '2026-12-30T10:00:00Z', expected: 4, before: null, agent: half, rival: { ...half, answered: 4 } } })))
+  expect(text()).toContain('Not scored yet')
+  expect(text()).toContain('3 of 4')
+  expect(text()).not.toContain('null')
 })

@@ -20,7 +20,12 @@ Each case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. Watching a 
 ## Results
 
 <!-- the scores: written by aisre.proof.scores -->
-**The exam: 4 sealed incidents.** Not run yet. With 4 incidents, one more or less right moves the score by 25 points.
+**The exam: 4 sealed incidents.** Run on 2026-12-28, but not scored yet: nobody knows how many are right. Expected before: 4 of 4 right. This is the second run. In the first one the agent answered 0 of 4: the shop code with the exam versions was missing. With 4 incidents, one more or less right moves the score by 25 points.
+
+| | Answered | Middle time | Middle cost |
+|---|---|---|---|
+| Our agent | 3 of 4 | 66 s | $0.12 |
+| One simple prompt | 4 of 4 | 22 s | $0.18 |
 
 **The 9 practice incidents, every real run.** They helped to build the agent, so they prove less than the exam.
 
@@ -31,6 +36,7 @@ Each case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. Watching a 
 
 **What went wrong**
 
+- Our agent, Exam 4, no answer: It's sealed, so what it said isn't shown.
 - Our agent, INC-008, no answer: The AI gave two answers that can't be used, so there's no cause. What's measured is saved
 - One simple prompt, INC-008, can't tell: There are three separate issues visible in the alarms and logs, but the underlying root causes cannot be determined from the available evidence. First, notifications email sending slowed down ~45x starting at 08:52:00Z (median 9705 ms, queue growing to 468 ...
 

@@ -167,3 +167,14 @@ def test_a_second_run_needs_a_reason_and_both_runs_are_kept(made_up, monkeypatch
     rows = [json.loads(line) for line in exam.SCORES.read_text().splitlines()]
     assert {(row["run"], row["again"]) for row in rows} == {(1, None), (2, "the code was missing")} and len(rows) == 16
     assert {row["mark"] for row in rows if row["run"] == 1 and row["state"] == "cause found"} == {"not marked"}  # only the last run is the score
+
+
+def test_without_a_key_the_run_is_kept_without_a_score_and_without_a_cause(made_up, monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(exam, "RUNS", tmp_path / "runs.jsonl")
+    assert exam.main(["keep", str(made_up)]) == 1 and "Run the exam" in capsys.readouterr().out
+    run(made_up, monkeypatch)
+    assert exam.main(["keep", str(made_up)]) == 0
+    text = exam.RUNS.read_text()
+    rows = [json.loads(line) for line in text.splitlines()]
+    assert len(rows) == 8 and {row["mark"] for row in rows} == {"not marked"} and not exam.SCORES.exists()
+    assert "INC-" not in text and "cause of" not in text and "c6611ad" not in text
