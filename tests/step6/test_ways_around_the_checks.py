@@ -136,6 +136,25 @@ def test_a_right_sentence_is_not_refused(text, value, more):
     assert not_on_them(text, [receipt(value=value, normal=None, notes=[more or "nothing"])]) == []
 
 
+P99 = receipt(question="What was p99_ms of checkout?", value=5582.0, normal="500 to 1051", notes=["20 of 34 requests failed"])
+
+
+@pytest.mark.parametrize("text", [  # the first two are what the real AI wrote on INC-003 and INC-004
+    "Checkout p99_ms (the response time in milliseconds that 99 in 100 requests beat) jumped to 5582.", "The p99 response time (the slowest 1 in 100 requests) jumped to 5582 ms.",
+    "99 of 100 requests were faster than 5582 ms.", "99 percent of requests stayed under 5582 ms.", "The slowest 1% of requests took 5582 ms.",
+])
+def test_p99_may_be_explained_in_other_words(text):
+    assert not_on_them(text, [P99]) == []
+
+
+@pytest.mark.parametrize("text", [
+    "99 in 100 requests failed.", "1 in 100 requests failed.", "99 of 100 checkout requests failed faster than before.", "The slowest 2 in 100 requests took 5582 ms.",
+    "95 in 100 requests were faster than 5582 ms.", "The slowest 1 in 10 requests took 5582 ms.",
+])
+def test_p99_still_proves_nothing_else(text):
+    assert not_on_them(text, [P99])
+
+
 def test_an_impossible_date_is_crossed_out_and_nothing_crashes(store, settings):
     bad = answer(idea(receipts_for=[3, 4]), how_bad=[said("It began on 2026-13-01.", 2)])
     run(store, settings, bad, bad, rounds=NOTHING_PICKED)
