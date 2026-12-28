@@ -61,8 +61,8 @@ test('it says what a case does', () => {
 })
 
 test('what the AI has cost today and in the whole project', () => {
-  const money = { today: 0.084, day: 2, project: 4.2, whole: 20, warning: null }
-  expect(show({ money })).toContain('$0.08 of $2')
+  const money = { today: 0.084, project: 4.2, whole: 20, warning: null }
+  expect(show({ money })).toContain('$0.08 today')
   expect(show({ money })).toContain('$4.20 of $20')
   expect(show({ money })).not.toContain('role="alert"')
   expect(show({ money: { ...money, warning: 'The whole project has used $15.02 of the $20' } })).toContain('$15.02 of the $20')

@@ -7,10 +7,13 @@ It costs about $0.10. No database remembers that, so add it to usd_spent_outside
 """
 
 import argparse
+import builtins
 import json
 import re
 import sys
+from functools import partial
 from pathlib import Path
+from typing import TextIO
 
 from aisre.foundation.cases import work_on
 from aisre.foundation.forms import Alarm, Claim
@@ -27,11 +30,17 @@ def _receipts(numbers: list[int]) -> str:
     return ", ".join(f"R{number}" for number in numbers) or "nothing"
 
 
-def show(store: Store, number: int) -> None:
+def show(store: Store, number: int, file: TextIO | None = None) -> None:
+    """file: where it's written. None: in the terminal."""
+    print = partial(builtins.print, file=file)
     case = store.case(number)
     print(f"\n{case.state.upper()}  {case.seconds:.1f} s, {case.ai_calls} AI calls, ${case.usd:.3f}")
     for place, cause in enumerate(store.causes(number), 1):
+        if cause.separate:
+            print("\nA separate problem:")
         print(f"\n{place}. {cause.sentence}\n   {cause.family}, change {(cause.change or 'none')[:8]}\n   For: {_receipts(cause.receipts_for)}. Against: {_receipts(cause.receipts_against)}\n   {cause.certainty.upper()}. {cause.why}")
+        if cause.alarms:
+            print(f"   It explains alarm {', '.join(map(str, cause.alarms))}. The fault is in {cause.fault_in}")
         if cause.link_only_in_code:
             print(f"   Only the code shows this link: {cause.link_only_in_code}")
         for one in cause.explained:
@@ -43,6 +52,8 @@ def show(store: Store, number: int) -> None:
         action = report.first_action
         print("\nWhat we couldn't check", *(f"  {one}" for one in report.not_checked), f"\nFirst action: {action.kind}, {action.target}", *(f"  {one}" for one in action.check_before),
               "\nCall", *(f"  {one}" for one in report.call), sep="\n")
+        if report.warnings:
+            print("\nWarnings", *(f"  {one}" for one in report.warnings), sep="\n")
         if report.missing:
             print("\nWhy it can't tell", *(f"  {one}" for one in report.missing), sep="\n")
         if report.side_by_side:

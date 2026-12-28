@@ -37,7 +37,7 @@ def test_an_honest_cant_tell_is_not_sent_back(store, settings):
 
 
 # One call for investigating and one for judging. Or money for the same two
-@pytest.mark.parametrize("limits, second", [({"ai_calls_per_case": 2, "judge_calls": 1}, []), ({"usd_per_case": 0.018, "judge_usd": 0.009}, []), ({}, [down(403)])])
+@pytest.mark.parametrize("limits, second", [({"ai_calls_per_case": 2, "judge_calls": 1}, []), ({"usd_per_case": 0.021, "judge_usd": 0.009}, []), ({}, [down(403)])])
 def test_without_calls_or_money_or_an_ai_the_first_answer_stays_with_what_is_wrong(store, settings, limits, second):
     ai = run(store, quick(settings, **limits), BLAMES, *second, name="INC-004", rounds=NOTHING_PICKED)
     assert store.case(1).state == "checks failed" and "can't reach what fails" in str(store.reports(1)[0].crossed_out)

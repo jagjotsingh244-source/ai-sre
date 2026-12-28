@@ -40,10 +40,9 @@ def spent(store: Store, settings: Settings) -> Spent:
 
 def may_start(store: Store, settings: Settings) -> str | None:
     """Why no new case may start, or None if there's enough money for a whole one."""
-    today, project = spent(store, settings)
-    for used, limit, what in ((project, settings.usd_for_project, "the whole project"), (today, settings.usd_per_day, "today")):
-        if limit - used < settings.usd_per_case:
-            return f"The money for {what} is used up: ${used:.2f} of ${limit:g}. So no new case starts"
+    project = spent(store, settings).project
+    if settings.usd_for_project - project < settings.usd_per_case:
+        return f"The money for the whole project is used up: ${project:.2f} of ${settings.usd_for_project:g}. So no new case starts"
     return None
 
 

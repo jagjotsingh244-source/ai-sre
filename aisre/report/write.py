@@ -43,12 +43,12 @@ def first_action(verdict: Verdict, blamed: Blamed | None, team: dict[str, Any], 
 
 
 def write(verdict: Verdict, claims: dict[str, list[Claim]], crossed_out: Iterable[CrossedOut], missing: list[str], sure: bool, blamed: Blamed | None, side: list[NextTo],
-          not_checked: Iterable[str], alarm: Alarm, day: date, team: dict[str, Any], known: Iterable[str]) -> Report:
+          not_checked: Iterable[str], alarm: Alarm, day: date, team: dict[str, Any], known: Iterable[str], separate: Iterable[tuple[int, list[str], list[str]]] = ()) -> Report:
     """sure: there's a cause and enough proof for it. Without that nobody owns the fault yet, so only the alarm counts."""
     crossed_out = list(crossed_out)
     trusted = sure and not crossed_out  # else it would send people to somebody whose change was just cleared
     call = who_to_call(team, alarm, day, blamed.files if blamed and trusted else [], verdict.fault_in if trusted else None,
-                       author=blamed.author if blamed and trusted else None, wrong_charges=verdict.wrong_charges, known=known)
+                       author=blamed.author if blamed and trusted else None, wrong_charges=verdict.wrong_charges, known=known, separate=separate if trusted else ())
     action = first_action(verdict.model_copy(update={"action": "call someone"}), None, team, call)
     if trusted:
         action = first_action(verdict, blamed, team, call)

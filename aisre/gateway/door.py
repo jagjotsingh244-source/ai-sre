@@ -104,16 +104,12 @@ class Door:
         case, limits = self._store.case(self._case), self._settings
         if case.ai_calls >= limits.ai_calls_per_case:
             raise LimitReached(f"all {limits.ai_calls_per_case} AI calls of this case are used up")
-        today, project = spent(self._store, limits)
-        return min(limits.usd_per_case - case.usd, limits.usd_per_day - today, limits.usd_for_project - project)
+        return min(limits.usd_per_case - case.usd, limits.usd_for_project - spent(self._store, limits).project)
 
     def _too_little(self) -> Stop:
-        today, project = spent(self._store, self._settings)
         limits, needed = self._settings, SHORTEST_ANSWER * self._price()[2]
-        if limits.usd_for_project - project < needed + NOT_ENOUGH:
+        if limits.usd_for_project - spent(self._store, limits).project < needed + NOT_ENOUGH:
             return NoMoney(f"The money for the whole project is used up, ${limits.usd_for_project:g}. What's measured is saved")
-        if limits.usd_per_day - today < needed + NOT_ENOUGH:
-            return NoMoney(f"The money for today is used up, ${limits.usd_per_day:g}. What's measured is saved, and tomorrow it can go on")
         return LimitReached(f"the ${limits.usd_per_case:.2f} for this case are used up")
 
     def _model(self, job: str) -> str:
@@ -127,18 +123,19 @@ class Door:
         new, cached, out = self._settings.usd_per_million_tokens[model]
         return new / 1e6, cached / 1e6, out / 1e6
 
-    def ask[F: Form](self, job: str, instructions: str, text: str, form: type[F], say: Callable[[F], str], seconds: float) -> F:
-        """seconds: what the case has left. say: how the step describes the answer."""
+    def ask[F: Form](self, job: str, instructions: str, text: str, form: type[F], say: Callable[[F], str], seconds: float, thinking: str | None = None) -> F:
+        """seconds: what the case has left. say: how the step describes the answer. thinking: if this question needs another one than usual."""
         limits, ends = self._settings, time.monotonic() + seconds
         new, cached, out = self._price(job)
         text, schema = hide(text), form.model_json_schema()
         tokens_in = round((len(instructions) + len(text) + len(str(schema))) / CHARACTERS_PER_TOKEN)
+        thinking = thinking or limits.ai_thinking
         broken, began = 0, time.monotonic()  # a try's seconds hold the waiting before it
         for tried in range(1, limits.ai_tries + 1):
             most_tokens = min(limits.ai_longest_answer, int((self._money_left() - tokens_in * new) / out))
             if most_tokens < SHORTEST_ANSWER:
                 raise self._too_little()
-            question = Question(self._model(job), limits.ai_thinking, instructions, text, schema, most_tokens)
+            question = Question(self._model(job), thinking, instructions, text, schema, most_tokens)
             left = ends - time.monotonic()
             if left <= 0:
                 raise LimitReached("the time is up")
@@ -168,6 +165,8 @@ class Door:
                 self._store.add_step(self._case, "asked the AI", took, tokens, usd, text=say(filled))
                 return filled
             broken += 1
+            if reply.end == "cut off":  # its thinking is part of the answer, so the same again would be cut off again
+                thinking = limits.ai_less_thinking
             self._store.add_step(self._case, "unusable answer", took, tokens, usd, text=f"The AI's answer {wrong}, so it was thrown away")
             began = time.monotonic()
             if broken == BROKEN_ANSWERS:

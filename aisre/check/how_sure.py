@@ -23,6 +23,8 @@ def how_sure(idea: Idea, receipts: dict[int, Receipt], gone: Cleared | None, fir
     if first and problem is None and idea.family != "insufficient evidence":
         kinds = sorted({kind(one) for one in found})
         return "proven", f"{len(found)} receipts from {len(kinds)} kinds of records speak for it: {', '.join(kinds)}"
+    if idea.separate and idea.family == "insufficient evidence" and not problem:
+        return "not enough proof", "This is a separate problem, and no receipt shows its cause"
     return "not enough proof", (problem if first else too_few(idea, receipts)) or "Another cause fits the receipts better"
 
 

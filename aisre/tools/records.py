@@ -59,6 +59,14 @@ class Records:
         return read_rows(self._folder, "metrics.csv")
 
     @cached_property
+    def traces(self) -> list[Row]:
+        """Only some incidents have traces. Without the file there are none."""
+        try:
+            return read_rows(self._folder, "traces.jsonl")
+        except Refused:
+            return []
+
+    @cached_property
     def sources(self) -> list[str]:
         return sorted({line.row["service"] for line in self.logs})
 

@@ -67,19 +67,26 @@ def test_an_answer_can_never_cost_more_than_what_is_left(store, settings):
     assert longest[0] == settings.ai_longest_answer and longest[1] * 7.5e-6 < 0.03
 
 
-@pytest.mark.parametrize("before,says", [({"usd": 1.999}, "today"), ({"usd": 15.88, "days_ago": 3}, "project")])
-def test_the_day_and_the_project(store, settings, database, before, says):
+def test_the_whole_project(store, settings, database):
     store.add_case(alarm("INC-010"))
-    used(store, **before, database=database)
+    used(store, 15.88, days_ago=3, database=database)
     ai = answers()
-    with pytest.raises(NoMoney, match=says):
+    with pytest.raises(NoMoney, match="project"):
         ask(store, settings, ai)
     assert not ai.questions
 
 
-@pytest.mark.parametrize("before,says", [({"usd": 1.76}, "today"), ({"usd": 15.64, "days_ago": 3}, "project")])
-def test_a_new_case_only_starts_if_25_cents_are_left(store, settings, database, before, says):
-    used(store, **before, database=database)
+def test_a_day_has_no_limit_of_its_own(store, settings):
+    """The human took the $2 a day away. The case and the whole project keep theirs."""
+    store.add_case(alarm("INC-010"))
+    used(store, 5)
+    assert may_start(store, settings) is None
+    assert ask(store, settings, answers()).word == "a"
+
+
+def test_a_new_case_only_starts_if_25_cents_are_left(store, settings, database):
+    says = "project"
+    used(store, 15.64, days_ago=3, database=database)
     assert says in may_start(store, settings) and "no new case starts" in may_start(store, settings)
     ai = answers()
     number = run(store, settings, ai)
@@ -94,7 +101,7 @@ def test_with_enough_left_it_starts(store, settings):
 
 def test_at_15_dollars_it_says_so(signed_in, settings):
     store = signed_in.app.state.store
-    assert signed_in.get("/api/money").json() == {"today": 0, "day": 2, "project": pytest.approx(outside(settings)), "whole": 20, "warning": None}
+    assert signed_in.get("/api/money").json() == {"today": 0, "project": pytest.approx(outside(settings)), "whole": 20, "warning": None}
     used(store, 15.13 - outside(settings))
     assert "$15.13 of the $20" in signed_in.get("/api/money").json()["warning"]
 

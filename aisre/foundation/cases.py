@@ -20,6 +20,7 @@ from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation
 from aisre.judge.side_by_side import left_out, side_by_side
 from aisre.judge.weigh import Verdict, cant_tell, weigh
 from aisre.receipts.make import Receipts
+from aisre.report.warn import warnings
 from aisre.report.write import write
 from aisre.timeline.store import Store
 
@@ -122,9 +123,23 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
             store.add_step(case.number, "not checked", found.seconds, text=not_checked[-1])
         return found.receipt
 
+    def alarms() -> None:
+        """If several services raised an alarm, it can be several problems. The judge needs to see which alarm started when."""
+        if len(desk.services) == 1:
+            return
+        ask("Which alarms went off, and when?", "list_alarms")
+        for service in desk.services:
+            if not desk.has_numbers(service):
+                ask(f"What did the alarms of {service} measure?", "read_alarms", service=service)
+        for service, trouble in desk.earlier_trouble().items():
+            if desk.has_numbers(service):  # its errors stand in the logs. Being slow stands only in the numbers
+                ask(f"How slow was {service}, from its own first alarm on?", "read_number", service=service, number="p50_ms", start=trouble.isoformat())
+
     def one_try(before: Verdict | None = None, problems: Iterable[str] = ()) -> tuple[Verdict, Outcome, list[NextTo]]:
         side = side_by_side(desk, store.receipts(case.number), ask)
-        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems)
+        alarms()
+        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems,
+                        settings.ai_less_thinking if desk.earlier_trouble() else None)
         began, named = time.monotonic(), [change for idea in verdict.causes for change in (idea.change, *named_in(idea.sentence, desk)) if change]
         side = side_by_side(desk, store.receipts(case.number), ask, named)
         outcome = check_all(verdict, desk, store.receipts(case.number), store.steps(case.number), side, team)
@@ -148,7 +163,12 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
     for cause in outcome.causes:
         store.add_cause(case.number, cause)
     sure = not cant_tell(verdict) and not outcome.missing
-    store.add_report(case.number, write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, [*not_checked, *left_out(desk, side)],
-                                        case.alarm, desk.frozen_at.date(), team, settings.known_services))
+    alerts = case.alarm.alerts
+    separate = [(one.place + 1, change.files if change else [], [*([one.fault_in] if one.fault_in else []), *(alerts[number - 1].service for number in one.alarms if number <= len(alerts))])
+                for one, change in outcome.separate]
+    report = write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, [*not_checked, *outcome.not_checked, *left_out(desk, side)],
+                   case.alarm, desk.frozen_at.date(), team, settings.known_services, separate)
+    blamed = [outcome.blamed] if outcome.blamed and sure and not outcome.crossed_out else []
+    store.add_report(case.number, report.model_copy(update={"warnings": warnings(desk, team, blamed, report.first_action)}))
     store.add_step(case.number, "report ready", seconds=0, text="Report ready")
     return outcome.state

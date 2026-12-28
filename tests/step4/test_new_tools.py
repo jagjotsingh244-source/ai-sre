@@ -64,3 +64,10 @@ def test_a_time_can_be_written_short_or_long():
     with pytest.raises(Refused, match="HH:MM"):
         records.time("quarter past")
     assert SETTINGS.minutes_before == 30
+
+
+@pytest.mark.parametrize(("incident", "change"), [("INC-001", "3d6a355a"), ("INC-013", "90854f39")])
+def test_a_change_with_an_empty_line_in_it_measures_the_same_twice(incident, change):
+    """An empty changed line ends in a space. The form cut it off the first time and not the second, so the proof was thrown out."""
+    receipt = receipts(incident).measure("?", "read_change", change=change)
+    assert any(note.endswith(" +") for note in receipt.notes)
