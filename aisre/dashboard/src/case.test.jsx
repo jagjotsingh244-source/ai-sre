@@ -140,6 +140,58 @@ test('an unknown case says so, and does not ask forever', async () => {
   expect(Live.all).toHaveLength(1)
 })
 
+const asked = (number, more = {}) => step(number, { kind: 'asked the AI', text: 'It wants to run 2 tests. Its favourite cause right now: the pool', seconds: 9.2, tokens: 5000, usd: 0.0134, ...more })
+
+test('the AI at work: what it believes, what each test could show, and the real cost of the step', async () => {
+  await open()
+  await last().get('case', { ...one, state: 'working', ai_calls: 1 })
+  await last().get('step', measured(1, 1))
+  await last().get('step', asked(2))
+  expect(document.querySelector('.thought').textContent).toContain('Its favourite cause right now: the pool')
+  await last().get('step', step(3, { kind: 'picked', text: 'Is the database busy? It could show: a second cause' }))
+  await last().get('step', measured(4, 6))
+  await last().get('step', step(5, { kind: 'tries to sink it', text: 'Can it reach? It would prove the favourite wrong if: no path' }))
+  const roll = document.querySelector('.roll').textContent
+  for (const words of ['It could show: a second cause', 'wrong if: no path', '$0.013', '9.2 s']) expect(roll).toContain(words)
+  const meters = document.querySelector('.meters').textContent
+  expect(meters).toContain('2 of 10 picked tests')
+  expect(meters).toContain('1 of 15 AI calls')
+})
+
+test('the AI is down: it says so at the top, the receipts stay, and it can go on', async () => {
+  await open()
+  await last().get('step', measured(1, 1))
+  await last().get('step', step(2, { kind: 'no answer', text: "The AI didn't answer, try 3 of 3: Google said 503" }))
+  await last().get('step', step(3, { kind: 'stopped', text: "The AI didn't answer, so there's no cause. It was tried 3 times" }))
+  await last().get('case', { ...one, state: 'stopped' })
+  expect(document.querySelector('.banner').textContent).toContain("The AI didn't answer, so there's no cause")
+  expect(text()).toContain('Question 1?')
+  expect(document.querySelector('button').textContent).toBe('Try again')
+})
+
+test('investigated: it is not shown as a failure, and there is nothing to try again', async () => {
+  await open()
+  await last().get('step', measured(1, 1))
+  await last().get('step', step(2, { kind: 'investigated', text: 'Done investigating. The AI picked 4 tests' }))
+  await last().get('case', { ...one, state: 'stopped' })
+  expect(document.querySelector('.thought').textContent).toContain('Done investigating')
+  expect(document.querySelector('.banner')).toBeNull()
+  expect(document.querySelector('button')).toBeNull()
+})
+
+test('started again: the 3 minutes count from there, the money and the tests count from the beginning', async () => {
+  await open()
+  await last().get('step', asked(1, { seconds: 100 }))
+  await last().get('step', step(2, { kind: 'picked', text: 'a' }))
+  await last().get('step', step(3, { kind: 'started again', text: 'Started again', seconds: 0 }))
+  await last().get('step', asked(4, { seconds: 5 }))
+  await last().get('case', { ...one, state: 'working', ai_calls: 2 })
+  const meters = document.querySelector('.meters').textContent
+  expect(meters).toContain('5.0 s of 3 min')
+  expect(meters).toContain('1 of 10 picked tests')
+  expect(document.querySelector('.total').textContent).toContain('$0.027')
+})
+
 test('there is no button that fixes anything', async () => {
   await open()
   await last().get('case', { ...one, state: 'working' })

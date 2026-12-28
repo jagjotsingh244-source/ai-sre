@@ -6,7 +6,7 @@ When an online shop breaks, this agent finds out why, and proves it. It works li
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
-It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. Then it takes the same five measurements every time: when it started, how many requests fail, what the errors say, what changed and what's missing. Each one becomes a receipt with its number, what's normal and the exact lines, and is measured twice before anyone sees it. You watch them arrive live on the page. It can't name the cause yet: the AI that goes on from there comes next.
+It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. Then it takes the same five measurements every time: when it started, how many requests fail, what the errors say, what changed and what's missing. Each one becomes a receipt with its number, what's normal and the exact lines, and is measured twice before anyone sees it. Then the AI (Gemini Hydrogen) picks what to measure next, up to ten more tests, and says before each one what it could show. It can't finish before one test could have proven its favourite cause wrong. Code counts its time, its calls and its money, and all its tools only read. You watch every step arrive live on the page, with its seconds and its real cost. It can't name the cause yet: the judge that weighs the receipts comes next.
 
 ## Run it
 
@@ -31,6 +31,14 @@ Its five receipts, and what happens when somebody changes a number on one:
 uv run python -m aisre.foundation.evidence INC-010 receipts
 uv run python -m aisre.foundation.evidence INC-010 receipts --change "2=900 of 2,418 requests failed"
 ```
+
+See what happens when the AI breaks, never stops, takes too long or is down. The AI is fake, the database is thrown away afterwards, and it costs nothing:
+
+```bash
+uv run python -m aisre.proof.try_it down
+```
+
+The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.
 
 The tests need no key and cost nothing. They need Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
 

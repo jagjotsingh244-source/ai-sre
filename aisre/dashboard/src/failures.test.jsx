@@ -12,7 +12,8 @@ let root, server
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   vi.useFakeTimers()
-  server = { 'GET /api/cases': answers([]), 'GET /api/practice-alarms': answers([alarm]) }
+  server = { 'GET /api/cases': answers([]), 'GET /api/practice-alarms': answers([alarm]),
+    'GET /api/money': answers({ today: 0, day: 2, project: 4.12, whole: 20, warning: null }) }
   vi.stubGlobal('fetch', (address, { method = 'GET' } = {}) => server[`${method} ${address}`]())
   document.body.innerHTML = '<div id="root"></div>'
   root = createRoot(document.getElementById('root'))
@@ -30,6 +31,16 @@ test('the menu comes by itself after the connection was gone for a moment', asyn
   server['GET /api/practice-alarms'] = answers([alarm])
   await act(() => vi.advanceTimersByTimeAsync(6000))
   expect(document.querySelector('select')).not.toBeNull()
+})
+
+test('the costs that did not load never hide the cases, and are never shown as zero', async () => {
+  for (const money of [broken, answers('Internal Server Error', 500)]) {
+    server['GET /api/money'] = money
+    await open()
+    expect(text()).toContain('No cases yet')
+    expect(text()).not.toContain("doesn't answer")
+    expect(text()).not.toContain('The AI has cost')
+  }
 })
 
 test.each([

@@ -76,13 +76,15 @@ function Send({ alarms, problem, signedIn, sent, busy, onSend }) {
   )
 }
 
-export function CasesView(props) {
+export function CasesView({ money, ...props }) {
   return (
     <div className="wrap">
       <div className="page-head">
         <h1>Cases</h1>
-        {/* Goes away in step 4, when the AI goes on from here. */}
-        <p>So far, a case takes its first five measurements and then stops. The AI that looks for the cause comes next.</p>
+        {/* Goes away in step 5, when the judge goes on from here. */}
+        <p>So far, a case takes five measurements, and then the AI picks up to ten more. It doesn't name the cause yet. That comes next.</p>
+        {money && <p className="small">The AI has cost ${money.today.toFixed(2)} of ${money.day} today, and ${money.project.toFixed(2)} of ${money.whole} for the whole project.</p>}
+        {money?.warning && <div className="banner amber" role="alert"><b>{money.warning}</b></div>}
       </div>
       <div className="columns">
         <div className="sheet"><List {...props} /></div>
@@ -95,6 +97,7 @@ export function CasesView(props) {
 export function Cases({ signedIn, onSignedOut }) {
   const [cases, setCases] = useState(null)
   const [alarms, setAlarms] = useState(null)
+  const [money, setMoney] = useState(null)
   const [problem, setProblem] = useState('')
   const [sent, setSent] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -108,6 +111,10 @@ export function Cases({ signedIn, onSignedOut }) {
     } catch {
       setProblem(NO_ANSWER)
     }
+    try {  // on its own: without the costs, the cases still show
+      const cost = await fetch('/api/money')
+      if (cost.ok) setMoney(await cost.json())
+    } catch { /* the last known costs stay */ }
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -153,5 +160,5 @@ export function Cases({ signedIn, onSignedOut }) {
     start('/api/cases', which === 'bad' ? { ...alarms[0], alerts: [silent] } : alarms[which])
   }
 
-  return <CasesView {...{ cases, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
+  return <CasesView {...{ cases, money, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
 }

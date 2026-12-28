@@ -3,7 +3,7 @@ import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
 const took = seconds => seconds < 60 ? `${seconds.toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`
-const usd = dollars => `$${dollars.toFixed(2)}`
+const usd = dollars => `$${dollars.toFixed(dollars > 0 && dollars < 0.1 ? 3 : 2)}`  // one step often costs around a cent
 const sum = (steps, what) => steps.reduce((all, { step }) => all + step[what], 0)
 const from = r => r.lines.length ? `${r.file}:${r.lines[0]}${r.lines.length > 1 ? ` and ${r.lines.length - 1} more` : ''}` : r.file
 
@@ -105,7 +105,12 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   const running = one.state === 'waiting' || one.state === 'working'
   const alert = one.alarm.alerts[0]
   const unchecked = steps.filter(({ step }) => step.kind === 'not checked')
-  const said = running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : 'First the same five measurements as always. No AI yet.')
+  const kinds = steps.map(({ step }) => step.kind)
+  const picked = kinds.filter(kind => kind === 'picked' || kind === 'tries to sink it').length
+  const seconds = sum(steps.slice(Math.max(0, kinds.lastIndexOf('started again'))), 'seconds')  // each start has its own 3 minutes
+  const broke = !running && kinds.at(-1) === 'stopped' && steps.at(-1).step.text
+  const thinks = steps.findLast(({ step }) => step.kind === 'asked the AI')?.step.text
+  const said = broke ? null : running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : thinks ?? 'First the same five measurements as always. No AI yet.')
     : steps.at(-1)?.step.text ?? (one.state === 'stopped' ? "This case was cut off before it was done. What's measured is saved." : null)
   return (
     <div className="wrap">
@@ -114,16 +119,17 @@ export function CasePage({ number, signedIn, onSignedOut }) {
         <article className="sheet">
           <p className="facts"><span className="mono">{one.alarm.incident}</span><span className="p1">{alert.severity}</span><span>{alert.service}</span><span>{fired(one)} UTC</span><State state={one.state} /></p>
           {lostNote}
+          {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           <h1>{alert.symptom}</h1>
           <div className="meters">
-            <Meter value={took(sum(steps, 'seconds'))} label="of 3 min" share={sum(steps, 'seconds') / 180} />
-            <Meter value={0} label="of 10 picked tests" share={0} />
+            <Meter value={took(seconds)} label="of 3 min" share={seconds / 180} />
+            <Meter value={picked} label="of 10 picked tests" share={picked / 10} />
             <Meter value={one.ai_calls} label="of 15 AI calls" share={one.ai_calls / 15} />
           </div>
           {said && <p className="thought" role="status">{said}</p>}
           <section><h2>Receipts so far</h2><SoFar steps={steps} /></section>
           {unchecked.length > 0 && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
-          {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
+          {one.state === 'stopped' && !kinds.includes('investigated') && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </article>
         <Roll {...{ one, steps, running }} />
