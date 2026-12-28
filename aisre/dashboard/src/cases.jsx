@@ -26,6 +26,7 @@ const NO_ANSWER = "The server doesn't answer."
 
 export function SentNote({ sent }) {
   if (sent.reasons) return <><p className="error-text">Sent back</p>{sent.reasons.map(r => <p className="small" key={r}>{r}</p>)}<p className="small">Nothing was started.</p></>
+  if (sent.failed) return <><p className="error-text">That didn't work</p><p className="small">{sent.failed} You can safely try again: the same alarm never opens a second case.</p></>
   if (sent.new) return <p><b>Case {sent.number} is open.</b></p>
   return <p><b>You already sent this one.</b> It's still case {sent.number}. Nothing new was started.</p>
 }
@@ -92,7 +93,7 @@ export function CasesView(props) {
 
 export function Cases({ signedIn, onSignedOut }) {
   const [cases, setCases] = useState(null)
-  const [alarms, setAlarms] = useState([])
+  const [alarms, setAlarms] = useState(null)
   const [problem, setProblem] = useState('')
   const [sent, setSent] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -108,10 +109,16 @@ export function Cases({ signedIn, onSignedOut }) {
     }
   }, [])
 
+  useEffect(() => { load() }, [load])
+
+  // Asks again until they're there, or the menu would stay away.
   useEffect(() => {
-    load()
-    fetch('/api/practice-alarms').then(answer => answer.json()).then(setAlarms).catch(() => {})
-  }, [load])
+    if (alarms) return
+    const get = () => fetch('/api/practice-alarms').then(answer => answer.ok ? answer.json() : null).then(setAlarms).catch(() => {})
+    get()
+    const timer = setInterval(get, 5000)
+    return () => clearInterval(timer)
+  }, [alarms])
 
   // Only looks again while something can change by itself.
   const moving = problem || cases?.some(c => c.state === 'waiting' || c.state === 'working')
@@ -129,9 +136,10 @@ export function Cases({ signedIn, onSignedOut }) {
       const body = await answer.json()
       if (answer.status === 401) onSignedOut()
       else if (answer.status === 422) setSent({ reasons: body.detail })
-      else if (answer.ok && alarm) setSent(body)
+      else if (!answer.ok) setSent({ failed: body.detail })
+      else if (alarm) setSent(body)
     } catch {
-      setProblem(NO_ANSWER)
+      setSent({ failed: NO_ANSWER })
     }
     await load()
     setBusy(false)
@@ -144,5 +152,5 @@ export function Cases({ signedIn, onSignedOut }) {
     start('/api/cases', which === 'bad' ? { ...alarms[0], alerts: [silent] } : alarms[which])
   }
 
-  return <CasesView {...{ cases, alarms, problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
+  return <CasesView {...{ cases, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
 }
