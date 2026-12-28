@@ -13,7 +13,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   vi.useFakeTimers()
   server = { 'GET /api/cases': answers([]), 'GET /api/practice-alarms': answers([alarm]),
-    'GET /api/money': answers({ today: 0, day: 2, project: 4.12, whole: 20, warning: null }) }
+    'GET /api/money': answers({ today: 0, project: 4.12, whole: 20, warning: null }) }
   vi.stubGlobal('fetch', (address, { method = 'GET' } = {}) => server[`${method} ${address}`]())
   document.body.innerHTML = '<div id="root"></div>'
   root = createRoot(document.getElementById('root'))

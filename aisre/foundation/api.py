@@ -109,7 +109,7 @@ def start_a_stopped_case_again(request: Request, case: Case = Depends(known_case
 def what_the_ai_has_cost(request: Request) -> dict:
     store, settings = request.app.state.store, request.app.state.settings
     today, project = spent(store, settings)
-    return {"today": today, "day": settings.usd_per_day, "project": project, "whole": settings.usd_for_project, "warning": warning(store, settings)}
+    return {"today": today, "project": project, "whole": settings.usd_for_project, "warning": warning(store, settings)}
 
 
 @router.get("/practice-alarms")

@@ -104,16 +104,12 @@ class Door:
         case, limits = self._store.case(self._case), self._settings
         if case.ai_calls >= limits.ai_calls_per_case:
             raise LimitReached(f"all {limits.ai_calls_per_case} AI calls of this case are used up")
-        today, project = spent(self._store, limits)
-        return min(limits.usd_per_case - case.usd, limits.usd_per_day - today, limits.usd_for_project - project)
+        return min(limits.usd_per_case - case.usd, limits.usd_for_project - spent(self._store, limits).project)
 
     def _too_little(self) -> Stop:
-        today, project = spent(self._store, self._settings)
         limits, needed = self._settings, SHORTEST_ANSWER * self._price()[2]
-        if limits.usd_for_project - project < needed + NOT_ENOUGH:
+        if limits.usd_for_project - spent(self._store, limits).project < needed + NOT_ENOUGH:
             return NoMoney(f"The money for the whole project is used up, ${limits.usd_for_project:g}. What's measured is saved")
-        if limits.usd_per_day - today < needed + NOT_ENOUGH:
-            return NoMoney(f"The money for today is used up, ${limits.usd_per_day:g}. What's measured is saved, and tomorrow it can go on")
         return LimitReached(f"the ${limits.usd_per_case:.2f} for this case are used up")
 
     def _model(self, job: str) -> str:

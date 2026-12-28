@@ -82,7 +82,7 @@ export function CasesView({ money, ...props }) {
       <div className="page-head">
         <h1>Cases</h1>
         <p>A case takes five measurements, and then the AI picks up to ten more. A second AI weighs the causes, and every claim links to its receipt.</p>
-        {money && <p className="small">The AI has cost ${money.today.toFixed(2)} of ${money.day} today, and ${money.project.toFixed(2)} of ${money.whole} for the whole project.</p>}
+        {money && <p className="small">The AI has cost ${money.today.toFixed(2)} today, and ${money.project.toFixed(2)} of ${money.whole} for the whole project.</p>}
         {money?.warning && <div className="banner amber" role="alert"><b>{money.warning}</b></div>}
       </div>
       <div className="columns">

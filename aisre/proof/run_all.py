@@ -6,8 +6,8 @@
 
 Each result is one more line in aisre/proof/results.jsonl, with its date, the version of the code and the model.
 The fake AI plays back what the real one said once. Where nothing is saved, it's an AI that doesn't answer.
-A real run stops before the $2 of the day are used up. It knows what earlier runs of this command cost.
-Tell it with --also-today what other tests cost, and add all of it to usd_spent_outside in the settings.
+A real run stops before the money for the whole project is used up. No database remembers what it cost,
+so add it to usd_spent_outside in the settings right afterwards.
 """
 
 import argparse
@@ -39,13 +39,6 @@ RESULTS = HERE / "results.jsonl"
 
 def now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-def paid_today(results: Path) -> float:
-    if not results.is_file():
-        return 0
-    rows = [json.loads(line) for line in results.read_text().splitlines()]
-    return sum(row["usd_paid"] for row in rows if row["real"] and row["at"][:10] == now()[:10])
 
 
 def version() -> str:
@@ -81,15 +74,12 @@ def main(words: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="run_all", description="Runs the practice incidents and keeps every result.")
     parser.add_argument("--real", action="store_true", help="with the real AI. It costs money")
     parser.add_argument("--only", nargs="+", choices=list(INCIDENTS), default=list(INCIDENTS), metavar="INC-010")
-    parser.add_argument("--also-today", type=float, default=0, help="dollars that other real tests cost today")
     parser.add_argument("--results", type=Path, default=RESULTS)
     parser.add_argument("--keep", type=Path, help="a folder for what the AI said and for each whole report")
     asked, code = parser.parse_args(words), version()
     rows = []
     with throwaway_postgres() as address:
         settings = Settings(_env_file=None, passcode="only-for-this-terminal", database_url=address.format("postgres"))
-        if asked.real:
-            settings = settings.model_copy(update={"usd_per_day": settings.usd_per_day - asked.also_today - paid_today(asked.results)})
         with Store(settings.database_url.get_secret_value()) as store:
             for incident in asked.only:
                 if asked.real and (no := may_start(store, settings)):

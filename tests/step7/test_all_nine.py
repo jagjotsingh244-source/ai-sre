@@ -54,16 +54,6 @@ def test_an_incident_outside_the_nine_is_refused(tmp_path):
         run_all.main(["--only", "INC-999", "--results", str(tmp_path / "r.jsonl")])
 
 
-def test_the_days_money_counts_what_earlier_runs_paid(tmp_path):
-    """All nine cost about a dollar of the day's two."""
-    kept = tmp_path / "results.jsonl"
-    today = run_all.now()
-    kept.write_text("".join(json.dumps({"at": at, "real": real, "usd_paid": usd}) + "\n" for at, real, usd in
-                            ((today, True, 0.5), (today, True, 0.25), (today, False, 0), ("2026-01-01T00:00:00+00:00", True, 1.5))))
-    assert run_all.paid_today(kept) == 0.75
-    assert run_all.paid_today(tmp_path / "nothing.jsonl") == 0
-
-
 def test_the_storm_plays_back_for_free_and_ends_right(tmp_path):
     """What the real AI said about INC-008 once. If the code changes so that it no longer fits, this shows it."""
     results = tmp_path / "results.jsonl"

@@ -58,7 +58,6 @@ class Settings(BaseSettings):
 
     # Money, in dollars
     usd_per_case: float = 0.25
-    usd_per_day: float = 2
     usd_for_project: float = 20
     usd_already_spent: float = 4.12  # chat A, before there were any saved steps
     usd_spent_outside: float = 1.90  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once
