@@ -4,7 +4,18 @@ When an online shop breaks, this agent finds out why, and proves it. It works li
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
-There's no agent code here yet. This repo holds the practice data it will be built on.
+It's still being built. So far there's the server, its settings and the passcode door.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and Node. Copy `.env.example` to `.env` and fill it in first.
+
+```bash
+npm --prefix aisre/dashboard ci && npm --prefix aisre/dashboard run build
+uv run uvicorn --factory aisre.foundation.app:create_app --port 8080
+```
+
+The tests need no key and cost nothing: `uv run pytest -q`
 
 ## The practice shop
 
