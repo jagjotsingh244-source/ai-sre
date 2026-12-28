@@ -6,14 +6,17 @@ Every pattern has an upper length. Without one, a long row of stars could keep t
 import re
 from typing import Any
 
-EMAIL = re.compile(r"""[^\s@<>"'=,;:()\[\]{}/?&|]{1,64}(?:@|%40)[\w-]+(?:\.[\w-]+)+""", re.I)
-# A whole card number. Not inside a word, a path or a longer number, such as /cart/4111...
-WHOLE = re.compile(r"(?<![\w/.-])[2-6]\d{3}(?:[ -]?\d){9,15}(?![\w-])")
-# The last four: after stars or x, or after words such as "card ending".
+EMAIL = re.compile(r"""(?:[^\s@<>"'=,;:()\[\]{}/?&|]|(?<=[a-z])'(?=[a-z])){1,64}(?:@|%40)[\w-]+(?:\.[\w-]+)+""", re.I)
+# A whole card number, also after a name such as card_ or with dots between its groups.
+# Not inside a word, a path or a longer number, such as /cart/4111...
+WHOLE = re.compile(
+    r"(?<![^\W_])(?<![/.])(?<!\d[_-])"
+    r"(?:[2-6]\d{3}(?:[ -]?\d){9,15}|[2-6]\d{3}(?:\.\d{4}){3}|3\d{3}\.\d{6}\.\d{5})(?![\w-])")
+# The last four: after stars or x, or after words such as "card ending" or "last 4 digits".
 MASKED = re.compile(r"(?:(?:[*•][\s-]?){2,20}|\b(?:[xX][\s-]?){2,20})\d{4}(?!\d)")
 LAST_FOUR = re.compile(
-    r"\b((?:card|visa|mastercard|amex)(?:[\s:=#-]|\b(?:ending|ends|number|no|last|four|digits|in|with|is)\b){1,12}"
-    r"|(?:ending|ends)\s+(?:in|with)\s+|last_?\s?(?:4|four)[\s:=]+)\d{4}(?![\d-])", re.I)
+    r"\b((?:card|visa|mastercard|amex)(?:'s)?(?:[\s:=#(,.-]|\b(?:ending|ends|number|no|last|four|digits|in|with|is)\b){1,12}"
+    r"|\b(?:ending|ends)\s+(?:(?:in|with)\s+)?|last_?\s?(?:4|four)(?:\s+digits)?(?:\s+(?:are|is))?[\s:=]+)\d{4}(?![\d-])", re.I)
 
 
 def _is_card(digits: str) -> bool:
@@ -26,15 +29,18 @@ def _hide_whole(found: re.Match) -> str:
     return "[card]" if _is_card(re.sub(r"\D", "", found[0])) else found[0]
 
 
-def hide(value: Any) -> Any:
-    """Takes a text, or anything made of lists and dicts, and gives it back with the personal data hidden."""
+def hide(value: Any, longest: int | None = None) -> Any:
+    """Takes a text, or anything made of lists and dicts, and gives it back with the personal data hidden.
+
+    "[card]" is longer than four digits. So whoever has a limit passes it on, and each text is cut to it afterwards.
+    """
     if isinstance(value, dict):
-        return {key: hide(inside) for key, inside in value.items()}
+        return {key: hide(inside, longest) for key, inside in value.items()}
     if isinstance(value, list):
-        return [hide(inside) for inside in value]
+        return [hide(inside, longest) for inside in value]
     if not isinstance(value, str):
         return value
     value = EMAIL.sub("[email]", value)
     value = WHOLE.sub(_hide_whole, value)
     value = MASKED.sub("[card]", value)
-    return LAST_FOUR.sub(r"\1[card]", value)
+    return LAST_FOUR.sub(r"\1[card]", value)[:longest]

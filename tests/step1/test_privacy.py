@@ -19,6 +19,19 @@ from aisre.foundation.privacy import hide
     ("pan=378282246310005", "pan=[card]"),
     ("last4=0005", "last4=[card]"),
     ("Visa xxxx-1234", "Visa [card]"),
+    ("my card, ending 4417, was charged twice", "my card, ending [card], was charged twice"),
+    ("my card (ending 4417)", "my card (ending [card])"),
+    ("the one ending 4417", "the one ending [card]"),
+    ("last 4 digits 4417", "last 4 digits [card]"),
+    ("the last four digits are 4417", "the last four digits are [card]"),
+    ("my card's last digits: 4417", "my card's last digits: [card]"),
+    ("card no. 4417", "card no. [card]"),
+    ("paid with 4111.1111.1111.1111.", "paid with [card]."),
+    ("amex 3782.822463.10005", "amex [card]"),
+    ("card_4111111111111111", "card_[card]"),
+    ("visa-4111-1111-1111-1111", "visa-[card]"),
+    ("Write to o'brien@mail.example", "Write to [email]"),
+    ("{'reporter':'sam@mail.example'}", "{'reporter':'[email]'}"),
 ])
 def test_emails_and_card_digits_are_hidden(text, hidden):
     assert hide(text) == hidden
@@ -30,6 +43,7 @@ def test_emails_and_card_digits_are_hidden(text, hidden):
     "GET /cart/4111111111111111 200 14ms",  # a cart's number, not a card
     "order PC-2026-554542 at 2026-11-27T11:42:10Z",
     "commit 4111111111111111abcdef", "order_id=552314", "@app.route('/pay')",
+    "the card, 3 of 4 tries failed", "took 1234.5678 ms", "from 10.0.4.17 port 4417", "the hour ending 2026-11-12",
 ])
 def test_everything_else_stays_readable(text):
     assert hide(text) == text
@@ -48,7 +62,7 @@ def test_a_real_complaint():
     assert "$120.00" in hidden and "PC-2026-554542" in hidden
 
 
-@pytest.mark.parametrize("piece", ["*", "* ", "xx ", "card ", "4 ", "4", "a.", "a@b.", "card number is ", "last4 "])
+@pytest.mark.parametrize("piece", ["*", "* ", "xx ", "card ", "4 ", "4", "a.", "a@b.", "card number is ", "last4 ", "a'", "card, ", "last 4 digits ", "4111.", "card.", "ending "])
 def test_a_nasty_text_cannot_freeze_the_server(piece):
     # In its own process, so a slow pattern fails the test instead of hanging it.
     code = f"from aisre.foundation.privacy import hide; hide({piece!r} * 2000)"
