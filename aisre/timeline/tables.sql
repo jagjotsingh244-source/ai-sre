@@ -1,0 +1,35 @@
+-- The tables. Safe to run again: what's already there stays as it is.
+create table if not exists cases (
+    number        bigint generated always as identity primary key,
+    alarm         jsonb not null,
+    state         text not null default 'waiting',
+    created_at    timestamptz not null default now(),
+    frozen_at     timestamptz,
+    live_version  text
+);
+
+create table if not exists steps (
+    case_number  bigint not null references cases,
+    number       int not null,
+    kind         text not null,
+    at           timestamptz not null default now(),
+    seconds      double precision not null,
+    tokens       int not null,
+    usd          double precision not null,
+    primary key (case_number, number)
+);
+
+-- Receipts, causes and reports, each as its filled-in form.
+create table if not exists papers (
+    case_number  bigint not null references cases,
+    kind         text not null check (kind in ('receipt', 'cause', 'report')),
+    number       int not null,
+    form         jsonb not null,
+    primary key (case_number, kind, number)
+);
+
+create or replace function only_add() returns trigger language plpgsql as
+$$ begin raise exception 'Rows in % can only be added, never changed or deleted', tg_table_name; end $$;
+
+create or replace trigger only_add before update or delete or truncate on steps execute function only_add();
+create or replace trigger only_add before update or delete or truncate on papers execute function only_add();

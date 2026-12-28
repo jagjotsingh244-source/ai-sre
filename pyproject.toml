@@ -3,7 +3,12 @@ name = "aisre"
 version = "0.1.0"
 description = "Finds out why an online shop broke, and proves it"
 requires-python = ">=3.12"
-dependencies = ["fastapi", "pydantic-settings", "uvicorn"]
+dependencies = [
+    "fastapi",
+    "psycopg[binary,pool]>=3.3.11",
+    "pydantic-settings",
+    "uvicorn",
+]
 
 [dependency-groups]
 dev = ["httpx", "pytest"]
