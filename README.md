@@ -22,10 +22,10 @@ Each case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. Watching a 
 <!-- the scores: written by aisre.proof.scores -->
 **The exam: 4 sealed incidents.** Run on 2026-12-28, but not scored yet: nobody knows how many are right. Expected before: 4 of 4 right. This is the second run. In the first one the agent answered 0 of 4: the shop code with the exam versions was missing. With 4 incidents, one more or less right moves the score by 25 points.
 
-| | Answered | Middle time | Middle cost |
+| | Named a cause | Middle time | Middle cost |
 |---|---|---|---|
 | Our agent | 3 of 4 | 66 s | $0.12 |
-| One simple prompt | 4 of 4 | 22 s | $0.18 |
+| One simple prompt | 3 of 4 | 22 s | $0.18 |
 
 **The 9 practice incidents, every real run.** They helped to build the agent, so they prove less than the exam.
 

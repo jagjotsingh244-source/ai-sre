@@ -20,7 +20,7 @@ def test_every_kept_run_counts_the_bad_ones_too():
     assert [one["incident"] for one in said["incidents"]] == list(INCIDENTS)
     assert sum(len(one["agent"]) for one in said["incidents"]) == len(rows)
     bad = [row for row in rows + ROWS(run_all.RIVALS) if row["mark"] != "right"]
-    assert len(said["wrong"]) == len(bad) and all(one["why"] for one in said["wrong"]) and {"agent", "rival"} == {one["who"] for one in said["wrong"]}
+    assert len([one for one in said["wrong"] if not one["incident"].startswith("Exam")]) == len(bad) and all(one["why"] for one in said["wrong"]) and {"agent", "rival"} == {one["who"] for one in said["wrong"]}
 
 
 def test_both_got_the_same_incidents():
@@ -93,11 +93,11 @@ def test_the_command_writes_it_between_the_two_marks_only(tmp_path):
 def test_an_exam_that_ran_but_has_no_score_never_looks_like_a_result(monkeypatch, tmp_path):
     row = {"at": "2026-12-30T10:00:00+00:00", "version": "abc", "model": "m", "state": "cause found", "seconds": 60, "usd": 0.1, "expected": 4, "again": None, "run": 1}
     file = tmp_path / "runs.jsonl"
-    file.write_text("".join(json.dumps(row | {"who": who, "exam": n, "mark": "no answer" if (who, n) == ("agent", 4) else "not marked"}) + "\n" for who in ("agent", "rival") for n in range(1, 5)))
+    file.write_text("".join(json.dumps(row | {"who": who, "exam": n, "mark": "no answer" if (who, n) == ("agent", 4) else "not marked", "state": {("agent", 4): "checks failed", ("rival", 4): "can't tell"}.get((who, n), "cause found")}) + "\n" for who in ("agent", "rival") for n in range(1, 5)))
     monkeypatch.setattr(exam, "SCORES", tmp_path / "none.jsonl")
     monkeypatch.setattr(exam, "RUNS", file)
     said = scores.scores()
-    assert not said["exam"]["scored"] and said["exam"]["agent"]["answered"] == 3 and said["exam"]["agent"]["right"] is None
+    assert not said["exam"]["scored"] and said["exam"]["agent"]["named"] == said["exam"]["rival"]["named"] == 3 and said["exam"]["agent"]["right"] is None
     assert [(one["who"], one["incident"]) for one in said["wrong"] if one["incident"].startswith("Exam")] == [("agent", "Exam 4")]
     top = scores.as_text().split("**The 9 practice")[0]
-    assert "not scored" in top and "3 of 4" in top and "| Right |" not in top
+    assert "not scored" in top and "Named a cause" in top and top.count("3 of 4") == 2 and "| Right |" not in top

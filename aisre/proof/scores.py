@@ -29,7 +29,7 @@ def _rows(file: Path) -> list[dict[str, Any]]:
 
 def _total(rows: list[dict[str, Any]]) -> dict[str, Any]:
     marks = [row["mark"] for row in rows]
-    return {"runs": len(rows), "answered": sum(mark not in ("no answer", None) for mark in marks), "right": marks.count("right"), "wrong": marks.count("wrong, but sure"),
+    return {"runs": len(rows), "named": sum(row.get("state") == "cause found" for row in rows), "right": marks.count("right"), "wrong": marks.count("wrong, but sure"),
             "seconds": median(row["seconds"] for row in rows), "usd": median(row["usd"] for row in rows)}
 
 
@@ -67,8 +67,8 @@ def _table(totals: dict[str, Any]) -> list[str]:
 
 
 def _unscored(totals: dict[str, Any]) -> list[str]:
-    return ["| | Answered | Middle time | Middle cost |", "|---|---|---|---|",
-            *(f"| {name} | {totals[who]['answered']} of {totals[who]['runs']} | {totals[who]['seconds']:.0f} s | ${totals[who]['usd']:.2f} |" for who, name in WHO.items())]
+    return ["| | Named a cause | Middle time | Middle cost |", "|---|---|---|---|",
+            *(f"| {name} | {totals[who]['named']} of {totals[who]['runs']} | {totals[who]['seconds']:.0f} s | ${totals[who]['usd']:.2f} |" for who, name in WHO.items())]
 
 
 def _first_run(sealed: dict[str, Any]) -> str:

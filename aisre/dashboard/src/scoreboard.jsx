@@ -21,12 +21,12 @@ function Totals({ of }) {
 }
 
 /* It ran, but nobody could score it yet. So there's no "right" anywhere */
-function Answered({ of }) {
+function Named({ of }) {
   return (
     <div className="scroll"><table className="grid totals">
-      <thead><tr><th></th><th>Answered</th><th>Middle time</th><th>Middle cost</th></tr></thead>
+      <thead><tr><th></th><th>Named a cause</th><th>Middle time</th><th>Middle cost</th></tr></thead>
       <tbody>{Object.keys(WHO).map(who => (
-        <tr key={who}><td>{WHO[who]}</td><td><b>{of[who].answered} of {of[who].runs}</b></td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
+        <tr key={who}><td>{WHO[who]}</td><td><b>{of[who].named} of {of[who].runs}</b></td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
       ))}</tbody>
     </table></div>
   )
@@ -48,7 +48,7 @@ export function Scoreboard() {
             <section>
               <h2>The exam: 4 sealed incidents</h2>
               <p className="small">{said.exam && !said.exam.scored && <><b>Not scored yet.</b> Nobody knows how many are right. </>}{said.exam ? `Run on ${day(said.exam.at)}. Expected before: ${said.exam.expected} of 4 right.${said.exam.before ? ` This is the second run. In the first one the agent answered ${said.exam.before.answered} of 4: ${said.exam.before.why}.` : ''}` : <><b>Not run yet.</b> They're kept out of the project. Only its owner can run and score them, once.</>} With 4 incidents, one more or less right moves the score by 25 points.</p>
-              {said.exam && (said.exam.scored ? <Totals of={said.exam} /> : <Answered of={said.exam} />)}
+              {said.exam && (said.exam.scored ? <Totals of={said.exam} /> : <Named of={said.exam} />)}
             </section>
             <section>
               <h2>What went wrong</h2>
