@@ -106,7 +106,7 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   const alert = one.alarm.alerts[0]
   const unchecked = steps.filter(({ step }) => step.kind === 'not checked')
   const said = running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : 'First the same five measurements as always. No AI yet.')
-    : steps.at(-1)?.step.text
+    : steps.at(-1)?.step.text ?? (one.state === 'stopped' ? "This case was cut off before it was done. What's measured is saved." : null)
   return (
     <div className="wrap">
       {back}

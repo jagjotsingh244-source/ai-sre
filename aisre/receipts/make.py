@@ -93,7 +93,7 @@ def _measured(receipt: Receipt) -> dict:
 # The tools. Each one gives what it found and what's normal: the same number before the trouble.
 
 def _hours(span: tuple[datetime, datetime]) -> str:
-    return f"{span[0]:%H:%M} to {span[1]:%H:%M}"
+    return f"{span[0]:%H:%M} to {span[1]:%H:%M}" if span[0].date() == span[1].date() else span_text(*span)
 
 
 def _headline(answer: Answer, number: str) -> float | str | None:

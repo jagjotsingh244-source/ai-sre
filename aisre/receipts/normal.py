@@ -47,8 +47,7 @@ def _first_bad(measured: list[Share]) -> datetime | None:
     worst = measured[0].share  # the first minute has nothing before it, so it can't be called bad
     for i, one in enumerate(measured[1:], 1):
         limit = max(OVER, TIMES * worst)
-        next_ones = measured[i:i + LOOK_AT]
-        if one.share > limit and sum(later.share > limit for later in next_ones) >= min(2, len(next_ones)):
+        if one.share > limit and sum(later.share > limit for later in measured[i:i + LOOK_AT]) >= 2:
             return one.minute
         worst = max(worst, one.share)
     return None

@@ -124,6 +124,13 @@ test('only a stopped case can be started again, only with the passcode, and it g
   expect(last().address).toBe('/api/cases/7/live?after=3')
 })
 
+test('a case that was cut off says why there is nothing more', async () => {
+  await open()
+  await last().get('step', measured(2, 1))
+  await last().get('case', { ...one, state: 'stopped' })
+  expect(document.querySelector('.thought').textContent).toContain('cut off')
+})
+
 test('an unknown case says so, and does not ask forever', async () => {
   answers = async () => new Response('{"detail":"There\'s no case 7"}', { status: 404 })
   await open()

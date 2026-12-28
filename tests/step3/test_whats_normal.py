@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from aisre.receipts.make import _hours
 from aisre.receipts.normal import find_start, too_late
 from aisre.tools.records import Records
 from tests.step2.practice import NAMES, SETTINGS, alarm, at, folder, records
@@ -70,6 +71,7 @@ def test_a_missing_minute_is_not_a_zero(tmp_path):
 
 def test_one_odd_minute_is_not_a_start(tmp_path):
     assert small(tmp_path, [0, 0, 4, 0, 0, 0, 40, 40]).minute == at("2026-11-12 13:36")
+    assert small(tmp_path, [0, 0, 0, 0, 40]) is None  # the last minute alone can't show that it goes on
     assert small(tmp_path, [40, 40, 40]) is None  # broken from the first minute on: no "before", so no start
     assert small(tmp_path, [2, 2, 2]) is None  # exactly 2% isn't over 2%
 
@@ -95,3 +97,8 @@ def test_normal_ends_before_the_trouble(name):
     if found := start(name):
         first, last = found.normal
         assert first == records(name).first and (found.minute - last).seconds == 120
+
+
+def test_a_normal_time_over_midnight_says_the_days():
+    assert _hours((at("2026-11-12 13:30"), at("2026-11-12 14:01"))) == "13:30 to 14:01"
+    assert _hours((at("2026-11-11 23:30"), at("2026-11-12 00:10"))) == "2026-11-11 23:30 to 2026-11-12 00:10"
