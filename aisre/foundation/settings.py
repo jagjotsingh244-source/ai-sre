@@ -40,6 +40,12 @@ class Settings(BaseSettings):
     usd_already_spent: float = 4.12
     usd_warn_at: float = 15
 
+    # What an alarm may name: the six parts of the shop, the database, the load balancer and the machines
+    known_services: frozenset[str] = frozenset({
+        "catalog", "cart", "checkout", "payment", "notifications", "auth",
+        "postgres", "edge", "web-1", "web-2", "web-3", "worker-1", "db-1", "db-2",
+    })
+
     # One answer from a tool
     minutes_before: int = 30
     lines_per_answer: int = 30
