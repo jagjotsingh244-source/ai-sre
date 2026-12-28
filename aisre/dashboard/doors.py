@@ -15,6 +15,17 @@ from aisre.foundation.settings import Settings
 
 COOKIE = "aisre_pass"
 PASS_SECONDS = 12 * 60 * 60
+LONGEST_PASSCODE = 1000  # bytes
+
+
+async def read_up_to(request: Request, longest: int) -> bytes | None:
+    """What was sent, or None if it's longer. It stops reading there, so nobody can fill the memory."""
+    body = b""
+    async for piece in request.stream():
+        body += piece
+        if len(body) > longest:
+            return None
+    return body
 
 
 def _seal(settings: Settings, until: str) -> str:
@@ -51,8 +62,8 @@ def signed_in(request: Request) -> bool:
 @router.post("/api/passcode")
 async def enter(request: Request) -> Response:
     settings = request.app.state.settings
-    given = await request.body()
-    if not hmac.compare_digest(given, settings.passcode.get_secret_value().encode()):
+    given = await read_up_to(request, LONGEST_PASSCODE)
+    if given is None or not hmac.compare_digest(given, settings.passcode.get_secret_value().encode()):
         return PlainTextResponse("Wrong passcode", 401)
     answer = Response(status_code=204)
     # On your own Mac there's no https, and Safari would drop a Secure cookie there.

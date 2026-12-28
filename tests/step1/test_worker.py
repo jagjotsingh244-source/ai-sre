@@ -1,11 +1,13 @@
 import threading
 import time
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from aisre.foundation.app import create_app
 from aisre.foundation.forms import Alarm
+from aisre.intake import worker
 from aisre.timeline.store import Store
 from tests.conftest import PASSCODE
 from tests.step1 import examples
@@ -95,3 +97,16 @@ def test_after_a_restart_no_case_works_forever_and_waiting_ones_go_on(settings, 
     work.go_on.set()
     with TestClient(create_app(settings, work), base_url="https://testserver") as client:
         until(lambda: states(client) == {cut_off: "stopped", waiting: "can't tell"})
+
+
+def test_a_case_that_cannot_be_read_does_not_stop_the_others(settings, database, monkeypatch):
+    monkeypatch.setattr(worker, "RETRY_SECONDS", 0.05)
+    with Store(database) as store:
+        broken = store.add_case(Alarm.model_validate(alarm()))[0].number
+        good = store.add_case(Alarm.model_validate(alarm("cart")))[0].number
+        with psycopg.connect(database) as db:
+            db.execute("update cases set alarm = '{}' where number = %s", [broken])
+        with TestClient(create_app(settings, lambda case, store: "can't tell"), base_url="https://testserver"):
+            until(lambda: store.case(good).state == "can't tell")
+    with psycopg.connect(database) as db:
+        assert db.execute("select state from cases where number = %s", [broken]).fetchone() == ("stopped",)

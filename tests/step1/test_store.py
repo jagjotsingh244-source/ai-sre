@@ -98,3 +98,14 @@ def test_what_was_saved_on_day_one_still_opens():
     old = json.loads(Path("tests/step1/saved_on_day_one.json").read_text())
     for form, saved in ((Alarm, "alarm"), (Receipt, "receipt"), (Cause, "cause"), (Report, "report")):
         form.model_validate(old[saved])
+
+
+@pytest.mark.parametrize("start", ["card ending in 4417 ", "a@b.example " * 3, "a@b.c " * 100])
+def test_a_text_that_grew_by_hiding_can_still_be_read(store, start):
+    text = start + "x" * (5000 - len(start))
+    full = Alarm.model_validate({"incident": "INC-900", "alerts": [examples.ALERT | {"text": text}]})
+    case = store.add_case(full)[0]
+    assert store.cases() == [case]
+    assert store.add_case(full) == (case, False)
+    store.add_cause(case.number, Cause.model_validate(examples.CAUSE | {"sentence": text}))
+    assert "4417" not in str(store.causes(case.number))

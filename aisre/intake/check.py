@@ -46,5 +46,6 @@ def check_alarm(sent: Any, settings: Settings) -> Alarm:
         reasons = [_reason(problem) for problem in error.errors()]
     reasons += [f"Alert {i}: the service {s} isn't known" for i, s in _services(sent) if s not in settings.known_services]
     if reasons or alarm is None:
-        raise AlarmRefused([hide(reason)[:200] for reason in reasons[:20]])
+        # Half a character, which JSON allows, becomes a question mark. It would break the answer.
+        raise AlarmRefused([hide(reason.encode(errors="replace").decode(), 200) for reason in reasons[:20]])
     return alarm

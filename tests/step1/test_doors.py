@@ -1,9 +1,11 @@
+import asyncio
 import os
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI, Request
 
 from aisre.dashboard import doors
 from tests.conftest import PASSCODE
@@ -65,3 +67,18 @@ def test_what_the_browser_downloads_holds_no_key(tmp_path, settings):
     for file in files:
         for value in keys.values():
             assert value.encode() not in file.read_bytes(), file.name
+
+
+def test_a_visitor_cannot_fill_the_memory(settings):
+    """The door stops reading early, however much somebody sends."""
+    app, pieces = FastAPI(), 0
+    app.state.settings = settings
+
+    async def receive():
+        nonlocal pieces
+        pieces += 1
+        return {"type": "http.request", "body": b"x" * 1000, "more_body": pieces < 1000}
+
+    answer = asyncio.run(doors.enter(Request({"type": "http", "method": "POST", "headers": [], "app": app}, receive)))
+    assert answer.status_code == 401
+    assert pieces < 5

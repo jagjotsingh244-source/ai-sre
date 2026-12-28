@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # Keys. They come from .env or the server's settings, and never leave the server.
     # The passcode is long because the door is public and anybody may guess.
-    passcode: SecretStr = Field(min_length=12)
+    passcode: SecretStr = Field(min_length=12, max_length=200)
     database_url: SecretStr = Field(min_length=1)
 
     # The AI

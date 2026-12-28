@@ -58,3 +58,19 @@ def test_a_long_reason_is_not_cut_in_the_middle_of_an_email(settings):
     start = len("Alert 1: the service ")
     said = reasons(settings, alarm(service="x" * (200 - start - 9) + " sam@mail.example"))
     assert "sam@" not in str(said)
+
+
+@pytest.mark.parametrize("field, value, name", [
+    ("symptom", "a\x00b", "symptom"),  # Postgres can't store a zero character
+    ("text", "a\x00b", "text"),
+    ("started_at", "0001-01-01T00:00:00+05:00", "start time"),  # an empty date in some tools
+    ("started_at", "9999-12-31T23:59:00-05:00", "start time"),
+])
+def test_what_cannot_be_saved_is_refused_with_a_reason(settings, field, value, name):
+    assert reasons(settings, alarm(**{field: value})) == [f"Alert 1: the {name} can't be used"]
+
+
+@pytest.mark.parametrize("sent", [alarm(service="\ud800"), alarm(**{"\ud800": 1})])
+def test_a_reason_can_always_be_sent(settings, sent):
+    for reason in reasons(settings, sent):
+        reason.encode()  # half a character would break the answer itself

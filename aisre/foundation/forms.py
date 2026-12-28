@@ -1,10 +1,22 @@
 """One fixed form for each thing. A wrong or missing field is refused, and nothing can be changed afterwards."""
 
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+LONGEST_TEXT = 5000
+
+
+def _no_zero_character(text: str) -> str:
+    if "\0" in text:
+        raise ValueError("Postgres can't store a zero character")
+    return text
+
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=LONGEST_TEXT), AfterValidator(_no_zero_character)]
+# Some tools send year 1 for "no time". That can't even be turned into UTC.
+AlarmTime = Annotated[AwareDatetime, Field(ge=datetime(2000, 1, 1, tzinfo=UTC), lt=datetime(2100, 1, 1, tzinfo=UTC))]
 Number = Annotated[int, Field(ge=1)]
 Severity = Literal["P1", "P2", "P3", "P4"]
 State = Literal["waiting", "working", "cause found", "can't tell", "checks failed", "stopped"]
@@ -21,10 +33,10 @@ class Form(BaseModel):
 class Alert(Form):
     service: Text
     symptom: Text
-    started_at: AwareDatetime
+    started_at: AlarmTime
     severity: Severity
     # The rest is what monitoring or the support desk may send along.
-    fired_at: AwareDatetime | None = None
+    fired_at: AlarmTime | None = None
     value: float | None = None
     metric: Text | None = None
     threshold: float | None = None
@@ -44,7 +56,7 @@ class Alert(Form):
 class Alarm(Form):
     # The pattern also keeps tricks like ../ out, because this names a folder later.
     incident: Annotated[str, StringConstraints(pattern=r"^INC-[0-9]{3}$")]
-    received_at: AwareDatetime | None = None
+    received_at: AlarmTime | None = None
     alerts: list[Alert] = Field(min_length=1, max_length=100)
 
 

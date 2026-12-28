@@ -6,23 +6,21 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from aisre.dashboard.doors import needs_passcode
+from aisre.dashboard.doors import needs_passcode, read_up_to
 from aisre.foundation.forms import Case
 from aisre.foundation.privacy import hide
 from aisre.intake.check import AlarmRefused, check_alarm
 
 INCIDENTS = Path(__file__).parents[2] / "environment" / "incidents"
-LONGEST_ALARM = 1_000_000  # characters
+LONGEST_ALARM = 1_000_000  # bytes
 
 router = APIRouter(prefix="/api")
 
 
 async def sent_alarm(request: Request) -> Any:
-    body = b""
-    async for piece in request.stream():
-        body += piece
-        if len(body) > LONGEST_ALARM:
-            raise AlarmRefused(["this alarm is too long"])
+    body = await read_up_to(request, LONGEST_ALARM)
+    if body is None:
+        raise AlarmRefused(["this alarm is too long"])
     try:
         return json.loads(body)
     except (ValueError, RecursionError):

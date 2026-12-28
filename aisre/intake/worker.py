@@ -44,7 +44,10 @@ class Worker(threading.Thread):
                     look_for_cut_off = False
                 while not self._closing.is_set() and (case := self._store.take_next()):
                     self._store.set_state(case.number, self._try(case))
-            except DatabaseDown:
+            except Exception as error:
+                # Whatever happens, the worker stays. The case it had in hand gets stopped, and it goes on.
+                if not isinstance(error, DatabaseDown):
+                    logging.getLogger(__name__).error("The worker goes on after: %s", type(error).__name__)
                 look_for_cut_off = True
                 self._closing.wait(RETRY_SECONDS)
                 self.ring()

@@ -17,7 +17,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import Alarm, Case, Cause, Form, Receipt, Report, State, Step
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Receipt, Report, State, Step
 from aisre.foundation.privacy import hide
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
@@ -35,7 +35,7 @@ class DatabaseDown(Exception):
 
 
 def _form(form: Form) -> Jsonb:
-    return Jsonb(hide(form.model_dump(mode="json")))
+    return Jsonb(hide(form.model_dump(mode="json"), LONGEST_TEXT))
 
 
 def fingerprint(alarm: Alarm) -> str:
