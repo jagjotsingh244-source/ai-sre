@@ -17,10 +17,17 @@ def _flat(settings: dict, before: str = "") -> dict[str, Any]:
     return found
 
 
+def all_settings(shop: Shop, version: str | None) -> dict[str, Any]:
+    try:
+        return _flat(tomllib.loads(shop.read(version, SETTINGS)))
+    except tomllib.TOMLDecodeError:
+        raise Refused(f"{SETTINGS} is broken in version {(version or '')[:8]}") from None
+
+
 def changed_settings(shop: Shop, version: str) -> list[dict]:
     try:
-        old, new = (_flat(tomllib.loads(shop.read(v, SETTINGS))) for v in (shop.before(version), version))
-    except tomllib.TOMLDecodeError:
+        old, new = (all_settings(shop, v) for v in (shop.before(version), version))
+    except Refused:
         raise Refused(f"{SETTINGS} is broken in this change or right before it") from None
     return [{"setting": name, "from": old.get(name, ABSENT), "to": new.get(name, ABSENT)}
             for name in sorted(old | new) if old.get(name, ABSENT) != new.get(name, ABSENT)]

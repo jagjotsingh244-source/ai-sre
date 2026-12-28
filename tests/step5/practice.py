@@ -36,6 +36,11 @@ def verdict(**more):
     } | more
 
 
+def only(*causes, **more):
+    """An answer with nothing in it but its causes. The numbers of INC-010 don't stand on the receipts of another incident."""
+    return verdict(causes=list(causes), noticed=[], happened=[], how_bad=[], how_we_know=[], not_the_cause=[], fault_in=None, **more)
+
+
 def run(store, settings, *judged, name="INC-010", rounds=None):
     """From the alarm to the report. Gives the fake AI back, so a test can see what it was asked."""
     ai = FakeAI([one if not isinstance(one, dict) else good(one) for one in (*(rounds_for(name) if rounds is None else rounds), *judged)])

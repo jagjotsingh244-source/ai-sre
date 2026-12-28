@@ -5,7 +5,10 @@ import re
 import pytest
 
 from aisre.foundation.forms import FirstAction
-from tests.step5.practice import everything, idea, run, verdict
+from tests.step4.practice import round_of
+from tests.step5.practice import everything, idea, only, run, verdict
+
+NOTHING_PICKED = [round_of(done=True, favourite=None)]
 
 
 def report_of(store, settings, name="INC-010", **more):
@@ -36,17 +39,20 @@ def test_go_back_names_the_version_before_and_the_reason_of_the_change(store, se
 
 
 def test_undo_one_change_says_what_can_stay(store, settings):
-    action = report_of(store, settings, "INC-007", action="undo one change", causes=[idea(change="cd8df66", family="code regression")]).first_action
+    run(store, settings, only(idea("The coupon change crashes", change="cd8df66", family="code regression"), action="undo one change"), name="INC-007")
+    action = store.reports(1)[0].first_action
     assert action.target == "change cd8df665 by Marcus Lee" and any("1b1b994d" in one for one in action.check_before)
 
 
 def test_switch_off(store, settings):
-    action = report_of(store, settings, action="switch off", switch="flags.express_checkout").first_action
+    run(store, settings, only(idea("Express checkout was switched on", change="3a86831"), action="switch off", switch="flags.express_checkout"), name="INC-005", rounds=NOTHING_PICKED)
+    action = store.reports(1)[0].first_action
     assert (action.kind, action.target) == ("switch off", "flags.express_checkout")
 
 
 def test_wait_for_the_vendor_comes_with_its_status_page_and_support(store, settings):
-    action = report_of(store, settings, action="wait for the vendor", vendor="cardproc", causes=[idea(change=None, family="dependency down")]).first_action
+    run(store, settings, only(idea("The card company is down", change=None, family="dependency down", receipts_for=[2, 3]), action="wait for the vendor", vendor="cardproc"), name="INC-004", rounds=NOTHING_PICKED)
+    action = store.reports(1)[0].first_action
     assert (action.kind, action.target) == ("wait for the vendor", "CardProc (card processor)")
     assert "status.cardproc.example" in str(action.check_before) and "support (at) cardproc.example" in str(action.check_before)
 

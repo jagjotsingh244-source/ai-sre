@@ -79,3 +79,26 @@ test('checks failed: a clear warning, and the bad sentence is crossed out with t
   expect(text()).toContain('No tool made R99')
   expect(document.querySelector('.big').textContent).not.toContain(cause.sentence)
 })
+
+test('how sure each cause is, with a word of its own and receipts that open', async () => {
+  const more = [['proven', '2 receipts from 2 kinds of records speak for it: logs, numbers'], ['not enough proof', 'Only 1 receipt from logs speaks for it'], ['ruled out', 'Code cleared it, see R2']]
+  await finished('cause found', { causes: more.map(([certainty, why]) => ({ ...cause, certainty, why, link_only_in_code: certainty === 'proven' ? 'No log names the coupon' : null })) })
+  const looks = [...document.querySelectorAll('.grid .result b')].map(b => [b.textContent, b.className])
+  expect(looks).toEqual([['Proven', 'yes'], ['Not enough proof', 'ask'], ['Ruled out', 'no']])
+  expect(text()).toContain('Only the code shows this link: No log names the coupon')
+  await act(async () => [...document.querySelectorAll('.grid .chip')].findLast(chip => chip.closest('td').textContent.includes('Code cleared it')).click())
+  expect(document.querySelector('.slip header').textContent).toBe('RECEIPT R2')
+})
+
+test("can't tell says what's missing, and its receipt opens", async () => {
+  await finished("can't tell", { reports: [{ ...report, missing: ['18 of the 18 bad minutes have no logs, see R1'] }] })
+  expect(document.querySelector('.banner.amber').textContent).toContain('18 of the 18 bad minutes')
+  await act(async () => document.querySelector('.banner.amber .chip').click())
+  expect(document.querySelector('.slip header').textContent).toBe('RECEIPT R1')
+})
+
+test('each change stands next to what the errors say', async () => {
+  const row = { change: 'f9aa74f3aaaa', author: 'Sam Example', what: 'rank items in search', touched: 'It touched catalog.search', errors: 'card processor timed out', way: 'no path', receipts: [2, 1] }
+  await finished('cause found', { reports: [{ ...report, side_by_side: [row] }] })
+  for (const words of ['rank items in search', 'card processor timed out', "It can't reach what fails", 'f9aa74f3']) expect(document.querySelector('.pair').textContent).toContain(words)
+})

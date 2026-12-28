@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import NamedTuple
 
 from aisre.tools.logs import RARE, own_errors
-from aisre.tools.records import MINUTE, Records, minute_of
+from aisre.tools.records import MINUTE, Records, minute_of, minutes_between
 
 OVER = 0.02  # a bad minute has more than 2% errors
 TIMES = 3  # and more than 3 times the worst normal minute
@@ -74,6 +74,16 @@ def find_start(records: Records, services: list[str]) -> Start | None:
     """Where the trouble showed first, among the services the alarm names. None if no minute stands out."""
     found = [start for service in services if (start := _start_of(records, service))]
     return min(found, key=lambda start: (start.minute, start.at), default=None)
+
+
+def bad_minutes(records: Records, start: Start) -> list[datetime]:
+    """From the first bad minute to the last one. A minute without numbers right after a bad one counts too: nobody saw it get better."""
+    measured = {one.minute: one.share for one in shares(records, start.service)}
+    limit = max(OVER, TIMES * max((share for minute, share in measured.items() if start.normal[0] <= minute <= start.normal[1]), default=0))
+    last = max((minute for minute, share in measured.items() if minute >= start.minute and share > limit), default=start.minute)
+    while last < records.numbers_end and last + MINUTE not in measured:
+        last += MINUTE
+    return list(minutes_between(start.minute, last))
 
 
 def too_late(went_live: datetime, start: Start) -> bool:

@@ -139,3 +139,8 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 .slip dl { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; margin: 0; overflow-wrap: anywhere; } .slip dt { color: var(--ink-2); } .slip dd { margin: 0; }
 .slip pre { font: 11.5px/1.5 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8f6; padding: 7px 9px; }
 .slip pre i { display: block; font-style: normal; color: var(--ink-2); }
+/* What a change touched, next to what the errors say */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 26px; border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+.pair p + p { margin-top: 3px; }
+.banner .dots { margin-top: 6px; }
+.case .grid td:nth-child(2) { width: 34%; }

@@ -9,6 +9,10 @@ export const Chips = ({ numbers, open, onOpen }) => numbers.map(n => (
   <button key={n} className={`chip${open === n ? ' open' : ''}`} aria-label={`Open receipt ${n}`} onClick={() => onOpen(n)}>R{n}</button>
 ))
 const Claims = ({ claims, ...chips }) => claims.map((claim, i) => <span key={i}>{claim.text} <Chips numbers={claim.receipts} {...chips} /> </span>)
+/* A sentence written by code names its receipts in the text, such as "see R5". Those open too */
+const Linked = ({ text, ...chips }) => text.split(/\b(R\d+)\b/).map((part, i) => i % 2 ? <Chips key={i} numbers={[Number(part.slice(1))]} {...chips} /> : part)
+const SURE = { proven: ['yes', 'Proven'], 'not enough proof': ['ask', 'Not enough proof'], 'ruled out': ['no', 'Ruled out'] }
+const WAYS = { 'can reach': 'It can reach what fails. That alone proves nothing.', 'no path': "It can't reach what fails.", "can't follow": "Code can't follow it, so it isn't cleared." }
 const List = ({ items }) => <ul className="dots">{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
 
 /* The finished answer. What customers noticed comes first. Every claim opens its receipt. */
@@ -18,7 +22,8 @@ export function Answer({ one, report, causes, ...chips }) {
   return (
     <>
       {failed && <div className="banner" role="alert"><b>Checks failed. Don't act on this answer.</b>Plain code found something in it that can't be trusted. It's crossed out below.</div>}
-      {one.state === "can't tell" && <div className="banner amber"><b>Can't tell.</b>The receipts don't show one clear cause. So it doesn't guess.</div>}
+      {one.state === "can't tell" && <div className="banner amber"><b>Can't tell.</b>The receipts don't show one clear cause. So it doesn't guess.
+        {report.missing?.length > 0 && <List items={report.missing.map(one => <Linked text={`${one}.`} {...chips} />)} />}</div>}
       <div>
         <h1>{report.noticed.length ? <Claims claims={report.noticed} {...chips} /> : one.alarm.alerts[0].symptom}</h1>
         {one.state !== "can't tell" && cause && !struck && <p className="big">{cause.sentence}</p>}
@@ -39,17 +44,27 @@ export function Answer({ one, report, causes, ...chips }) {
       {causes.length > 0 && <section>
         <h2>Every cause it weighed</h2>
         <div className="scroll"><table className="grid">
-          <thead><tr><th>Cause</th><th>For</th><th>Against</th></tr></thead>
+          <thead><tr><th>Cause</th><th>How sure</th><th>For</th><th>Against</th></tr></thead>
           <tbody>{causes.map((c, i) => (
             <tr key={i}>
-              <td>{c.sentence}{c.link_only_in_code && <><br /><span className="small">Only the code shows this: {c.link_only_in_code}</span></>}</td>
+              <td>{c.sentence}{c.link_only_in_code && <><br /><span className="small">Only the code shows this link: <Linked text={c.link_only_in_code} {...chips} /></span></>}
+                {c.explained?.length > 0 && <><br /><span className="small">What speaks against it is explained: <Claims claims={c.explained} {...chips} /></span></>}</td>
+              <td>{c.why ? <><span className="result"><b className={SURE[c.certainty][0]}>{SURE[c.certainty][1]}</b></span><br /><span className="small"><Linked text={`${c.why}.`} {...chips} /></span></> : <span className="small">Nobody counted this yet</span>}</td>
               <td>{c.receipts_for.length ? <Chips numbers={c.receipts_for} {...chips} /> : 'nothing'}</td>
               <td>{c.receipts_against.length ? <Chips numbers={c.receipts_against} {...chips} /> : 'nothing'}</td>
             </tr>
           ))}</tbody>
         </table></div>
-        {/* Goes away in step 6, when code counts the proof */}
-        <p className="small">The judge ranked them. Whether the proof is enough isn't checked yet.</p>
+        <p className="small">The judge ranked them. How sure each one is gets counted by plain code.</p>
+      </section>}
+      {report.side_by_side?.length > 0 && <section>
+        <h2>Each change, next to what the errors say</h2>
+        {report.side_by_side.map(row => (
+          <div className="pair" key={row.change}>
+            <div><p className="small">Change <span className="mono">{row.change.slice(0, 8)}</span> by {row.author}</p><p>{row.what}</p><p className="small">{row.touched} <Chips numbers={row.receipts.slice(0, 1)} {...chips} /></p></div>
+            <div><p className="small">The errors</p><p>{row.errors}</p><p className="small">{WAYS[row.way] ?? row.way} <Chips numbers={row.receipts.slice(1)} {...chips} /></p></div>
+          </div>
+        ))}
       </section>}
       {report.not_checked.length > 0 && <section><h2>What we couldn't check</h2><List items={report.not_checked} /></section>}
     </>

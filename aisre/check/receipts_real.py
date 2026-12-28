@@ -1,7 +1,7 @@
 """Are the receipts real? Plain code. Every claim needs one, made by a tool in this case, in this run or an earlier one."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import NamedTuple
 
 from aisre.foundation.forms import Claim, CrossedOut, Receipt, Step
@@ -15,7 +15,9 @@ class Checked(NamedTuple):
     crossed_out: list[CrossedOut]
 
 
-def check(verdict: Verdict, receipts: Iterable[Receipt], steps: Iterable[Step], case: int, run: int) -> Checked:
+def check(verdict: Verdict, receipts: Iterable[Receipt], steps: Iterable[Step], case: int, run: int,
+          also: Callable[[str, list[int]], str | None] = lambda text, named: None) -> Checked:
+    """also: the next check, for a sentence whose receipts are real. It says what's wrong, or None."""
     made = {step.receipt for step in steps if step.case == case and step.receipt}
     real = {one.number for one in receipts if one.case == case and one.run <= run and one.number in made}
 
@@ -25,10 +27,11 @@ def check(verdict: Verdict, receipts: Iterable[Receipt], steps: Iterable[Step], 
         if not named:
             return "It has no receipt"
         fake = [f"R{number}" for number in named if number not in real]
-        return f"No tool made {', '.join(fake)} in this case" if fake else None
+        return f"No tool made {', '.join(fake)} in this case" if fake else also(text, named)
 
     crossed_out = [CrossedOut(text=idea.sentence, why=why) for idea in verdict.causes
                    if (why := problem(idea.sentence, [*idea.receipts_for, *idea.receipts_against]))]
+    crossed_out += [CrossedOut(text=one.text, why=why) for idea in verdict.causes for one in idea.explained if (why := problem(one.text, one.receipts))]
     claims = {}
     for part in PARTS:
         claims[part] = []

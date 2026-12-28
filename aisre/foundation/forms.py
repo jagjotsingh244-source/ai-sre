@@ -108,6 +108,11 @@ class Receipt(Form):
     notes: list[Text] = []
 
 
+class Claim(Form):
+    text: Text
+    receipts: list[Number] = Field(min_length=1)  # no receipt, no claim
+
+
 class Cause(Form):
     sentence: Text
     family: Family
@@ -116,11 +121,20 @@ class Cause(Form):
     receipts_against: list[Number]
     certainty: Certainty
     link_only_in_code: Text | None
+    # Added in step 6
+    explained: list[Claim] = []  # why the receipts against it don't clear it
+    why: Text | None = None  # why it's that sure, counted by code
 
 
-class Claim(Form):
-    text: Text
-    receipts: list[Number] = Field(min_length=1)  # no receipt, no claim
+class NextTo(Form):
+    """One change next to what the errors are about."""
+    change: Text
+    author: Text
+    what: Text  # what its author wrote about it
+    touched: Text
+    errors: Text
+    way: Text  # "can reach", "no path" or "can't follow"
+    receipts: list[Number]
 
 
 class FirstAction(Form):
@@ -146,6 +160,9 @@ class Report(Form):
     call: list[Text]
     warnings: list[Text]
     crossed_out: list[CrossedOut] = []  # added in step 5. If something is in here, the checks failed
+    # Added in step 6
+    missing: list[Text] = []  # why there isn't enough proof. If something is in here, it can't tell
+    side_by_side: list[NextTo] = []
 
 
 class Step(Form):

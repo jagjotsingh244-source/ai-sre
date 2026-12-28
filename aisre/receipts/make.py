@@ -13,14 +13,15 @@ from typing import Any, Literal, NamedTuple
 
 from aisre.changes.history import list_changes, read_change
 from aisre.changes.reach import can_reach
+from aisre.changes.settings_file import all_settings, changed_settings
 from aisre.changes.shop import Shop
 from aisre.foundation.forms import LONGEST_TEXT, Alarm, Answer, Receipt
 from aisre.foundation.privacy import hide
 from aisre.foundation.records import FILES, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
-from aisre.receipts.normal import Start, find_start, shares, too_late
-from aisre.tools.gaps import find_gaps
+from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
+from aisre.tools.gaps import find_gaps, missing_minutes
 from aisre.tools.logs import LEVELS, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
 from aisre.tools.numbers import COUNTS, NUMBERS, read_number
 from aisre.tools.records import Records, minute_of, minutes_between, span_text, spans
@@ -48,6 +49,7 @@ class Blamed(NamedTuple):
     files: list[str]
     before: str | None  # the version that was live before it. None: the records don't say when it went live
     others: list[str]  # what else came with the same version
+    went_live: datetime | None
 
 
 class Receipts:
@@ -89,15 +91,20 @@ class Receipts:
         self._next += 1
         return receipt
 
-    def again(self, receipt: Receipt) -> Again:
-        return self.measured_again(receipt)[0]
+    def opened_again(self) -> "Receipts":
+        """The same records, read from their files once more. It remembers nothing that was measured before."""
+        return Receipts(*self._opened_with, case=self.case)
 
-    def measured_again(self, receipt: Receipt) -> tuple[Again, Receipt | None]:
-        """Asks exactly the same question once more. It opens the files again, so it can't just repeat what it remembers."""
+    def again(self, receipt: Receipt, fresh: "Receipts | None" = None) -> Again:
+        return self.measured_again(receipt, fresh)[0]
+
+    def measured_again(self, receipt: Receipt, opened: "Receipts | None" = None) -> tuple[Again, Receipt | None]:
+        """Asks exactly the same question once more. It opens the files again, so it can't just repeat what it remembers.
+        opened: files that were just opened again, for whoever measures many receipts in one go."""
         if receipt.case != self.case:
             raise Refused(f"Receipt {receipt.number} belongs to case {receipt.case}, not to case {self.case}")
         try:
-            fresh = receipt.model_copy(update=Receipts(*self._opened_with, case=self.case)._ask(receipt.tool, receipt.asked))
+            fresh = receipt.model_copy(update=(opened or self.opened_again())._ask(receipt.tool, receipt.asked))
         except (Refused, OSError, ValueError):
             return "gone", None
         return "same" if _measured(fresh) == _measured(receipt) else "different", fresh
@@ -118,7 +125,37 @@ class Receipts:
         author, why = self.shop.about(full)
         version = next((one for one in list_changes(self.folder, self.frozen_at, self.shop).rows if full in {inside["change"] for inside in one["changes"]}), None)
         others = [f"change {one['change'][:8]} by {one['author']}: {one['data'].partition(chr(10))[0]}" for one in version["changes"] if one["change"] != full] if version else []
-        return Blamed(full, author, why.partition("\n")[0], self.shop.changed_files(full), version and version["before"], others)
+        return Blamed(full, author, why.partition("\n")[0], self.shop.changed_files(full), version and version["before"], others,
+                      datetime.fromisoformat(version["went_live"]) if version else None)
+
+    # What the checks need to know. It's all read from the same records
+
+    def changes(self) -> list[str]:
+        """Every change that came with a new version before the alarm, newest version first."""
+        return list(dict.fromkeys(one["change"] for version in list_changes(self.folder, self.frozen_at, self.shop).rows for one in version["changes"]))
+
+    def settings_of(self, change: str) -> dict[str, Any]:
+        """The settings a change touched, with their new values."""
+        return {one["setting"]: one["to"] for one in changed_settings(self.shop, self.shop.version(change))}
+
+    def switches(self) -> dict[str, bool]:
+        """Every setting of the live version that can only be on or off."""
+        return {name: value for name, value in all_settings(self.shop, self.shop.live).items() if isinstance(value, bool)}
+
+    def errors(self) -> list[str]:
+        """What every error line since the start says, with its page."""
+        start = self.start.minute if self.start else self.records.trouble
+        return [line.row["msg"] for lines in errors_by_text(self.records, start, self.records.last).values() for line in lines]
+
+    def unseen(self) -> tuple[int, int, str]:
+        """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of."""
+        if self.start is None:
+            return 0, 0, ""
+        bad = set(bad_minutes(self.records, self.start))
+        missing = missing_minutes(self.records, self.start.service, self.records.first, self.records.last)
+        gaps = [span for span in spans({minute for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
+        gone = bad & {minute for span in gaps for minute in minutes_between(*span)}
+        return len(gone), len(bad), ", ".join(span_text(*span) for span in gaps)
 
 
 def _measured(receipt: Receipt) -> dict:

@@ -4,8 +4,7 @@ from collections.abc import Iterable
 from datetime import date
 from typing import Any
 
-from aisre.check.receipts_real import Checked
-from aisre.foundation.forms import Alarm, CrossedOut, FirstAction, Report
+from aisre.foundation.forms import Alarm, Claim, CrossedOut, FirstAction, NextTo, Report
 from aisre.foundation.refused import Refused
 from aisre.judge.weigh import Verdict, cant_tell
 from aisre.receipts.make import Blamed
@@ -43,20 +42,16 @@ def first_action(verdict: Verdict, blamed: Blamed | None, team: dict[str, Any], 
     return FirstAction(kind="call someone", target=call[0].partition(":")[0] if call else None, check_before=["Send them this case with its receipts"])
 
 
-def write(verdict: Verdict, checked: Checked, blamed: Blamed | None, not_checked: Iterable[str], alarm: Alarm, day: date, team: dict[str, Any], known: Iterable[str]) -> Report:
-    crossed_out, sure = list(checked.crossed_out), not cant_tell(verdict)
-    # Without a cause nobody owns the fault yet, so only the alarm counts
+def write(verdict: Verdict, claims: dict[str, list[Claim]], crossed_out: Iterable[CrossedOut], missing: list[str], sure: bool, blamed: Blamed | None, side: list[NextTo],
+          not_checked: Iterable[str], alarm: Alarm, day: date, team: dict[str, Any], known: Iterable[str]) -> Report:
+    """sure: there's a cause and enough proof for it. Without that nobody owns the fault yet, so only the alarm counts."""
+    crossed_out = list(crossed_out)
     call = who_to_call(team, alarm, day, blamed.files if blamed and sure else [], verdict.fault_in if sure else None,
                        author=blamed.author if blamed and sure else None, wrong_charges=verdict.wrong_charges, known=known)
-    somebody = first_action(verdict.model_copy(update={"action": "call someone"}), None, team, call)
-    action = somebody
-    if sure:
-        try:
-            action = first_action(verdict, blamed, team, call)
-        except Refused as no:
-            crossed_out.append(CrossedOut(text=f"First action: {verdict.action}", why=str(no)))
-        else:
-            if crossed_out and action.kind != "call someone":
-                crossed_out.append(CrossedOut(text=f"First action: {action.kind}, {action.target}", why="The checks failed, so somebody has to look first"))
-                action = somebody
-    return Report(**checked.claims, not_checked=list(dict.fromkeys([*not_checked, *verdict.not_checked])), first_action=action, call=call, warnings=[], crossed_out=crossed_out)
+    action = first_action(verdict.model_copy(update={"action": "call someone"}), None, team, call)
+    if sure and not crossed_out:
+        action = first_action(verdict, blamed, team, call)
+    elif crossed_out and not cant_tell(verdict) and verdict.action != "call someone" and not any(one.text == f"First action: {verdict.action}" for one in crossed_out):
+        crossed_out.append(CrossedOut(text=f"First action: {verdict.action}", why="The checks failed, so somebody has to look first"))
+    return Report(**claims, not_checked=list(dict.fromkeys([*not_checked, *verdict.not_checked])), first_action=action, call=call, warnings=[],
+                  crossed_out=crossed_out, missing=missing, side_by_side=side)
