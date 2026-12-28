@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     passcode: SecretStr = Field(min_length=12, max_length=200)
     database_url: SecretStr = Field(min_length=1)
 
+    # Langfuse gets a copy of every step's time and cost. Without the first two, nothing is sent
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_project_id: str | None = None
+    langfuse_host: str = "https://cloud.langfuse.com"
+
     # The practice records and the shop. The app only ever reads them
     incidents_folder: Path = ENVIRONMENT / "incidents"
     shop_folder: Path = ENVIRONMENT / "shop"
