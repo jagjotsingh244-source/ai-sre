@@ -131,11 +131,15 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
         for service in desk.services:
             if not desk.has_numbers(service):
                 ask(f"What did the alarms of {service} measure?", "read_alarms", service=service)
+        for service, trouble in desk.earlier_trouble().items():
+            if desk.has_numbers(service):  # its errors stand in the logs. Being slow stands only in the numbers
+                ask(f"How slow was {service}, from its own first alarm on?", "read_number", service=service, number="p50_ms", start=trouble.isoformat())
 
     def one_try(before: Verdict | None = None, problems: Iterable[str] = ()) -> tuple[Verdict, Outcome, list[NextTo]]:
         side = side_by_side(desk, store.receipts(case.number), ask)
         alarms()
-        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems)
+        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems,
+                        settings.ai_less_thinking if desk.earlier_trouble() else None)
         began, named = time.monotonic(), [change for idea in verdict.causes for change in (idea.change, *named_in(idea.sentence, desk)) if change]
         side = side_by_side(desk, store.receipts(case.number), ask, named)
         outcome = check_all(verdict, desk, store.receipts(case.number), store.steps(case.number), side, team)

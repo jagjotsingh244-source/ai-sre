@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     google_project: str = "pinecart-ai-sre"
     ai_model: str = "gemini-4-hydrogen"
     ai_thinking: str = "medium"
+    ai_less_thinking: str = "low"  # for the judge of a storm, and after an answer that was cut off. On INC-008 medium used up all 8,000 tokens and wrote nothing
     ai_models: dict[str, str] = {}  # another model for one job, such as {"judge": "..."}. It needs a price below
     k_service: str | None = None  # Cloud Run sets this. So it's there on the live server, and nowhere else
 

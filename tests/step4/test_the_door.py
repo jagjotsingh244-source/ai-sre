@@ -107,3 +107,11 @@ def test_the_question_gives_the_ai_no_tool_of_googles_own(store, settings):
     ask(store, settings, ai)
     sent = gemini.body(ai.questions[0])
     assert "tools" not in sent and sent["generationConfig"]["responseMimeType"] == "application/json"
+
+
+@pytest.mark.parametrize(("bad", "then"), [(cut_off(), "low"), (broken(), "medium")])
+def test_after_an_answer_that_was_cut_off_it_thinks_less(store, settings, bad, then):
+    """Its thinking counts as part of the answer. The same question with the same thinking would be cut off again."""
+    ai = FakeAI([bad, good({"word": "pool"})])
+    ask(store, settings, ai)
+    assert [one.thinking for one in ai.questions] == ["medium", then]

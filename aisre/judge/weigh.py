@@ -139,7 +139,7 @@ def _says(verdict: Verdict) -> str:
 
 
 def weigh(door: Door, receipts: Iterable[Receipt], not_checked: Iterable[str], vendors: Iterable[str], seconds: float,
-          side: Iterable[NextTo] = (), before: Verdict | None = None, problems: Iterable[str] = ()) -> Verdict:
+          side: Iterable[NextTo] = (), before: Verdict | None = None, problems: Iterable[str] = (), thinking: str | None = None) -> Verdict:
     """before and problems: its first try, and what the checks found in it. Then this is the one more try."""
     again = ["", "YOUR FIRST ANSWER", as_data(before.model_dump(mode="json")), "", "WHAT THE CHECKS FOUND IN IT", *map(as_data, problems), "",
              "Plain code found this. Answer once more, the whole form. Change what's wrong, and keep what's right. If no receipt shows something, leave it out. "
@@ -147,4 +147,4 @@ def weigh(door: Door, receipts: Iterable[Receipt], not_checked: Iterable[str], v
     text = "\n".join(["THE RECEIPTS", *map(receipt_text, receipts), "", "WHAT WASN'T CHECKED", *map(as_data, not_checked),
                       "", "EACH CHANGE, NEXT TO WHAT THE ERRORS SAY", *(as_data(one.model_dump()) for one in side), *again,
                       "", f"The shop's vendors: {', '.join(vendors)}", "", "What's the cause?"])
-    return door.ask("judge", INSTRUCTIONS, text, Verdict, _says, seconds)
+    return door.ask("judge", INSTRUCTIONS, text, Verdict, _says, seconds, thinking)

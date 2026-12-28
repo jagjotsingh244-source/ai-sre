@@ -106,3 +106,29 @@ def test_without_minutes_a_test_starts_where_the_trouble_of_that_service_did():
     here = desk("INC-008")
     begins = {one: exactly(Pick.model_validate(pick(service=one)), here)["start"][11:16] for one in ("notifications", "web-2", "checkout")}
     assert begins == {"notifications": "08:52", "web-2": "08:57", "checkout": "09:14"}
+
+
+def test_code_measures_how_slow_the_earlier_trouble_was(store, settings):
+    """In a real run nobody measured the slow emails. Then only log lines spoke for that problem, and that's not enough."""
+    run(store, settings, storm(), name="INC-008", rounds=LOOKED_AT_THE_STORM)
+    [slow] = [one for one in store.receipts(1) if one.question == "How slow was notifications, from its own first alarm on?"]
+    assert (slow.value, slow.normal) == (10744, "149 to 215, 08:35 to 08:50")
+
+
+def test_the_judge_thinks_less_in_a_storm_and_nowhere_else(store, settings):
+    """With 20 alarms in several problems it used up its whole answer for thinking, and wrote nothing."""
+    from tests.step7.practice import COMPARED_THE_ORDERS, double_discount
+    ai = run(store, settings, storm(), name="INC-008", rounds=LOOKED_AT_THE_STORM)
+    assert [one.thinking for one in ai.questions] == ["medium"] * 3 + ["low"]
+    ai = run(store, settings, double_discount(), name="INC-013", rounds=COMPARED_THE_ORDERS)
+    assert {one.thinking for one in ai.questions} == {"medium"}
+
+
+def test_a_problem_whose_cause_nobody_knows_says_so(store, settings):
+    """It stands next to the first cause, so no other cause fits it better. The receipts just don't show its own."""
+    unknown = storm()
+    unknown["causes"][1]["family"] = "insufficient evidence"
+    run(store, settings, unknown, name="INC-008", rounds=LOOKED_AT_THE_STORM)
+    emails = store.causes(1)[1]
+    assert store.case(1).state == "cause found" and emails.certainty == "not enough proof"
+    assert "This is a separate problem, and no receipt shows its cause" in str(emails.model_dump())
