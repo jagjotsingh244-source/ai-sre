@@ -1,9 +1,0 @@
-{"id": "INC-001", "family": "code_regression", "culprit_sha": "3d6a355"}
-{"id": "INC-002", "family": "config_regression", "culprit_sha": "9667caa"}
-{"id": "INC-003", "family": "insufficient_evidence", "culprit_sha": null}
-{"id": "INC-004", "family": "dependency_down", "culprit_sha": null}
-{"id": "INC-005", "family": "config_regression", "culprit_sha": "3a86831"}
-{"id": "INC-007", "family": "code_regression", "culprit_sha": "cd8df66"}
-{"id": "INC-008", "family": "alert_storm", "culprit_sha": null}
-{"id": "INC-010", "family": "config_regression", "culprit_sha": "c6611ad"}
-{"id": "INC-013", "family": "wrong_behaviour", "culprit_sha": "90854f3"}
