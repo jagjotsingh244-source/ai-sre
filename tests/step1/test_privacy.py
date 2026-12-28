@@ -1,0 +1,55 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from aisre.foundation.privacy import hide
+
+
+@pytest.mark.parametrize("text, hidden", [
+    ("email=ana.b+x@shop.example card=**** 4242 total=82", "email=[email] card=[card] total=82"),
+    ("Write to <Sam@Mail.Example>.", "Write to <[email]>."),
+    ("/reset?user=sam%40mail.example&x=1", "/reset?user=[email]&x=1"),
+    ("my card ending 4417 was charged $80.00", "my card ending [card] was charged $80.00"),
+    ("card ending in 4417, thanks", "card ending in [card], thanks"),
+    ("card number: 4111 1111 1111 1111", "card number: [card]"),
+    ("paid with 4111-1111-1111-1111.", "paid with [card]."),
+    ("pan=378282246310005", "pan=[card]"),
+    ("last4=0005", "last4=[card]"),
+    ("Visa xxxx-1234", "Visa [card]"),
+])
+def test_emails_and_card_digits_are_hidden(text, hidden):
+    assert hide(text) == hidden
+
+
+@pytest.mark.parametrize("text", [
+    "card processor request timed out after 300 ms (attempt 2)",
+    "card declined: do_not_honor in 1014ms",
+    "GET /cart/4111111111111111 200 14ms",  # a cart's number, not a card
+    "order PC-2026-554542 at 2026-11-27T11:42:10Z",
+    "commit 4111111111111111abcdef", "order_id=552314", "@app.route('/pay')",
+])
+def test_everything_else_stays_readable(text):
+    assert hide(text) == text
+
+
+def test_it_looks_into_every_corner():
+    assert hide({"a": ["x@y.example", 1, None], "b": {"c": "card=**** 1111"}}) == {
+        "a": ["[email]", 1, None], "b": {"c": "card=[card]"}}
+
+
+def test_a_real_complaint():
+    alarm = json.loads(Path("environment/incidents/INC-013/alert.json").read_text())
+    hidden = json.dumps(hide(alarm))
+    assert "maya.rios" not in hidden and "4417" not in hidden
+    assert "[email]" in hidden and "[card]" in hidden
+    assert "$120.00" in hidden and "PC-2026-554542" in hidden
+
+
+@pytest.mark.parametrize("piece", ["*", "* ", "xx ", "card ", "4 ", "4", "a.", "a@b.", "card number is ", "last4 "])
+def test_a_nasty_text_cannot_freeze_the_server(piece):
+    # In its own process, so a slow pattern fails the test instead of hanging it.
+    code = f"from aisre.foundation.privacy import hide; hide({piece!r} * 2000)"
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=2)
