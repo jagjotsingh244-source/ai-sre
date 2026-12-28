@@ -31,7 +31,11 @@ def show(store: Store, number: int) -> None:
     case = store.case(number)
     print(f"\n{case.state.upper()}  {case.seconds:.1f} s, {case.ai_calls} AI calls, ${case.usd:.3f}")
     for place, cause in enumerate(store.causes(number), 1):
-        print(f"\n{place}. {cause.sentence}\n   {cause.family}, change {(cause.change or 'none')[:8]}\n   For: {_receipts(cause.receipts_for)}. Against: {_receipts(cause.receipts_against)}")
+        print(f"\n{place}. {cause.sentence}\n   {cause.family}, change {(cause.change or 'none')[:8]}\n   For: {_receipts(cause.receipts_for)}. Against: {_receipts(cause.receipts_against)}\n   {cause.certainty.upper()}. {cause.why}")
+        if cause.link_only_in_code:
+            print(f"   Only the code shows this link: {cause.link_only_in_code}")
+        for one in cause.explained:
+            print(f"   Explained: {one.text} [{_receipts(one.receipts)}]")
     for report in store.reports(number)[-1:]:
         for part, title in PARTS.items():
             claims: list[Claim] = getattr(report, part)
@@ -39,6 +43,10 @@ def show(store: Store, number: int) -> None:
         action = report.first_action
         print("\nWhat we couldn't check", *(f"  {one}" for one in report.not_checked), f"\nFirst action: {action.kind}, {action.target}", *(f"  {one}" for one in action.check_before),
               "\nCall", *(f"  {one}" for one in report.call), sep="\n")
+        if report.missing:
+            print("\nWhy it can't tell", *(f"  {one}" for one in report.missing), sep="\n")
+        if report.side_by_side:
+            print("\nEach change, next to what the errors say", *(f"  {one.change[:8]} by {one.author}: {one.what}\n    {one.touched}. {one.way.capitalize()}\n    The errors: {one.errors}" for one in report.side_by_side), sep="\n")
         if report.crossed_out:
             print("\nCrossed out", *(f"  {one.text} ({one.why})" for one in report.crossed_out), sep="\n")
 

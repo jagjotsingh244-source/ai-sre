@@ -38,9 +38,9 @@ class Settings(BaseSettings):
     investigate_seconds: int = 120
     cases_at_once: int = 1
     picked_tests_per_case: int = 10
-    # Kept back from the investigation, so there's always a judge: one call, and one more if its answer is broken
-    judge_calls: int = 2
-    judge_usd: float = 0.08
+    # Kept back from the investigation, so there's always a judge: two full answers, and one more call if one is broken. On INC-003 two cost $0.101
+    judge_calls: int = 3
+    judge_usd: float = 0.11
 
     # One AI call
     ai_call_seconds: int = 80
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     usd_per_day: float = 2
     usd_for_project: float = 20
     usd_already_spent: float = 4.12  # chat A, before there were any saved steps
-    usd_spent_outside: float = 0.35  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010
+    usd_spent_outside: float = 1.17  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
     usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5)}

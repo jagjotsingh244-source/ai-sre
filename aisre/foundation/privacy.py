@@ -18,6 +18,8 @@ LAST_FOUR = re.compile(
     r"\b((?:card|visa|mastercard|amex)(?:'s)?(?:[\s:=#(,.-]|\b(?:ending|ends|number|no|last|four|digits|in|with|is)\b){1,12}"
     r"|\b(?:ending|ends)\s+(?:(?:in|with)\s+)?|last_?\s?(?:4|four)(?:\s+digits)?(?:\s+(?:are|is))?[\s:=]+)\d{4}(?![\d-])", re.I)
 
+FOUR_DIGITS = re.compile(r"\d{4}")
+
 
 def _is_card(digits: str) -> bool:
     """The check that every real card number passes (Luhn), so other long numbers stay readable."""
@@ -40,7 +42,11 @@ def hide(value: Any, longest: int | None = None) -> Any:
         return [hide(inside, longest) for inside in value]
     if not isinstance(value, str):
         return value
-    value = EMAIL.sub("[email]", value)
+    # Most texts hold neither an @ nor four digits in a row, and without them no pattern can fit. That saves half the time of a case
+    if "@" in value or "%40" in value:
+        value = EMAIL.sub("[email]", value)
+    if not FOUR_DIGITS.search(value):
+        return value[:longest]
     value = WHOLE.sub(_hide_whole, value)
     value = MASKED.sub("[card]", value)
     return LAST_FOUR.sub(r"\1[card]", value)[:longest]

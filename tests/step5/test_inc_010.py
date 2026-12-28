@@ -22,7 +22,10 @@ def test_trying_again_after_a_limit_gets_only_the_judges_answer(store, settings)
     # The investigation is over then, so the judge must not get what was said while investigating
     run(store, settings, rounds=islice(endless(), 20))
     assert store.case(1).state == "stopped" and store.start_again(1)
-    assert work_on(store.take_next(), store, settings, FakeAI(good_ai(store.steps(1)))) == "cause found"
+    ai = FakeAI(good_ai(store.steps(1)))
+    # That answer was given for other tests, so it names the wrong receipts. Since step 6 the checks see that
+    assert work_on(store.take_next(), store, settings, ai) == "checks failed" and store.reports(1)
+    assert all("You are the judge" in one.instructions for one in ai.questions)
 
 
 def test_normal_is_not_only_the_highest_minute():

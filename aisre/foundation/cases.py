@@ -2,11 +2,12 @@
 
 import json
 import time
+from collections.abc import Iterable
 from datetime import UTC
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
-from aisre.check.receipts_real import check
-from aisre.foundation.forms import Case, Cause, CrossedOut, State
+from aisre.check.all_checks import Outcome, check_all, named_in
+from aisre.foundation.forms import Case, NextTo, Receipt, State
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.gateway.door import Door, LimitReached, Send, Stop
@@ -14,9 +15,10 @@ from aisre.gateway.gemini import gemini
 from aisre.gateway.money import may_start, warning
 from aisre.intake.clock import freeze
 from aisre.intake.records import find_records
-from aisre.investigate.first_look import first_look
+from aisre.investigate.first_look import first_look, measure
 from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation
-from aisre.judge.weigh import cant_tell, weigh
+from aisre.judge.side_by_side import left_out, side_by_side
+from aisre.judge.weigh import Verdict, cant_tell, weigh
 from aisre.receipts.make import Receipts
 from aisre.report.write import write
 from aisre.timeline.store import Store
@@ -96,30 +98,57 @@ def look_into(case: Case, store: Store, settings: Settings, send: Send | None = 
 
 def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send | None = None) -> State:
     """From the receipts to the report. The judge never sees the steps that hold the first AI's opinion."""
-    desk, team, receipts, steps = ready.desk, json.loads(settings.team_file.read_text()), store.receipts(case.number), store.steps(case.number)
+    desk, team, steps = ready.desk, json.loads(settings.team_file.read_text()), store.steps(case.number)
     not_checked = [step.text for step in steps if step.kind == NOT_CHECKED and step.text]
     limit = next((step.text.partition(". The AI picked")[0] for step in steps if step.kind == INVESTIGATED and step.text.startswith("Stopped at a limit")), None)
     if limit:
         not_checked.append(limit)
-    left = ready.began + settings.case_seconds - time.monotonic()
-    verdict = weigh(Door(case.number, store, settings, send or gemini(settings)), receipts, not_checked, team["vendors"], left)
+    door = Door(case.number, store, settings, send or gemini(settings))
+    failed = []
 
-    began = time.monotonic()
-    checked, blamed = check(verdict, receipts, steps, case.number, desk.run), []
-    for idea in verdict.causes:
+    def ask(question: str, tool: str, **asked: Any) -> Receipt | None:
+        """What the checks need goes on a receipt too. What's already measured isn't measured twice."""
+        for one in store.receipts(case.number):
+            if (one.tool, one.asked) == (tool, asked):
+                return one
+        if (tool, asked) in failed:
+            return None
+        found = measure(desk, question, tool, asked)
+        if found.receipt:
+            store.add_measured(found.receipt, found.seconds)
+        else:
+            failed.append((tool, asked))
+            not_checked.append(f"{question} Not checked: {found.reason}")
+            store.add_step(case.number, "not checked", found.seconds, text=not_checked[-1])
+        return found.receipt
+
+    def one_try(before: Verdict | None = None, problems: Iterable[str] = ()) -> tuple[Verdict, Outcome, list[NextTo]]:
+        side = side_by_side(desk, store.receipts(case.number), ask)
+        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems)
+        began, named = time.monotonic(), [change for idea in verdict.causes for change in (idea.change, *named_in(idea.sentence, desk)) if change]
+        side = side_by_side(desk, store.receipts(case.number), ask, named)
+        outcome = check_all(verdict, desk, store.receipts(case.number), store.steps(case.number), side, team)
+        wrong = len(outcome.crossed_out)
+        store.add_step(case.number, "checked", time.monotonic() - began, text=(
+            f"Checks failed: {wrong} thing{'s' * (wrong != 1)} in the answer can't be trusted. {' '.join(f'{problem}.' for problem in outcome.problems)}" if wrong
+            else f"Not enough proof. {' '.join(f'{problem}.' for problem in outcome.missing)}" if outcome.missing
+            else f"All {len(verdict.causes) + sum(map(len, outcome.claims.values()))} causes and claims hold: their receipts are real and gave the same numbers again"))
+        return verdict, outcome, side
+
+    if desk.unseen()[0]:  # then a receipt shows the whole gap, not only the part in the bad minutes
+        ask("Is anything missing in all the records?", "find_gaps", service=desk.start.service if desk.start else desk.services[0], start=desk.records.first.isoformat(), end=desk.records.last.isoformat())
+    verdict, outcome, side = one_try()
+    if outcome.crossed_out or (outcome.missing and not cant_tell(verdict)):
+        store.add_step(case.number, "one more try", seconds=0, text="The judge hears what the checks found, and gets one more try")
         try:
-            blamed.append(desk.blamed(idea.change) if idea.change else None)
-        except Refused as no:
-            blamed.append(None)
-            checked.crossed_out.append(CrossedOut(text=idea.sentence, why=str(no)))
-    for idea, change in zip(verdict.causes, blamed, strict=True):
-        # ponytail: nobody has counted the proof yet, so no cause is called proven. Step 6 fills in how sure it is
-        store.add_cause(case.number, Cause(**idea.model_dump(exclude={"change"}), change=change.change if change else idea.change, certainty="not enough proof"))
-    report = write(verdict, checked, blamed[0] if blamed else None, not_checked, case.alarm, desk.frozen_at.date(), team, settings.known_services)
-    wrong = len(report.crossed_out)
-    store.add_step(case.number, "checked", time.monotonic() - began, text=(
-        f"Checks failed: {wrong} thing{'s' * (wrong != 1)} in the answer can't be trusted" if wrong
-        else f"All {len(verdict.causes) + sum(map(len, checked.claims.values()))} causes and claims have receipts that were made in this case"))
-    store.add_report(case.number, report)
+            verdict, outcome, side = one_try(verdict, outcome.problems)
+        except Stop as stop:  # no time, calls or money left, or the AI is down. Then the first try stays, with what's wrong in it
+            store.add_step(case.number, NOT_CHECKED, seconds=0, text=f"There was no second try: {stop}")
+
+    for cause in outcome.causes:
+        store.add_cause(case.number, cause)
+    sure = not cant_tell(verdict) and not outcome.missing
+    store.add_report(case.number, write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, [*not_checked, *left_out(desk, side)],
+                                        case.alarm, desk.frozen_at.date(), team, settings.known_services))
     store.add_step(case.number, "report ready", seconds=0, text="Report ready")
-    return "checks failed" if wrong else "can't tell" if cant_tell(verdict) else "cause found"
+    return outcome.state
