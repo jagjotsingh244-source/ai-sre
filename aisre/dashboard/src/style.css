@@ -1,0 +1,43 @@
+/* White paper on a dark pine desk. */
+:root {
+  --desk: #0e3a2d; --on-desk: #f1f7f3; --on-desk-2: #b6ccc1;
+  --paper: #fff; --ink: #18211d; --pine: #17624c; --pine-2: #0f4a39; --bad-ink: #a62122;
+  --shadow: drop-shadow(0 1px 1px rgb(0 0 0 / .3)) drop-shadow(0 10px 16px rgb(0 0 0 / .22));
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+h1, p { margin: 0; }
+h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid #5aa9ff; outline-offset: 2px; border-radius: 3px; }
+.i { width: 1em; height: 1em; flex: none; fill: currentColor; }
+
+.button { border: 0; border-radius: 6px; padding: 9px 17px; font-weight: 600; cursor: pointer; background: var(--pine); color: #fff; }
+.button:hover { background: var(--pine-2); }
+.button:disabled { background: #e6eae7; color: #6d7772; cursor: not-allowed; }
+/* 16px, or an iPhone zooms in when you tap it */
+.field { border: 1px solid #a7b3ac; border-radius: 6px; padding: 8px 11px; background: #fff; width: 100%; font-size: 16px; }
+
+#top { display: flex; align-items: center; gap: 28px; max-width: 1440px; margin: 0 auto; padding: 18px 28px; color: var(--on-desk); }
+#top a { color: var(--on-desk-2); }
+#top a:hover { color: #fff; }
+#top .brand { color: #fff; font-weight: 720; font-size: 17px; display: flex; align-items: center; gap: 9px; text-decoration: none; }
+#top .brand .i { width: 18px; height: 20px; }
+#top .who { margin-left: auto; display: flex; gap: 14px; color: var(--on-desk-2); }
+
+.wrap { max-width: 1440px; margin: 0 auto; padding: 8px 28px 40px; }
+.sheet { background: var(--paper); border-radius: 3px; padding: 34px 40px 40px; filter: var(--shadow); }
+.narrow { max-width: 400px; margin: 60px auto; }
+.narrow form { margin-top: 26px; }
+.narrow form > * + * { margin-top: 12px; }
+.error-text { color: var(--bad-ink); font-weight: 600; }
+
+.hero { padding: 34px 0 64px; color: var(--on-desk); }
+.hero h1 { font-size: clamp(42px, 6.2vw, 82px); line-height: 1; letter-spacing: -.04em; font-weight: 760; }
+.hero .lead { font-size: 19px; line-height: 1.5; color: var(--on-desk-2); max-width: 40ch; margin-top: 24px; }
+
+@media (max-width: 620px) {
+  #top, .wrap { padding-left: 16px; padding-right: 16px; }
+  .sheet { padding: 24px 20px 28px; }
+  .narrow { margin: 24px auto; }
+}
