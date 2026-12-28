@@ -1,0 +1,16 @@
+[project]
+name = "aisre"
+version = "0.1.0"
+description = "Finds out why an online shop broke, and proves it"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "pydantic-settings", "uvicorn"]
+
+[dependency-groups]
+dev = ["httpx", "pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
