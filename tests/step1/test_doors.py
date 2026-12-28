@@ -9,7 +9,7 @@ from aisre.dashboard import doors
 from tests.conftest import PASSCODE
 
 DASHBOARD = Path("aisre/dashboard")
-START = "/api/background-test"
+START = "/api/cases"
 
 
 @pytest.mark.parametrize("wrong", ["", "wrong", PASSCODE + "x", PASSCODE[:-1], '{"a": 1}', "pässcode"])
@@ -35,7 +35,7 @@ def test_a_visitor_can_read_but_not_start(client):
     assert client.get(START).status_code == 200
     answer = client.post(START)
     assert (answer.status_code, answer.json()) == (401, {"detail": "This needs the passcode"})
-    assert client.get(START).json() == "not started"
+    assert client.get(START).json() == []
 
 
 def test_a_made_up_or_old_pass_is_refused(client, settings, monkeypatch):
@@ -47,17 +47,6 @@ def test_a_made_up_or_old_pass_is_refused(client, settings, monkeypatch):
     now = time.time()
     monkeypatch.setattr(doors.time, "time", lambda: now + doors.PASS_SECONDS + 1)
     assert not doors.is_valid(settings, good)
-
-
-def test_work_goes_on_after_the_answer(client):
-    client.post("/api/passcode", content=PASSCODE)
-    before = time.monotonic()
-    answer = client.post(START, params={"seconds": 1})
-    assert answer.status_code == 202
-    assert time.monotonic() - before < 0.5
-    assert client.get(START).json() == "working"
-    time.sleep(1.2)
-    assert client.get(START).json() == "finished"
 
 
 def test_what_the_browser_downloads_holds_no_key(tmp_path, settings):

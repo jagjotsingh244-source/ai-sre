@@ -15,14 +15,20 @@ PASSCODE = "a-long-test-passcode"
 
 
 @pytest.fixture
-def settings():
-    return Settings(_env_file=None, passcode=PASSCODE, database_url="postgresql://localhost/test")
+def settings(database):
+    return Settings(_env_file=None, passcode=PASSCODE, database_url=database)
 
 
 @pytest.fixture
 def client(settings):
     with TestClient(create_app(settings), base_url="https://testserver") as client:
         yield client
+
+
+@pytest.fixture
+def signed_in(client):
+    assert client.post("/api/passcode", content=PASSCODE).status_code == 204
+    return client
 
 
 @pytest.fixture(scope="session")
