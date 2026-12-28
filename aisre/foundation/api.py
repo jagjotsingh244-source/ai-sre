@@ -1,7 +1,6 @@
 """One API for all: the page and the terminal ask these same addresses, so they can't say different things."""
 
 import json
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -11,7 +10,6 @@ from aisre.foundation.forms import Case
 from aisre.foundation.privacy import hide
 from aisre.intake.check import AlarmRefused, check_alarm
 
-INCIDENTS = Path(__file__).parents[2] / "environment" / "incidents"
 LONGEST_ALARM = 1_000_000  # bytes
 
 router = APIRouter(prefix="/api")
@@ -65,6 +63,7 @@ def start_a_stopped_case_again(request: Request, case: Case = Depends(known_case
 
 
 @router.get("/practice-alarms")
-def practice_alarms() -> list[dict]:
+def practice_alarms(request: Request) -> list[dict]:
     """The alarms that can be sent with one click."""
-    return [hide(json.loads(file.read_text())) for file in sorted(INCIDENTS.glob("INC-*/alert.json"))]
+    folder = request.app.state.settings.incidents_folder
+    return [hide(json.loads(file.read_text())) for file in sorted(folder.glob("INC-*/alert.json"))]

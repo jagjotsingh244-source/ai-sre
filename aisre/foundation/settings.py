@@ -1,7 +1,12 @@
 """One place for settings: every limit, model and key is read here and nowhere else."""
 
+from pathlib import Path
+
 from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+ENVIRONMENT = Path(__file__).parents[2] / "environment"
 
 
 class SettingsProblem(SystemExit):
@@ -15,6 +20,10 @@ class Settings(BaseSettings):
     # The passcode is long because the door is public and anybody may guess.
     passcode: SecretStr = Field(min_length=12, max_length=200)
     database_url: SecretStr = Field(min_length=1)
+
+    # The practice records and the shop. The app only ever reads them
+    incidents_folder: Path = ENVIRONMENT / "incidents"
+    shop_folder: Path = ENVIRONMENT / "shop"
 
     # The AI
     google_project: str = "pinecart-ai-sre"

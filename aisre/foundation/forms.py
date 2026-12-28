@@ -1,7 +1,7 @@
 """One fixed form for each thing. A wrong or missing field is refused, and nothing can be changed afterwards."""
 
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
@@ -71,6 +71,21 @@ class Case(Form):
     ai_calls: int = Field(0, ge=0)
     seconds: float = Field(0, ge=0)
     usd: float = Field(0, ge=0)
+
+
+class Answer(Form):
+    """What a tool gives back: a few rows, the total, and where it looked. A receipt gets made from it."""
+    tool: Text
+    question: Text
+    file: Text
+    sources: list[Text]
+    fields: list[Text]
+    data_from: AwareDatetime
+    data_to: AwareDatetime
+    value: float | Text | None = None
+    total: int = Field(ge=0)
+    rows: list[dict[str, Any]]
+    notes: list[Text]
 
 
 class Receipt(Form):
