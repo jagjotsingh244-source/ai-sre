@@ -2,6 +2,8 @@
 
 When an online shop breaks, this agent finds out why, and proves it. It works like a good car mechanic: not "your brakes are fine", but "I measured the pads, 7 mm, here's the photo."
 
+**[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
+
 There's no agent code here yet. This repo holds the practice data it will be built on.
 
 ## The practice shop
