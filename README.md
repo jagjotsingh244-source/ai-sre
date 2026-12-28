@@ -111,7 +111,7 @@ uv run python -m aisre.proof.promises --at http://localhost:8080
 uv run python -m aisre.proof.scores
 ```
 
-The sealed exam runs once, by hand, with folders that aren't in this project: `aisre/proof/exam.py`
+The sealed exam runs once, by hand, with folders and code that are not in this project: `aisre/proof/exam.py`
 
 The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.
 

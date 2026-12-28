@@ -35,7 +35,7 @@ export function Scoreboard() {
           : !said ? <div className="empty" role="status">Loading</div> : <>
             <section>
               <h2>The exam: 4 sealed incidents</h2>
-              <p className="small">{said.exam ? `Run on ${day(said.exam.at)}. Expected before: ${said.exam.expected} of 4 right.` : <><b>Not run yet.</b> They're kept out of the project. Only its owner can run and score them, once.</>} With 4 incidents, one more or less right moves the score by 25 points.</p>
+              <p className="small">{said.exam ? `Run on ${day(said.exam.at)}. Expected before: ${said.exam.expected} of 4 right.${said.exam.before ? ` This is the second run. In the first one the agent answered ${said.exam.before.answered} of 4: ${said.exam.before.why}.` : ''}` : <><b>Not run yet.</b> They're kept out of the project. Only its owner can run and score them, once.</>} With 4 incidents, one more or less right moves the score by 25 points.</p>
               {said.exam && <Totals of={said.exam} />}
             </section>
             <section>

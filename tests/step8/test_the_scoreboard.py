@@ -31,8 +31,9 @@ def test_both_got_the_same_incidents():
 @pytest.fixture
 def scored(tmp_path, monkeypatch):
     marks = {"agent": ["right", "can't tell", "right", "right"], "rival": ["right", "wrong, but sure", "no answer", "partly"]}
-    rows = [{"at": "2026-12-30T10:00:00+00:00", "version": "abc", "model": "m", "who": who, "state": "cause found", "seconds": 60 + n, "usd": 0.1, "expected": 3, "exam": n + 1, "mark": mark}
+    rows = [{"at": "2026-12-30T10:00:00+00:00", "version": "abc", "model": "m", "who": who, "state": "cause found", "seconds": 60 + n, "usd": 0.1, "expected": 3, "exam": n + 1, "mark": mark, "run": 2, "again": "the code was missing"}
             for who, all_of in marks.items() for n, mark in enumerate(all_of)]
+    rows += [{**row, "run": 1, "again": None, "state": "stopped", "mark": "no answer"} for row in rows]
     file = tmp_path / "exam.jsonl"
     file.write_text("".join(json.dumps(row) + "\n" for row in rows))
     monkeypatch.setattr(exam, "SCORES", file)
@@ -49,6 +50,12 @@ def test_the_exam_is_there_with_its_failures_first(scored):
     assert [(one["who"], one["incident"], one["mark"]) for one in said["wrong"][:4]] == [
         ("agent", "Exam 2", "can't tell"), ("rival", "Exam 2", "wrong, but sure"), ("rival", "Exam 3", "no answer"), ("rival", "Exam 4", "partly")]
     assert "25 points" in scores.as_text()
+
+
+def test_an_earlier_run_is_shown_and_does_not_count_twice(scored):
+    said = scores.scores()["exam"]
+    assert said["agent"]["runs"] == 4 and said["before"] == {"answered": 0, "why": "the code was missing"}
+    assert "answered 0 of 4" in scores.as_text() and "the code was missing" in scores.as_text()
 
 
 def test_only_a_run_on_the_live_link_counts_for_the_promises(monkeypatch, tmp_path):

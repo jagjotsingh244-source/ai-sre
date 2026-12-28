@@ -40,14 +40,17 @@ def _bad(rows: list[dict[str, Any]], who: str) -> list[dict[str, Any]]:
 
 def scores() -> dict[str, Any]:
     runs = {"agent": [row for row in _rows(run_all.RESULTS) if row["real"]], "rival": [row for row in _rows(run_all.RIVALS) if row["real"]]}
-    sealed = _rows(exam.SCORES)
+    every = _rows(exam.SCORES)
+    last_run = max((row["run"] for row in every), default=0)
+    sealed, earlier = [row for row in every if row["run"] == last_run], [row for row in every if row["run"] < last_run and row["who"] == "agent"]
+    before = {"answered": sum(row["mark"] != "no answer" for row in earlier), "why": sealed[0]["again"]} if earlier else None
     in_exam = {who: [row for row in sealed if row["who"] == who] for who in WHO}
     wrong = [{"who": who, "incident": f"Exam {row['exam']}", "mark": row["mark"], "why": "It's sealed, so what it said isn't shown."}
              for who in WHO for row in in_exam[who] if row["mark"] != "right"]
     last = next((row for row in reversed(_rows(promises.RESULTS)) if row["link"] == promises.LIVE_LINK), None)
     broken = {one["number"] for one in last["promises"] if one["problems"]} if last else set()
     return {
-        "exam": {"at": sealed[0]["at"], "expected": sealed[0]["expected"], **{who: _total(rows) for who, rows in in_exam.items()}} if sealed else None,
+        "exam": {"at": sealed[0]["at"], "expected": sealed[0]["expected"], "before": before, **{who: _total(rows) for who, rows in in_exam.items()}} if sealed else None,
         "wrong": wrong + [one for who, rows in runs.items() for one in _bad(rows, who)],
         "practice": {who: _total(rows) for who, rows in runs.items()},
         "incidents": [{"incident": name, "hard": HARD[name], **{who: [row["mark"] for row in rows if row["incident"] == name] for who, rows in runs.items()}} for name in INCIDENTS],
@@ -61,6 +64,11 @@ def _table(totals: dict[str, Any]) -> list[str]:
             *(f"| {name} | {totals[who]['right']} of {totals[who]['runs']} | {totals[who]['wrong']} | {totals[who]['seconds']:.0f} s | ${totals[who]['usd']:.2f} |" for who, name in WHO.items())]
 
 
+def _first_run(sealed: dict[str, Any]) -> str:
+    before = sealed["before"]
+    return f"This is the second run. In the first one the agent answered {before['answered']} of 4: {before['why']}. " if before else ""
+
+
 def _times(marks: list[str]) -> str:
     return ", ".join(f"{mark} {marks.count(mark)}×" if marks.count(mark) > 1 else mark for mark in dict.fromkeys(marks))
 
@@ -68,7 +76,7 @@ def _times(marks: list[str]) -> str:
 def as_text() -> str:
     said = scores()
     sealed, kept = said["exam"], [one["kept"] for one in said["promises"]["all"]]
-    lines = ["**The exam: 4 sealed incidents.** " + (f"Expected before: {sealed['expected']} of 4 right. {SMALL}" if sealed else f"Not run yet. {SMALL}"), ""]
+    lines = ["**The exam: 4 sealed incidents.** " + (f"Expected before: {sealed['expected']} of 4 right. {_first_run(sealed)}{SMALL}" if sealed else f"Not run yet. {SMALL}"), ""]
     lines += [*_table(sealed), ""] if sealed else []
     lines += ["**The 9 practice incidents, every real run.** They helped to build the agent, so they prove less than the exam.", "", *_table(said["practice"]), "",
               "**What went wrong**", "", *(f"- {WHO[one['who']]}, {one['incident']}, {one['mark']}: {one['why']}" for one in said["wrong"]), "",

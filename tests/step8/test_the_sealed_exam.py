@@ -24,6 +24,7 @@ def made_up(tmp_path, monkeypatch):
         alert = json.loads((place / name / "alert.json").read_text())
         (place / name / "alert.json").write_text(json.dumps(alert | {"incident": name}))
     shutil.copytree(folder("INC-005"), place / "INC-005")
+    shutil.copy("shop.bundle", tmp_path / "code.bundle")
     monkeypatch.setattr(exam, "SCORES", tmp_path / "scores.jsonl")
     monkeypatch.setattr(exam, "at_a_terminal", lambda: True)
     return place
@@ -41,28 +42,28 @@ def ai_for(name, rival):
     return FakeAI([Reply(**one) for one in said])
 
 
-def run(place, monkeypatch, *words):
+def run(place, monkeypatch, *words, more=()):
     types(monkeypatch, *(words or [exam.SENTENCE]))
-    return exam.main(["run", str(place), "--expect", "3"], ai_for)
+    return exam.main(["run", str(place), "--code", str(place.parent / "code.bundle"), "--expect", "3", *more], ai_for)
 
 
 def test_it_refuses_without_a_folder(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(exam, "at_a_terminal", lambda: True)
     with pytest.raises(SystemExit):
         exam.main(["run"])
-    assert exam.main(["run", str(tmp_path / "nothing"), "--expect", "3"]) == 1
+    assert exam.main(["run", str(tmp_path / "nothing"), "--code", "x", "--expect", "3"]) == 1
     assert "There's no folder" in capsys.readouterr().out
 
 
 def test_it_refuses_a_folder_inside_the_project(monkeypatch, settings, capsys):
     monkeypatch.setattr(exam, "at_a_terminal", lambda: True)
-    assert exam.main(["run", str(settings.incidents_folder), "--expect", "3"]) == 1
+    assert exam.main(["run", str(settings.incidents_folder), "--code", "x", "--expect", "3"]) == 1
     assert "outside" in capsys.readouterr().out
 
 
 def test_only_a_person_at_a_terminal_can_run_or_score_it(made_up, monkeypatch, capsys):
     monkeypatch.setattr(exam, "at_a_terminal", lambda: False)
-    assert exam.main(["run", str(made_up), "--expect", "3"], ai_for) == 1 and exam.main(["score", str(made_up), "key"]) == 1
+    assert exam.main(["run", str(made_up), "--code", "x", "--expect", "3"], ai_for) == 1 and exam.main(["score", str(made_up), "key"]) == 1
     assert capsys.readouterr().out.count("Only you") == 2
 
 
@@ -132,3 +133,37 @@ def test_the_key_stays_outside_too(made_up, monkeypatch, settings, capsys):
 def test_it_finds_the_right_part_of_the_key(text, shown):
     assert shown in exam.part_of(text, "INC-901") and "B" not in exam.part_of(text, "INC-901")
     assert exam.part_of(text, "INC-999") is None
+
+
+def test_it_refuses_before_any_ai_if_the_code_lacks_a_version(made_up, monkeypatch, capsys):
+    """That's what went wrong in the first real run: nobody could open the code, and it was paid for."""
+    file = made_up / "INC-903" / "deploys.jsonl"
+    rows = [json.loads(line) for line in file.read_text().splitlines()]
+    file.write_text("".join(json.dumps(row | {"sha": "0123456789" * 4}) + "\n" for row in rows))
+    asked = []
+    types(monkeypatch, exam.SENTENCE)
+    assert exam.main(["run", str(made_up), "--code", str(made_up.parent / "code.bundle"), "--expect", "3"], lambda *what: asked.append(what)) == 1
+    out = capsys.readouterr().out
+    assert "exam 3" in out and "INC-" not in out and "0123" not in out and not asked and not (made_up.parent / "exam-results").exists()
+
+
+def test_the_code_stays_outside_and_is_gone_afterwards(made_up, monkeypatch, capsys):
+    types(monkeypatch, exam.SENTENCE)
+    assert exam.main(["run", str(made_up), "--code", "shop.bundle", "--expect", "3"], ai_for) == 1 and "outside" in capsys.readouterr().out
+    places = []
+    real = exam.unpacked
+    monkeypatch.setattr(exam, "unpacked", lambda code, folder: places.append(folder) or real(code, folder))
+    assert run(made_up, monkeypatch) == 0 and places and not places[0].exists()
+
+
+def test_a_second_run_needs_a_reason_and_both_runs_are_kept(made_up, monkeypatch, capsys):
+    run(made_up, monkeypatch)
+    first = (made_up.parent / "exam-results" / "answers.jsonl").read_text()
+    assert run(made_up, monkeypatch, more=["--again", "the code was missing"]) == 0
+    assert (made_up.parent / "exam-results" / "answers.jsonl").read_text() == first
+    assert run(made_up, monkeypatch, more=["--again", "once more"]) == 1 and "already" in capsys.readouterr().out  # not a third time
+    types(monkeypatch, *["right"] * 8, "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    rows = [json.loads(line) for line in exam.SCORES.read_text().splitlines()]
+    assert {(row["run"], row["again"]) for row in rows} == {(1, None), (2, "the code was missing")} and len(rows) == 16
+    assert {row["mark"] for row in rows if row["run"] == 1 and row["state"] == "cause found"} == {"not marked"}  # only the last run is the score
