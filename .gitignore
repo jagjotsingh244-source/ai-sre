@@ -11,3 +11,6 @@ node_modules/
 
 # The shop has its own git history, so it can't be stored as plain files here
 environment/shop/
+
+# The finished page. Built from aisre/dashboard/src
+aisre/dashboard/dist/

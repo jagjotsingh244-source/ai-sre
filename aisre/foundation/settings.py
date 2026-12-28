@@ -1,0 +1,60 @@
+"""One place for settings: every limit, model and key is read here and nowhere else."""
+
+from pydantic import Field, SecretStr, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class SettingsProblem(SystemExit):
+    """Stops the app at the start, and says which setting is the problem."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(frozen=True, extra="ignore")
+
+    # Keys. They come from .env or the server's settings, and never leave the server.
+    # The passcode is long because the door is public and anybody may guess.
+    passcode: SecretStr = Field(min_length=12, max_length=200)
+    database_url: SecretStr = Field(min_length=1)
+
+    # The AI
+    google_project: str = "pinecart-ai-sre"
+    ai_model: str = "gemini-4-hydrogen"
+    ai_thinking: str = "medium"
+
+    # One case
+    case_seconds: int = 180
+    investigate_seconds: int = 120
+    cases_at_once: int = 1
+    picked_tests_per_case: int = 10
+
+    # One AI call
+    ai_call_seconds: int = 80
+    ai_tries: int = 3
+    ai_waits_seconds: tuple[int, ...] = (2, 4)
+    ai_calls_per_case: int = 15
+
+    # Money, in dollars
+    usd_per_case: float = 0.25
+    usd_per_day: float = 2
+    usd_for_project: float = 20
+    usd_already_spent: float = 4.12
+    usd_warn_at: float = 15
+
+    # What an alarm may name: the six parts of the shop, the database, the load balancer and the machines
+    known_services: frozenset[str] = frozenset({
+        "catalog", "cart", "checkout", "payment", "notifications", "auth",
+        "postgres", "edge", "web-1", "web-2", "web-3", "worker-1", "db-1", "db-2",
+    })
+
+    # One answer from a tool
+    minutes_before: int = 30
+    lines_per_answer: int = 30
+
+
+def load_settings(env_file: str | None = ".env") -> Settings:
+    try:
+        return Settings(_env_file=env_file)
+    except ValidationError as error:
+        # Only the names and the rule. The original error could show the values.
+        problems = [f"{str(e['loc'][0]).upper()} ({e['msg']})" for e in error.errors(include_input=False)]
+    raise SettingsProblem("The app can't start. Check these settings: " + ", ".join(problems))

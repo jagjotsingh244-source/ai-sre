@@ -1,0 +1,103 @@
+{
+ "alarm": {
+  "incident": "INC-900",
+  "alerts": [
+   {
+    "service": "checkout",
+    "symptom": "5xx error rate above 5%",
+    "started_at": "2026-01-05T10:00:00Z",
+    "severity": "P1"
+   }
+  ]
+ },
+ "receipt": {
+  "number": 1,
+  "case": 1,
+  "run": 1,
+  "tool": "read_number",
+  "question": "How many checkout requests failed?",
+  "sources": [
+   "metrics.csv"
+  ],
+  "fields": [
+   "error_rate"
+  ],
+  "value": 0.45,
+  "normal": 0.001,
+  "file": "metrics.csv",
+  "lines": [
+   12,
+   13
+  ],
+  "data_from": "2026-01-05T10:00:00Z",
+  "data_to": "2026-01-05T10:00:00Z",
+  "read_at": "2026-01-05T10:00:00Z"
+ },
+ "cause": {
+  "sentence": "The new version cut the connections",
+  "family": "config regression",
+  "change": "abc1234",
+  "receipts_for": [
+   1
+  ],
+  "receipts_against": [],
+  "certainty": "proven",
+  "link_only_in_code": null
+ },
+ "report": {
+  "noticed": [
+   {
+    "text": "45% of checkout requests failed",
+    "receipts": [
+     1
+    ]
+   }
+  ],
+  "happened": [
+   {
+    "text": "45% of checkout requests failed",
+    "receipts": [
+     1
+    ]
+   }
+  ],
+  "how_bad": [
+   {
+    "text": "45% of checkout requests failed",
+    "receipts": [
+     1
+    ]
+   }
+  ],
+  "how_we_know": [
+   {
+    "text": "45% of checkout requests failed",
+    "receipts": [
+     1
+    ]
+   }
+  ],
+  "not_the_cause": [
+   {
+    "text": "45% of checkout requests failed",
+    "receipts": [
+     1
+    ]
+   }
+  ],
+  "not_checked": [
+   "the archive"
+  ],
+  "first_action": {
+   "kind": "go back",
+   "target": "abc1234",
+   "check_before": [
+    "Is another release running?"
+   ]
+  },
+  "call": [
+   "Sam Example"
+  ],
+  "warnings": []
+ }
+}
