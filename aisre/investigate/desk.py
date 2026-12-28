@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BeforeValidator, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 
 from aisre.foundation.forms import Alarm, Form, Number, Receipt, Step, Text
 from aisre.foundation.refused import Refused
@@ -30,21 +30,30 @@ IN_DETAIL = ("read_number", "group_logs")  # the AI gets every minute and every 
 Maybe = Annotated[Text | None, BeforeValidator(lambda given: None if isinstance(given, str) and not given.strip() else given)]
 
 
+def _all_required(schema: dict[str, Any]) -> None:
+    """The AI has to fill in every field, or say that it's empty. A field it may leave out, it forgets."""
+    schema["required"] = list(schema["properties"])
+
+
 class Pick(Form):
+    model_config = ConfigDict(json_schema_extra=_all_required)
+
     tool: Literal["read_number", "search_logs", "group_logs", "find_gaps", "list_changes", "read_change", "can_reach"]
-    service: Maybe = None
-    number: Maybe = None
-    start: Maybe = None
-    end: Maybe = None
-    words: Maybe = None
-    level: Maybe = None
-    version: Maybe = None
-    change: Maybe = None
+    service: Maybe = Field(None, description="Which service. For read_number, search_logs, group_logs and find_gaps")
+    number: Maybe = Field(None, description=f"Which number read_number reads. One of: {', '.join(NUMBERS)}")
+    start: Maybe = Field(None, description="The first minute, such as 14:03. Empty: the first bad minute")
+    end: Maybe = Field(None, description="The last minute. Empty: the end of the records")
+    words: Maybe = Field(None, description="For search_logs: words that all have to be in the line")
+    level: Maybe = Field(None, description=f"For search_logs: {', '.join(LEVELS)}")
+    version: Maybe = Field(None, description="For search_logs: only lines from this version")
+    change: Maybe = Field(None, description="The number of the change, for read_change and can_reach")
     could_show: Text = Field(description="What this test could show, in a few plain words")
     would_sink: Maybe = Field(None, description="Only if this test could prove your favourite cause wrong: the result that would do it")
 
 
 class Round(Form):
+    model_config = ConfigDict(json_schema_extra=_all_required)
+
     favourite: Maybe = Field(None, description="The cause you believe in most right now, in one plain sentence. Empty if you have none")
     tests: list[Pick] = Field(max_length=3, description="Your next tests. Empty when you're done")
     done: bool
@@ -98,13 +107,18 @@ def desk_text(alarm: Alarm, desk: Receipts, receipts: Iterable[Receipt], so_far:
     return "\n".join(parts)
 
 
+def as_written(pick: Pick) -> dict[str, Any]:
+    """What the AI filled in, for a test that can't be asked."""
+    return pick.model_dump(exclude_none=True, exclude={"tool", "could_show", "would_sink"})
+
+
 def exactly(pick: Pick, desk: Receipts) -> dict[str, Any]:
     """What the tool gets asked. Everything is spelled out, so the same test looks the same however it's written."""
     _, needs, more = TOOLS[pick.tool]
     given = {name: value for name in (*needs, *more) if (value := getattr(pick, name)) is not None}
     for name in needs:
         if name not in given:
-            raise Refused(f"{pick.tool} needs a {name}")
+            raise Refused(f"{pick.tool} needs a {name}" + (f". Fill in the field number with one of: {', '.join(NUMBERS)}" if name == "number" else f". Fill in the field {name}"))
     if "change" in given:
         given["change"] = desk.shop.version(given["change"])
     if "service" in needs:

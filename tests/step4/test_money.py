@@ -32,7 +32,7 @@ def test_the_project_starts_at_what_chat_a_spent_and_a_restart_changes_nothing(s
     used(store, 1, name="INC-001", days_ago=2, database=database)
     for one in (store, Store(database).__enter__()):
         today, project = spent(one, settings)
-        assert (today, project) == (pytest.approx(0.5), pytest.approx(5.62))
+        assert (today, project) == (pytest.approx(0.5), pytest.approx(5.73))
 
 
 def test_15_calls_for_a_case(store, settings):
@@ -89,9 +89,20 @@ def test_with_enough_left_it_starts(store, settings):
 
 def test_at_15_dollars_it_says_so(signed_in, settings):
     store = signed_in.app.state.store
-    assert signed_in.get("/api/money").json() == {"today": 0, "day": 2, "project": 4.12, "whole": 20, "warning": None}
+    assert signed_in.get("/api/money").json() == {"today": 0, "day": 2, "project": 4.23, "whole": 20, "warning": None}
     used(store, 10.9)
-    assert "$15.02 of the $20" in signed_in.get("/api/money").json()["warning"]
+    assert "$15.13 of the $20" in signed_in.get("/api/money").json()["warning"]
+
+
+def test_the_page_and_a_running_case_can_ask_at_the_same_time(store, settings):
+    from concurrent.futures import ThreadPoolExecutor
+    number = used(store, 0.5)
+    with ThreadPoolExecutor(4) as many:
+        seen = [many.submit(lambda: [spent(store, settings).today for _ in range(15)]) for _ in range(3)]
+        for _ in range(15):
+            store.add_step(number, "asked the AI", 1, 10, 0.01)
+        assert all(today >= 0.5 for one in seen for today in one.result())
+    assert spent(store, settings).today == pytest.approx(0.65)
 
 
 def test_everybody_may_see_the_money(client):

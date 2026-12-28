@@ -49,7 +49,8 @@ class Settings(BaseSettings):
     usd_per_case: float = 0.25
     usd_per_day: float = 2
     usd_for_project: float = 20
-    usd_already_spent: float = 4.12
+    usd_already_spent: float = 4.12  # chat A, before there were any saved steps
+    usd_spent_outside: float = 0.11  # real test runs since then that no database knows. Step 4: two of INC-010
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
     usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5)}

@@ -20,20 +20,22 @@ _days: WeakKeyDictionary[Store, dict[tuple[int, float], dict[date, float]]] = We
 
 
 def spent(store: Store, settings: Settings) -> Spent:
-    """The day is a day in UTC. The project starts with what chat A spent before there were any steps."""
+    """The day is a day in UTC. The project starts with what was spent outside of the saved steps."""
     known, today = _days.setdefault(store, {}), datetime.now(UTC).date()
     cases = [case for case in store.cases() if case.usd]
+    used_today = 0.0
     for case in cases:
-        if (case.number, case.usd) not in known:
-            days: dict[date, float] = {}
+        days = known.get((case.number, case.usd))
+        if days is None:
+            days = {}
             for step in store.steps(case.number):
                 day = step.at.astimezone(UTC).date()
                 days[day] = days.get(day, 0) + step.usd
-            for old in [key for key in known if key[0] == case.number]:
+            for old in [key for key in list(known) if key[0] == case.number]:
                 known.pop(old, None)
             known[case.number, case.usd] = days
-    return Spent(sum(known.get((case.number, case.usd), {}).get(today, 0) for case in cases),
-                 settings.usd_already_spent + sum(case.usd for case in cases))
+        used_today += days.get(today, 0)  # its own copy: the page and the running case ask at the same time
+    return Spent(used_today, settings.usd_already_spent + settings.usd_spent_outside + sum(case.usd for case in cases))
 
 
 def may_start(store: Store, settings: Settings) -> str | None:

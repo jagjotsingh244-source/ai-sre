@@ -12,7 +12,7 @@ from aisre.foundation.forms import Case, Step
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.gateway.door import Door, LimitReached
-from aisre.investigate.desk import INSTRUCTIONS, Pick, Round, desk_text, exactly, question
+from aisre.investigate.desk import INSTRUCTIONS, Pick, Round, as_written, desk_text, exactly, question
 from aisre.investigate.first_look import measure
 from aisre.receipts.make import Receipts
 from aisre.timeline.store import Store
@@ -39,6 +39,7 @@ def _says(answer: Round) -> str:
 class Investigation:
     def __init__(self, case: Case, desk: Receipts, store: Store, settings: Settings, door: Door, ends: float) -> None:
         self._case, self._desk, self._store, self._settings, self._door, self._ends = case, desk, store, settings, door, ends
+        self._failed: list[tuple[str, dict]] = []  # only in memory: after a restart, a second try is fine
 
     def run(self) -> None:
         """Ends with "investigated", also at a limit. If the AI or the money is gone, the door's Stop goes on to whoever called."""
@@ -94,9 +95,10 @@ class Investigation:
         for pick in tests:
             try:
                 asked, reason = exactly(pick, self._desk), None
+                words = question(pick.tool, asked)
             except Refused as no:
-                asked, reason = {name: value for name, value in pick if value is not None and name not in ("tool", "could_show", "would_sink")}, str(no)
-            words = question(pick.tool, {name: value for name, value in asked.items() if reason is None or name not in ("start", "end")})
+                asked, reason = as_written(pick), str(no)
+                words = f"{pick.tool} with {', '.join(f'{name} {value}' for name, value in asked.items()) or 'nothing filled in'}."
             if limit := self._limit():
                 self._note(NOT_CHECKED, f"{words} Not checked: {limit}")
                 continue
@@ -104,12 +106,16 @@ class Investigation:
             if twin:
                 self._note(REFUSED, f"{words} Refused: that's already measured, see R{twin.number}")
                 continue
-            sinks = f". It would prove the favourite wrong if: {pick.would_sink}" if pick.would_sink else ""
-            self._note(SINKING if sinks else PICKED, f"{words} It could show: {pick.could_show}{sinks}")
+            if (pick.tool, asked) in self._failed:
+                self._note(REFUSED, f"{words} Refused: the same test already failed. {reason or 'It would fail again'}")
+                continue
+            sinks = f". It would prove the favourite wrong if: {pick.would_sink.rstrip('.')}" if pick.would_sink else ""
+            self._note(SINKING if sinks else PICKED, f"{words} It could show: {pick.could_show.rstrip('.')}{sinks}")
             if reason is None:
                 found = measure(self._desk, words, pick.tool, asked)
                 if found.receipt:
                     self._store.add_measured(found.receipt, found.seconds)
                     continue
                 reason = found.reason
+            self._failed.append((pick.tool, asked))
             self._note(NOT_CHECKED, f"{words} Not checked: {reason}")

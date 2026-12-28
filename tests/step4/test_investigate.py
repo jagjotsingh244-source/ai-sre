@@ -91,13 +91,37 @@ def test_without_minutes_a_test_covers_the_trouble_only_so_normal_means_somethin
 
 
 def test_every_sentence_of_a_picked_test_ends(store, settings):
-    run(store, settings, play(round_of(pick("can_reach", change="c6611ad", could_show="A way", **SINK)), round_of(**DONE)))
+    run(store, settings, play(round_of(pick("can_reach", change="c6611ad", could_show="A way.", **SINK)), round_of(**DONE)))
     assert "It could show: A way. It would prove the favourite wrong if: No path from checkout to the change" in texts(store, "tries to sink it")[0]
 
 
 def test_an_unknown_tool_is_an_answer_that_cannot_be_used(store, settings):
     run(store, settings, play(round_of(pick("restart_service", service="checkout")), round_of(REACH), round_of(**DONE)))
     assert "unusable answer" in kinds(store)
+
+
+def test_the_form_asks_for_every_field_and_explains_it():
+    # In the first real run the AI wanted pool_in_use seven times, and never filled in the field for it
+    from aisre.investigate.desk import Round
+    one = Round.model_json_schema()["$defs"]["Pick"]
+    assert set(one["required"]) == set(one["properties"])
+    for name, field in one["properties"].items():
+        assert name == "tool" or field["description"], name
+    assert "pool_in_use" in str(one["properties"]["number"]) and "error" in str(one["properties"]["level"])
+
+
+def test_a_no_for_a_missing_number_names_the_choices_and_reads_well(store, settings):
+    run(store, settings, play(round_of(pick("read_number", service="checkout")), round_of(REACH), round_of(**DONE)))
+    [no] = texts(store, "not checked")
+    assert "pool_in_use" in no and "  " not in no
+
+
+def test_the_same_faulty_test_again_is_refused_and_uses_nothing_up(store, settings):
+    faulty = pick("read_number", service="checkout")
+    ai = play(round_of(faulty), round_of(faulty), round_of(REACH), round_of(**DONE))
+    run(store, settings, ai)
+    assert kinds(store).count("refused") == 1 and kinds(store).count("picked") == 1
+    assert "pool_in_use" in ai.questions[2].text.rsplit("refused", 1)[1]
 
 
 def test_empty_fields_count_as_left_out(store, settings):
