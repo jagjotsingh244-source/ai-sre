@@ -5,6 +5,7 @@ It's measured twice before anyone sees it. If the two differ, there is no receip
 """
 
 import json
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from functools import cached_property
@@ -22,13 +23,15 @@ from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
 from aisre.tools.gaps import find_gaps, missing_minutes
-from aisre.tools.logs import LEVELS, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
+from aisre.tools.logs import LEVELS, RARE, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
 from aisre.tools.numbers import COUNTS, NUMBERS, read_number
 from aisre.tools.records import Records, minute_of, minutes_between, span_text, spans
 
 __all__ = ["LEVELS", "NUMBERS", "TOOLS", "Again", "Receipts", "where_it_fails"]  # whoever measures needs no other door to the tools
 
 Again = Literal["same", "different", "gone"]
+DATABASE = re.compile(r"\bOperationalError\b|\bdatabase connection\b|\bstatement timeout\b|\bdeadlock\b|\bpostgres\b", re.I)
+BUSY = 80  # percent
 NO_BEFORE = "Nobody can say what's normal here, because no first bad minute was found"
 # Which receipt it is and when it was read. All the rest has to be the same when it's measured again.
 NOT_MEASURED = {"number", "case", "run", "question", "asked", "read_at"}
@@ -147,13 +150,24 @@ class Receipts:
         start = self.start.minute if self.start else self.records.trouble
         return [line.row["msg"] for lines in errors_by_text(self.records, start, self.records.last).values() for line in lines]
 
+    @cached_property
+    def database_in_trouble(self) -> bool:
+        """More than a few stray errors come from the shared database, or it's far busier than before."""
+        since = self.start.minute if self.start else self.records.trouble
+        busy = [(row.at, float(row.row["cpu_pct"])) for row in self.records.numbers if row.row["service"] == "postgres" and row.row.get("cpu_pct")]
+        before = max((much for at, much in busy if at < since), default=0)
+        return sum(bool(DATABASE.search(line)) for line in self.errors()) > RARE or any(at >= since and much > max(BUSY, before) for at, much in busy)
+
     def unseen(self) -> tuple[int, int, str]:
-        """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of."""
-        if self.start is None:
+        """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of.
+        Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it."""
+        try:
+            first, last = self.records.first, max(self.records.last, self.records.trouble)
+            bad = set(bad_minutes(self.records, self.start) if self.start else minutes_between(self.records.trouble, last))
+            found = [missing_minutes(self.records, service, first, last) for service in ([self.start.service] if self.start else self.services)]
+        except Refused:  # a whole file is gone. The receipts say so
             return 0, 0, ""
-        bad = set(bad_minutes(self.records, self.start))
-        missing = missing_minutes(self.records, self.start.service, self.records.first, self.records.last)
-        gaps = [span for span in spans({minute for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
+        gaps = [span for span in spans({minute for missing in found for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
         gone = bad & {minute for span in gaps for minute in minutes_between(*span)}
         return len(gone), len(bad), ", ".join(span_text(*span) for span in gaps)
 

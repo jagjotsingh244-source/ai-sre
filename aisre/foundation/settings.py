@@ -38,9 +38,9 @@ class Settings(BaseSettings):
     investigate_seconds: int = 120
     cases_at_once: int = 1
     picked_tests_per_case: int = 10
-    # Kept back from the investigation, so there's always a judge: one call, and one more if its answer is broken
-    judge_calls: int = 2
-    judge_usd: float = 0.08
+    # Kept back from the investigation, so there's always a judge: two full answers, and one more call if one is broken. On INC-003 two cost $0.101
+    judge_calls: int = 3
+    judge_usd: float = 0.11
 
     # One AI call
     ai_call_seconds: int = 80

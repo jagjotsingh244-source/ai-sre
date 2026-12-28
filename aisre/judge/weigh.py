@@ -29,6 +29,12 @@ class Said(Form):
     receipts: list[Number] = Field(description="The numbers of the receipts that prove it. At least one")
 
 
+class Explained(Said):
+    model_config = ConfigDict(json_schema_extra=all_required)
+
+    explains: Number | None = Field(None, description="The number of the one receipt against it that this explains, such as 6 for R6")
+
+
 class Idea(Form):
     model_config = ConfigDict(json_schema_extra=all_required)
 
@@ -37,7 +43,7 @@ class Idea(Form):
     change: Maybe = Field(description="The number of the one change to blame. Empty if no change is to blame")
     receipts_for: list[Number] = Field(description="The numbers of the receipts that speak for it, such as 3 for R3")
     receipts_against: list[Number] = Field(description="The numbers of the receipts that speak against it")
-    explained: list[Said] = Field([], max_length=3, description="Why the receipts against it don't clear it, each with another receipt that shows this. Empty if nothing speaks against it, or if nothing explains it")
+    explained: list[Explained] = Field([], max_length=3, description="Why the receipts against it don't clear it, one for each of them, with another receipt that shows this. Empty if nothing speaks against it, or if nothing explains it")
     link_only_in_code: Maybe = Field(description="The one link in the chain that no log and no number shows, only the code. Empty if there's none")
 
 
@@ -62,9 +68,10 @@ INSTRUCTIONS = """You are the judge of an incident at Pinecart, an online shop. 
 How to weigh:
 - Rank up to 3 causes. For each one, name the receipts that speak for it and the ones that speak against it. Also list a cause that looks likely at first, if the receipts speak against it.
 - Code counts the proof afterwards. A cause needs at least 2 receipts for it, from 2 different kinds of records: logs, numbers, new versions or code. One has to be a log or a number. "Can reach" and "is anything missing" don't count. So name every receipt that really speaks for it, and none that doesn't.
-- If something speaks against your first cause, explain it with another receipt, or don't be sure.
-- If you blame no change, but one can reach what fails, list that one as a cause too, with the receipts that speak against it.
-- Being recent doesn't make a change guilty. "no path" clears a change. "can reach" alone proves nothing. What the change touched has to fit what the errors say. Both stand side by side for you.
+- If something speaks against your first cause, explain each of these receipts with another one, or don't be sure.
+- If a sentence names a change as the cause, fill in its number under change too. Code checks both.
+- If you blame no change, but one isn't cleared, list that one as a cause too, with the receipts that speak against it.
+- Being recent doesn't make a change guilty. "no path" clears a change, unless it says "can't follow" side by side, because the shared database is in trouble. "can reach" alone proves nothing. What the change touched has to fit what the errors say. Both stand side by side for you.
 - One new version can hold several changes. Blame the one change that did it, by its own number.
 - If two causes are equally likely, set tie. Don't pick one.
 - If the receipts don't show a cause, or the records for the bad minutes are gone, give no cause, or one of the family "insufficient evidence". That's a good answer. A confident wrong cause is the worst one.

@@ -8,11 +8,11 @@ from aisre.proof.fake_ai import FakeAI, endless, good, slow
 from tests.step4.practice import kinds, pick, quick, round_of, run
 
 
-# 2 calls and $0.08 of every case are kept back for the judge
+# 3 calls and $0.11 of every case are kept back for the judge
 @pytest.mark.parametrize("limits,rounds,says", [
     ({}, {}, "10 picked tests"),
-    ({"ai_calls_per_case": 6}, {"tests": 1}, "4 AI calls"),
-    ({}, {"tokens_in": 40_000, "tests": 1}, "$0.17"),
+    ({"ai_calls_per_case": 6}, {"tests": 1}, "3 AI calls"),
+    ({}, {"tokens_in": 40_000, "tests": 1}, "$0.14"),
 ])
 def test_tests_calls_and_money(store, settings, limits, rounds, says):
     run(store, settings.model_copy(update=limits), FakeAI(endless(**rounds)))

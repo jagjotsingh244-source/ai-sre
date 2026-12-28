@@ -10,11 +10,11 @@ from typing import NamedTuple
 from aisre.foundation.forms import Receipt
 from aisre.receipts.make import Receipts
 
-MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")  # "12 may have failed" is no date
 MONTH = f"({'|'.join(MONTHS)})"
 VERSION = re.compile(r"\b(?=[a-f]*\d)(?=\d*[a-f])[0-9a-f]{7,40}\b")
 DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})")
-DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? {MONTH}\b(?:,? \d{{4}})?|\b{MONTH} (\d{{1,2}})(?:st|nd|rd|th)?\b(?:,? \d{{4}})?", re.I)
+DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? {MONTH}\b(?:,? \d{{4}})?|\b{MONTH} (\d{{1,2}})(?:st|nd|rd|th)?\b(?:,? \d{{4}})?")
 TIME = re.compile(r"(?<![\d:.])(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?!\d)")
 NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 PAIR = re.compile(rf"({NUMBER.pattern}) +(?:in|of|out of) +(?:the +|every +|all +)?({NUMBER.pattern})(?![\d:-])")
@@ -22,6 +22,9 @@ IN_A_NAME = re.compile(r"[A-Za-z_][-./]?\Z")  # the 2 in web-2 or the 5 in R5 is
 SLOWEST = re.compile(r"\bp(\d\d)\b|\bp(\d\d)_ms")  # p99 means: 99 in 100 were faster
 NOT_A_NUMBER = re.compile(r"xx\b|(?:st|nd|rd|th)\b", re.I)  # 5xx, 99th
 ROUND_SHARE = 100  # "4 in 10" is a share. "979 of 2,418" says that somebody counted
+FURTHEST_OFF = Decimal("0.05")  # else "1 in 2" would also fit 30 of 100
+PERCENT = re.compile(r"\s?(?:%|percent\b)")
+SLOW_BEFORE, SLOW_AFTER = re.compile(r"\b(?:slowest|fastest)\W+(?:\w+\W+)?\Z"), re.compile(r"\s?(?:%|percent)(?: of(?: \w+)? \w+)? (?:(?:were|was|are|is) )?(?:faster|slower|took)\b")
 
 
 class Said(NamedTuple):
@@ -29,7 +32,7 @@ class Said(NamedTuple):
     days: set[tuple[int, int]]
     times: set[str]
     pairs: list[tuple[str, Decimal, Decimal]]
-    numbers: list[tuple[str, Decimal, str]]  # as it's written, its value, and what comes right after it
+    numbers: list[tuple[str, Decimal, str, str]]  # as it's written, its value, and what comes right before and after it
 
 
 def _value(text: str) -> Decimal:
@@ -41,16 +44,17 @@ def _read(text: str) -> Said:
     versions, days, times = set(VERSION.findall(text)), set(), set()
     text = VERSION.sub(" ", text)
     for _, month, day in DATE.findall(text):
-        days.add((int(month), int(day)))
+        if 1 <= int(month) <= 12:
+            days.add((int(month), int(day)))
     text = DATE.sub(" ", text)
-    for before, first, second, after in DAY.findall(text):
-        days.add((MONTHS.index((first or second).lower()) + 1, int(before or after)))
-    text = DAY.sub(" ", text)
     for hour, minute, second in TIME.findall(text):
         times.add(f"{int(hour):02}:{minute}" + (f":{second}" if second else ""))
     text = TIME.sub(" ", text)
+    for before, first, second, after in DAY.findall(text):
+        days.add((MONTHS.index(first or second) + 1, int(before or after)))
+    text = DAY.sub(" ", text)
     pairs = [(found[0], _value(found[1]), _value(found[2])) for found in PAIR.finditer(text)]
-    numbers = [(found[0], _value(found[0]), text[found.end():found.end() + 12]) for found in NUMBER.finditer(text)
+    numbers = [(found[0], _value(found[0]), text[max(0, found.start() - 30):found.start()], text[found.end():found.end() + 50]) for found in NUMBER.finditer(text)
                if not IN_A_NAME.search(text[:found.start()][-2:]) and not NOT_A_NUMBER.match(text[found.end():])]
     return Said(versions, days, times, pairs, numbers)
 
@@ -61,29 +65,44 @@ def _on(receipt: Receipt) -> str:
 
 
 def _is_share(part: Decimal, whole: Decimal, pairs: list[tuple[str, Decimal, Decimal]]) -> bool:
-    """4 in 10 is the same as 978 of 2,418, rounded."""
-    return whole > 0 and any(b > 0 and abs(a / b - part / whole) <= Decimal("0.5") / whole for _, a, b in pairs)
+    """4 in 10 is the same as 978 of 2,418, rounded. None and all are never rounded."""
+    near = 0 if part in (0, whole) else min(Decimal("0.5") / whole, FURTHEST_OFF) if whole else 0
+    return whole > 0 and any(b > 0 and abs(a / b - part / whole) <= near for _, a, b in pairs)
+
+
+def _is_percent(value: Decimal, before: str, after: str, there: Said, receipts: list[Receipt]) -> bool:
+    """A percentage is a real share, rounded as far as it's written, or it stands on a receipt as a percentage. Any other number proves nothing."""
+    slowest = {Decimal(one or two) for one, two in SLOWEST.findall("\n".join(map(_on, receipts)))}
+    if slowest & {value, 100 - value} and (SLOW_BEFORE.search(before) or SLOW_AFTER.match(after)):
+        return True
+    written = {number for _, number, _, behind in there.numbers if PERCENT.match(behind)}
+    written |= {number for one in receipts if "pct" in f"{_on(one)} {one.fields}" for _, number, *_ in _read(_on(one)).numbers}
+    real = [a / b * 100 for _, a, b in there.pairs if b > 0] + [number * 100 for _, number, *_ in there.numbers if 0 < number < 1]
+    near = 0 if value in (0, 100) else Decimal("0.5").scaleb(value.as_tuple().exponent)
+    return value in written or any(abs(one - value) <= near for one in real)
 
 
 def not_on_them(text: str, receipts: list[Receipt]) -> list[str]:
     """Everything counted or dated in the text that stands on none of these receipts."""
     said, there = _read(text), _read("\n".join(map(_on, receipts)))
-    numbers = {value for _, value, _ in there.numbers} | {number for _, *both in there.pairs for number in both}
-    slowest = {Decimal(one or two) for one, two in SLOWEST.findall("\n".join(map(_on, receipts)))}
+    numbers = {value for _, value, *_ in there.numbers} | {number for _, *both in there.pairs for number in both}
     wrong = [f"version {one}" for one in sorted(said.versions) if not any(one.startswith(real) or real.startswith(one) for real in there.versions)]
-    wrong += [f"the {day}. {MONTHS[month - 1].capitalize()}" for month, day in sorted(said.days - there.days)]
+    wrong += [one[0] for one in DATE.finditer(text) if not 1 <= int(one[2]) <= 12 and one[0] not in "\n".join(map(_on, receipts))]
+    wrong += [f"the {day}. {MONTHS[month - 1]}" for month, day in sorted(said.days - there.days)]
     wrong += [one for one in sorted(said.times) if not any(real.startswith(one) for real in there.times)]
 
     shares = set()
     for written, part, whole in said.pairs:
         if any((part, whole) == (a, b) for _, a, b in there.pairs) or (whole <= ROUND_SHARE and _is_share(part, whole, there.pairs)):
             shares |= {part, whole}
-        elif part in numbers and any(whole == b for _, _, b in there.pairs):
-            wrong.append(written)  # both numbers are real, but they don't belong together
-    for written, value, after in said.numbers:
-        if value in shares or value in numbers:
+        elif there.pairs and (re.search(r"\sin\s", written) or part in numbers and any(whole == b for _, _, b in there.pairs)):
+            wrong.append(written)  # a wrong share. Or both numbers are real, but they don't belong together
+    for written, value, before, after in said.numbers:
+        if PERCENT.match(after):
+            if not _is_percent(value, before, after, there, receipts):
+                wrong.append(written)
             continue
-        if re.match(r"\s?(?:%|percent)", after) and (slowest & {value, 100 - value} or _is_share(value, Decimal(100), there.pairs) or any(round(one * 100, max(0, -value.as_tuple().exponent)) == value for one in numbers if one <= 1)):
+        if value in shares or value in numbers:
             continue
         if re.match(r"[\s-]?(?:s|seconds?)\b", after) and value * 1000 in numbers:  # the records count in thousandths
             continue

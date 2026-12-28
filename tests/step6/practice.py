@@ -36,7 +36,7 @@ BAD = {
     "can it be to blame": Bad("INC-004", NOTHING_PICKED, answer(
         idea("The new version of the catalog broke card payments", family="code regression", change="f9aa74f", receipts_for=[2, 3, 4])), "checks failed", "can't reach what fails"),
     "is it enough proof": Bad("INC-003", NOTHING_PICKED, answer(
-        idea("The archive job at night slowed the database down", family="degradation", change=None, receipts_for=[2, 3]), action="call someone"), "can't tell", "18 of the 18 bad minutes"),
+        idea("The archive job at night slowed the database down", family="degradation", change=None, receipts_for=[2, 3]), action="call someone"), "can't tell", "17 of the 17 bad minutes"),
     "how sure is it": Bad("INC-010", LOOKED_AT_THE_DATABASE, answer(
         idea("The database is too busy", family="degradation", change=None, receipts_for=[1, 3], receipts_against=[6]), action="call someone"), "can't tell", "R6 speaks against it"),
     "is the action real": Bad("INC-010", NOTHING_PICKED, answer(

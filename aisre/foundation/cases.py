@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from datetime import UTC
 from typing import Any, NamedTuple
 
-from aisre.check.all_checks import Outcome, check_all
+from aisre.check.all_checks import Outcome, check_all, named_in
 from aisre.foundation.forms import Case, NextTo, Receipt, State
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
@@ -17,7 +17,7 @@ from aisre.intake.clock import freeze
 from aisre.intake.records import find_records
 from aisre.investigate.first_look import first_look, measure
 from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation
-from aisre.judge.side_by_side import side_by_side
+from aisre.judge.side_by_side import left_out, side_by_side
 from aisre.judge.weigh import Verdict, cant_tell, weigh
 from aisre.receipts.make import Receipts
 from aisre.report.write import write
@@ -104,21 +104,28 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
     if limit:
         not_checked.append(limit)
     door = Door(case.number, store, settings, send or gemini(settings))
+    failed = []
 
     def ask(question: str, tool: str, **asked: Any) -> Receipt | None:
         """What the checks need goes on a receipt too. What's already measured isn't measured twice."""
         for one in store.receipts(case.number):
             if (one.tool, one.asked) == (tool, asked):
                 return one
+        if (tool, asked) in failed:
+            return None
         found = measure(desk, question, tool, asked)
         if found.receipt:
             store.add_measured(found.receipt, found.seconds)
+        else:
+            failed.append((tool, asked))
+            not_checked.append(f"{question} Not checked: {found.reason}")
+            store.add_step(case.number, "not checked", found.seconds, text=not_checked[-1])
         return found.receipt
 
     def one_try(before: Verdict | None = None, problems: Iterable[str] = ()) -> tuple[Verdict, Outcome, list[NextTo]]:
         side = side_by_side(desk, store.receipts(case.number), ask)
-        verdict = weigh(door, store.receipts(case.number), not_checked, team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems)
-        began, named = time.monotonic(), [idea.change for idea in verdict.causes if idea.change]
+        verdict = weigh(door, store.receipts(case.number), [*not_checked, *left_out(desk, side)], team["vendors"], ready.began + settings.case_seconds - time.monotonic(), side, before, problems)
+        began, named = time.monotonic(), [change for idea in verdict.causes for change in (idea.change, *named_in(idea.sentence, desk)) if change]
         side = side_by_side(desk, store.receipts(case.number), ask, named)
         outcome = check_all(verdict, desk, store.receipts(case.number), store.steps(case.number), side, team)
         wrong = len(outcome.crossed_out)
@@ -129,7 +136,7 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
         return verdict, outcome, side
 
     if desk.unseen()[0]:  # then a receipt shows the whole gap, not only the part in the bad minutes
-        ask("Is anything missing in all the records?", "find_gaps", service=desk.start.service, start=desk.records.first.isoformat(), end=desk.records.last.isoformat())
+        ask("Is anything missing in all the records?", "find_gaps", service=desk.start.service if desk.start else desk.services[0], start=desk.records.first.isoformat(), end=desk.records.last.isoformat())
     verdict, outcome, side = one_try()
     if outcome.crossed_out or (outcome.missing and not cant_tell(verdict)):
         store.add_step(case.number, "one more try", seconds=0, text="The judge hears what the checks found, and gets one more try")
@@ -141,7 +148,7 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
     for cause in outcome.causes:
         store.add_cause(case.number, cause)
     sure = not cant_tell(verdict) and not outcome.missing
-    store.add_report(case.number, write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, not_checked,
+    store.add_report(case.number, write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, [*not_checked, *left_out(desk, side)],
                                         case.alarm, desk.frozen_at.date(), team, settings.known_services))
     store.add_step(case.number, "report ready", seconds=0, text="Report ready")
     return outcome.state

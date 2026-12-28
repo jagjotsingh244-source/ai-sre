@@ -77,13 +77,13 @@ def find_start(records: Records, services: list[str]) -> Start | None:
 
 
 def bad_minutes(records: Records, start: Start) -> list[datetime]:
-    """From the first bad minute to the last one. A minute without numbers right after a bad one counts too: nobody saw it get better."""
+    """The bad minutes, and the ones without numbers between them or right after: nobody saw it get better. A good minute in between isn't bad."""
     measured = {one.minute: one.share for one in shares(records, start.service)}
     limit = max(OVER, TIMES * max((share for minute, share in measured.items() if start.normal[0] <= minute <= start.normal[1]), default=0))
     last = max((minute for minute, share in measured.items() if minute >= start.minute and share > limit), default=start.minute)
     while last < records.numbers_end and last + MINUTE not in measured:
         last += MINUTE
-    return list(minutes_between(start.minute, last))
+    return [minute for minute in minutes_between(start.minute, last) if minute == start.minute or minute not in measured or measured[minute] > limit]
 
 
 def too_late(went_live: datetime, start: Start) -> bool:

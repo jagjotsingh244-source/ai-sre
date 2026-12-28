@@ -55,7 +55,7 @@ def test_half_of_the_bad_minutes(gone, enough):
     assert (found == []) == enough and (enough or (f"{gone} of the 20 bad minutes" in found[0] and "see R6" in found[0]))
 
 
-@pytest.mark.parametrize("name, unseen", [("INC-003", (18, 18, "2026-09-23 03:12 to 03:40")), ("INC-008", (0, 4, "")), ("INC-010", (0, 22, "")), ("INC-013", (0, 0, ""))])
+@pytest.mark.parametrize("name, unseen", [("INC-003", (17, 17, "2026-09-23 03:12 to 03:40")), ("INC-008", (0, 4, "")), ("INC-010", (0, 22, "")), ("INC-013", (0, 17, ""))])
 def test_the_bad_minutes_of_real_records(name, unseen):
     assert desk(name).unseen() == unseen
 
@@ -76,7 +76,8 @@ def test_what_speaks_against_it_needs_an_explanation_with_a_receipt_of_its_own()
     doubted = idea(receipts_for=[1, 2, 3], receipts_against=[4])
     assert missing(doubted) == ["R4 speaks against it, and nothing explains why"]
     assert missing(doubted | {"explained": [said("It only looks like that.", 4)]}) and missing(doubted | {"explained": [said("Just because.", 99)]})
-    assert missing(doubted | {"explained": [said("That page wasn't open yet.", 7)]}) == []
+    assert missing(doubted | {"explained": [said("That page wasn't open yet.", 7)]})  # it doesn't say what it explains
+    assert missing(doubted | {"explained": [said("That page wasn't open yet.", 7) | {"explains": 4}]}) == []
 
 
 def test_an_answer_that_blames_no_change_must_say_why_it_is_not_the_one_that_could():

@@ -3,13 +3,13 @@
 1. Fewer than 2 receipts from 2 different kinds of records, or none of them is a log or a number.
 2. More than half of the bad minutes have no logs or no numbers.
 3. Two causes are equally likely.
-4. Something speaks against the cause, and nothing explains it. A change that can reach what fails speaks against
+4. Something speaks against the cause, and nothing explains it. A change that isn't cleared speaks against
    every answer that blames no change, until the answer says why it's not that one.
 """
 
 from collections.abc import Iterable
 
-from aisre.changes.reach import CAN
+from aisre.changes.reach import CAN, CANNOT
 from aisre.foundation.forms import NextTo, Receipt
 from aisre.judge.weigh import Idea, Verdict
 from aisre.receipts.make import Receipts
@@ -37,10 +37,10 @@ def speaks_for(idea: Idea, receipts: dict[int, Receipt]) -> list[Receipt]:
 
 
 def against(idea: Idea, receipts: dict[int, Receipt]) -> list[int]:
-    """What speaks against it and nothing explains. An explanation needs a receipt of its own."""
+    """What speaks against it and nothing explains. Each one needs its own explanation, with another receipt."""
     doubts = [number for number in dict.fromkeys(idea.receipts_against) if number in receipts]
-    explained = any(set(one.receipts) - set(doubts) and set(one.receipts) <= receipts.keys() for one in idea.explained)
-    return [] if explained else doubts
+    explained = {one.explains for one in idea.explained if set(one.receipts) - set(doubts) and set(one.receipts) <= receipts.keys()}
+    return [number for number in doubts if number not in explained]
 
 
 def too_few(idea: Idea, receipts: dict[int, Receipt]) -> str | None:
@@ -65,8 +65,9 @@ def not_ruled_out(verdict: Verdict, side: Iterable[NextTo]) -> str | None:
         return None
     doubted = [idea.change for idea in verdict.causes[1:] if idea.change and idea.receipts_against]
     told = " ".join(one.text for one in verdict.not_the_cause)
-    left = [one.change[:8] for one in side if one.way == CAN and one.change[:7] not in told and not any(one.change.startswith(change) for change in doubted)]
-    return f"Change {' and '.join(left)} can reach what fails, and the answer doesn't say with a receipt why that's not the cause" if left else None
+    left = [one for one in side if one.way != CANNOT and one.change[:7] not in told and not any(one.change.startswith(change) for change in doubted)]
+    what = "can reach what fails" if all(one.way == CAN for one in left) else "isn't cleared" if len(left) == 1 else "aren't cleared"
+    return f"Change {' and '.join(one.change[:8] for one in left)} {what}, and the answer doesn't say with a receipt why that's not the cause" if left else None
 
 
 def missing_proof(desk: Receipts, verdict: Verdict, receipts: dict[int, Receipt], side: list[NextTo], names_a_cause: bool) -> list[str]:
