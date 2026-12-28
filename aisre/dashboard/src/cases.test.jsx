@@ -64,3 +64,8 @@ test('every case opens with one click', () => {
   expect(show({ cases: [one] })).toContain('href="#/cases/7"')
   expect(renderToStaticMarkup(<SentNote sent={{ number: 7, new: true }} />)).toContain('href="#/cases/7"')
 })
+
+test('the list shows when the alarm fired, not when the trouble started', () => {
+  const later = { ...alarm, alerts: [{ ...alarm.alerts[0], fired_at: '2026-01-05T10:06:00Z' }] }
+  expect(show({ cases: [{ ...one, alarm: later }] })).toContain('10:06')
+})

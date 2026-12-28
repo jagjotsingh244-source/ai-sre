@@ -21,7 +21,8 @@ export function State({ state }) {
   )
 }
 
-export const when = time => new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+const when = time => new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+export const fired = one => when(one.alarm.alerts[0].fired_at ?? one.alarm.alerts[0].started_at)
 export const NO_ANSWER = "The server doesn't answer."
 
 export function SentNote({ sent }) {
@@ -45,7 +46,7 @@ function List({ cases, problem, signedIn, onAgain }) {
               <td className="num">{c.number}</td>
               <td><a className="row-link" href={`#/cases/${c.number}`}>{c.alarm.alerts[0].symptom}</a><br /><span className="small">{c.alarm.incident}, {c.alarm.alerts[0].service}{c.alarm.alerts.length > 1 && ` and ${c.alarm.alerts.length - 1} more`}</span></td>
               <td><State state={c.state} />{c.state === 'stopped' && signedIn && <><br /><button className="linklike" onClick={() => onAgain(c.number)}>Try again</button></>}</td>
-              <td className="num">{when(c.alarm.alerts[0].started_at)}</td>
+              <td className="num">{fired(c)}</td>
               <td className="num">{Math.round(c.seconds)} s</td>
               <td className="num">${c.usd.toFixed(2)}</td>
             </tr>

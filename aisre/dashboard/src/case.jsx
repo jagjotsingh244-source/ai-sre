@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { NO_ANSWER, State, when } from './cases.jsx'
+import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
 const took = seconds => seconds < 60 ? `${seconds.toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`
 const usd = dollars => `$${dollars.toFixed(2)}`
 const sum = (steps, what) => steps.reduce((all, { step }) => all + step[what], 0)
-const fired = one => when(one.alarm.alerts[0].fired_at ?? one.alarm.alerts[0].started_at)
 const from = r => r.lines.length ? `${r.file}:${r.lines[0]}${r.lines.length > 1 ? ` and ${r.lines.length - 1} more` : ''}` : r.file
 
 /* Watches one case. It remembers the last step it got, so after a lost connection it asks only for what it missed. */
