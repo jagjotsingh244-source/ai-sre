@@ -1,0 +1,121 @@
+"""One fixed form for each thing. A wrong or missing field is refused, and nothing can be changed afterwards."""
+
+from typing import Annotated, Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+Number = Annotated[int, Field(ge=1)]
+Severity = Literal["P1", "P2", "P3", "P4"]
+State = Literal["waiting", "working", "cause found", "can't tell", "checks failed", "stopped"]
+Family = Literal["config regression", "code regression", "wrong behaviour", "dependency down",
+                 "degradation", "alert storm", "insufficient evidence"]
+Certainty = Literal["proven", "not enough proof", "ruled out"]
+Action = Literal["go back", "undo one change", "switch off", "wait for the vendor", "call someone"]
+
+
+class Form(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False, serialize_by_alias=True)
+
+
+class Alert(Form):
+    service: Text
+    symptom: Text
+    started_at: AwareDatetime
+    severity: Severity
+    # The rest is what monitoring or the support desk may send along.
+    fired_at: AwareDatetime | None = None
+    value: float | None = None
+    metric: Text | None = None
+    threshold: float | None = None
+    for_: Text | None = Field(None, alias="for")
+    runbook: Text | None = None
+    alert_id: Text | None = None
+    rule: Text | None = None
+    source: Text | None = None
+    team: Text | None = None
+    environment: Text | None = None
+    dashboard: Text | None = None
+    ticket_id: Text | None = None
+    reporter: Text | None = None
+    text: Text | None = None
+
+
+class Alarm(Form):
+    # The pattern also keeps tricks like ../ out, because this names a folder later.
+    incident: Annotated[str, StringConstraints(pattern=r"^INC-[0-9]{3}$")]
+    received_at: AwareDatetime | None = None
+    alerts: list[Alert] = Field(min_length=1, max_length=100)
+
+
+class Case(Form):
+    number: Number
+    alarm: Alarm
+    state: State
+    created_at: AwareDatetime
+    frozen_at: AwareDatetime | None = None
+    live_version: Text | None = None
+    # What it used up so far. Added up from its steps.
+    ai_calls: int = Field(0, ge=0)
+    seconds: float = Field(0, ge=0)
+    usd: float = Field(0, ge=0)
+
+
+class Receipt(Form):
+    number: Number
+    case: Number
+    run: Number
+    tool: Text
+    question: Text
+    sources: list[Text] = Field(min_length=1)
+    fields: list[Text]
+    value: float | Text | None
+    normal: float | Text | None
+    file: Text
+    lines: list[Number]
+    data_from: AwareDatetime
+    data_to: AwareDatetime
+    read_at: AwareDatetime
+
+
+class Cause(Form):
+    sentence: Text
+    family: Family
+    change: Text | None
+    receipts_for: list[Number]
+    receipts_against: list[Number]
+    certainty: Certainty
+    link_only_in_code: Text | None
+
+
+class Claim(Form):
+    text: Text
+    receipts: list[Number] = Field(min_length=1)  # no receipt, no claim
+
+
+class FirstAction(Form):
+    kind: Action
+    target: Text | None = None
+    check_before: list[Text]
+
+
+class Report(Form):
+    noticed: list[Claim]
+    happened: list[Claim]
+    how_bad: list[Claim]
+    how_we_know: list[Claim]
+    not_the_cause: list[Claim]
+    not_checked: list[Text]
+    first_action: FirstAction
+    call: list[Text]
+    warnings: list[Text]
+
+
+class Step(Form):
+    case: Number
+    number: Number
+    kind: Text
+    at: AwareDatetime
+    seconds: float = Field(ge=0)
+    tokens: int = Field(ge=0)
+    usd: float = Field(ge=0)
