@@ -17,8 +17,9 @@ DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})")
 DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)? {MONTH}\b(?:,? \d{{4}})?|\b{MONTH} (\d{{1,2}})(?:st|nd|rd|th)?\b(?:,? \d{{4}})?", re.I)
 TIME = re.compile(r"(?<![\d:.])(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?!\d)")
 NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
-PAIR = re.compile(rf"({NUMBER.pattern})\s+(?:in|of|out of)\s+(?:the\s+|every\s+|all\s+)?({NUMBER.pattern})(?![\d:-])")
-IN_A_NAME = re.compile(r"[A-Za-z_][-./]?$")  # the 2 in web-2 or the 5 in R5 is a name, not a number
+PAIR = re.compile(rf"({NUMBER.pattern}) +(?:in|of|out of) +(?:the +|every +|all +)?({NUMBER.pattern})(?![\d:-])")
+IN_A_NAME = re.compile(r"[A-Za-z_][-./]?\Z")  # the 2 in web-2 or the 5 in R5 is a name, not a number
+SLOWEST = re.compile(r"\bp(\d\d)\b|\bp(\d\d)_ms")  # p99 means: 99 in 100 were faster
 NOT_A_NUMBER = re.compile(r"xx\b|(?:st|nd|rd|th)\b", re.I)  # 5xx, 99th
 ROUND_SHARE = 100  # "4 in 10" is a share. "979 of 2,418" says that somebody counted
 
@@ -68,6 +69,7 @@ def not_on_them(text: str, receipts: list[Receipt]) -> list[str]:
     """Everything counted or dated in the text that stands on none of these receipts."""
     said, there = _read(text), _read("\n".join(map(_on, receipts)))
     numbers = {value for _, value, _ in there.numbers} | {number for _, *both in there.pairs for number in both}
+    slowest = {Decimal(one or two) for one, two in SLOWEST.findall("\n".join(map(_on, receipts)))}
     wrong = [f"version {one}" for one in sorted(said.versions) if not any(one.startswith(real) or real.startswith(one) for real in there.versions)]
     wrong += [f"the {day}. {MONTHS[month - 1].capitalize()}" for month, day in sorted(said.days - there.days)]
     wrong += [one for one in sorted(said.times) if not any(real.startswith(one) for real in there.times)]
@@ -81,7 +83,7 @@ def not_on_them(text: str, receipts: list[Receipt]) -> list[str]:
     for written, value, after in said.numbers:
         if value in shares or value in numbers:
             continue
-        if re.match(r"\s?(?:%|percent)", after) and (_is_share(value, Decimal(100), there.pairs) or any(round(one * 100, max(0, -value.as_tuple().exponent)) == value for one in numbers if one <= 1)):
+        if re.match(r"\s?(?:%|percent)", after) and (slowest & {value, 100 - value} or _is_share(value, Decimal(100), there.pairs) or any(round(one * 100, max(0, -value.as_tuple().exponent)) == value for one in numbers if one <= 1)):
             continue
         if re.match(r"[\s-]?(?:s|seconds?)\b", after) and value * 1000 in numbers:  # the records count in thousandths
             continue

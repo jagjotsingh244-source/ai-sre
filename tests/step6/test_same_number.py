@@ -38,6 +38,25 @@ def test_numbers_that_are_not(text, wrong):
     assert set(not_on_them(text, [receipt()])) & set(wrong), not_on_them(text, [receipt()])
 
 
+def test_a_number_at_the_start_of_a_line_counts():
+    # In the first real run "6 lines" and "14 times" were refused, though both stood on the receipt
+    lines = receipt(value="4 lines", normal="6 lines, 02:40 to 03:12", notes=["277 times, checkout error", "14 times, synthetics warn"])
+    assert not_on_them("It was 4 lines, and 6 before. The probe failed 14 times.", [lines]) == []
+    assert not_on_them("The probe failed 15 times.", [lines]) == ["15"]
+
+
+def test_two_lines_of_a_receipt_do_not_make_one_share():
+    assert not_on_them("7 of 9 failed.", [receipt(value=None, normal=None, notes=["it failed 7", "of 9 pages"])]) == []  # both numbers are there
+    assert not_on_them("8 in 10 failed.", [receipt(value=None, normal=None, notes=["it failed 8 in", "10 pages"])]) == []
+    assert not_on_them("80% failed.", [receipt(value=None, normal=None, notes=["it failed 8 of", "10 pages"])]) == ["80"]
+
+
+def test_p99_may_be_explained_as_the_slowest_1_percent():
+    slow = receipt(question="What was p99_ms of checkout?", value=5582.0, normal="500 to 1051")
+    assert not_on_them("The slowest 1 percent of requests jumped to 5582 ms, 99% were faster.", [slow]) == []
+    assert not_on_them("The slowest 2 percent of requests jumped to 5582 ms.", [slow]) == ["2"]
+
+
 def test_one_changed_number_on_a_receipt_is_caught():
     here = desk("INC-010")
     real = here.measure("How many fail?", "read_number", service="checkout", number="errors", start="2026-11-12T14:03:00+00:00", end="2026-11-12T14:24:00+00:00")

@@ -45,7 +45,8 @@ def show(store: Store, number: int) -> None:
               "\nCall", *(f"  {one}" for one in report.call), sep="\n")
         if report.missing:
             print("\nWhy it can't tell", *(f"  {one}" for one in report.missing), sep="\n")
-        print("\nEach change, next to what the errors say", *(f"  {one.change[:8]} by {one.author}: {one.what}\n    {one.touched}. {one.way.capitalize()}\n    The errors: {one.errors}" for one in report.side_by_side), sep="\n")
+        if report.side_by_side:
+            print("\nEach change, next to what the errors say", *(f"  {one.change[:8]} by {one.author}: {one.what}\n    {one.touched}. {one.way.capitalize()}\n    The errors: {one.errors}" for one in report.side_by_side), sep="\n")
         if report.crossed_out:
             print("\nCrossed out", *(f"  {one.text} ({one.why})" for one in report.crossed_out), sep="\n")
 
