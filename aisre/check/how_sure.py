@@ -7,6 +7,7 @@ from aisre.changes.reach import CAN
 from aisre.check.enough_proof import against, kind, names, speaks_for, too_few
 from aisre.check.to_blame import Cleared
 from aisre.foundation.forms import Certainty, Receipt
+from aisre.foundation.refused import Refused
 from aisre.judge.weigh import Idea
 from aisre.receipts.make import Receipts
 
@@ -43,7 +44,10 @@ def link_only_in_code(desk: Receipts, idea: Idea, reach: Receipt | None) -> str 
         return idea.link_only_in_code
     ways = [note.partition(". It touched ") for note in reach.notes if " -> " in note and ". It touched " in note]
     touched = list(dict.fromkeys(what for _, _, what in ways))
-    settings, lines = desk.settings_of(idea.change), desk.errors()
+    try:
+        settings, lines = desk.settings_of(idea.change), desk.errors()
+    except Refused:  # nobody can say what the lines name, so nothing is claimed
+        return None
     if not touched or any(_names(line, what, settings) for what in touched for line in lines):
         return None
     return f"No error line names {' or '.join(touched)}, which this change touched. The way from there to what fails stands only in the code, see R{reach.number}"

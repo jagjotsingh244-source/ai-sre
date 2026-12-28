@@ -30,7 +30,8 @@ export function Answer({ one, report, causes, ...chips }) {
       </div>
       <div className="why">
         {STORY.filter(([part]) => report[part].length).map(([part, title]) => <section key={part}><h2>{title}</h2><p><Claims claims={report[part]} {...chips} /></p></section>)}
-        {failed && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small">{bad.why}.</span></p>)}</section>}
+        {failed && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small"><Linked text={`${bad.why}.`} {...chips} /></span></p>)}</section>}
+        {failed && report.missing?.length > 0 && <section><h2>What's missing</h2>{report.missing.map((one, i) => <p key={i}><Linked text={`${one}.`} {...chips} /></p>)}</section>}
       </div>
       <div className="two">
         <section className="block">

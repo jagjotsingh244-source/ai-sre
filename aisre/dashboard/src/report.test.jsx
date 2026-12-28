@@ -102,3 +102,10 @@ test('each change stands next to what the errors say', async () => {
   await finished('cause found', { reports: [{ ...report, side_by_side: [row] }] })
   for (const words of ['rank items in search', 'card processor timed out', "It can't reach what fails", 'f9aa74f3']) expect(document.querySelector('.pair').textContent).toContain(words)
 })
+
+test("when the checks fail, what's missing is shown too", async () => {
+  await finished('checks failed', { reports: [{ ...report, crossed_out: [{ text: 'A bad one', why: "799 isn't on R2" }], missing: ['A change could have done it'] }] })
+  expect(document.querySelector('.why').textContent).toContain('A change could have done it')
+  await act(async () => document.querySelector('s + .small .chip').click())
+  expect(document.querySelector('.slip header').textContent).toBe('RECEIPT R2')
+})
