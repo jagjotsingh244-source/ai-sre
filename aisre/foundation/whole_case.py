@@ -44,7 +44,7 @@ def show(store: Store, number: int) -> None:
 
 
 def main(words: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="answer", description="One whole case with the real AI. It costs money.")
+    parser = argparse.ArgumentParser(prog="whole_case", description="One whole case with the real AI. It costs money.")
     parser.add_argument("incident", help="such as INC-010")
     parser.add_argument("--keep", type=Path, help="where to save what the AI said")
     asked, said = parser.parse_args(words), []
