@@ -124,6 +124,10 @@ class Cause(Form):
     # Added in step 6
     explained: list[Claim] = []  # why the receipts against it don't clear it
     why: Text | None = None  # why it's that sure, counted by code
+    # Added in step 7, for many alarms with several problems
+    separate: bool = False  # a problem of its own next to the first one, not another idea about it
+    alarms: list[Number] = []  # which alarms it explains
+    fault_in: Text | None = None
 
 
 class NextTo(Form):

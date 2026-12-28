@@ -16,22 +16,26 @@ from aisre.changes.history import list_changes, read_change
 from aisre.changes.reach import can_reach
 from aisre.changes.settings_file import all_settings, changed_settings
 from aisre.changes.shop import Shop
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Answer, Receipt
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Alert, Answer, Receipt
 from aisre.foundation.privacy import hide
-from aisre.foundation.records import FILES, read_rows
+from aisre.foundation.records import FILES, Row, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
+from aisre.tools.follow import follow_request, good_one
 from aisre.tools.gaps import find_gaps, missing_minutes
+from aisre.tools.groups import BY, compare_groups
+from aisre.tools.guides import read_guide, readable
 from aisre.tools.logs import LEVELS, RARE, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
 from aisre.tools.numbers import COUNTS, NUMBERS, read_number
-from aisre.tools.records import Records, minute_of, minutes_between, span_text, spans
+from aisre.tools.records import MINUTE, Records, minute_of, minutes_between, span_text, spans
 
-__all__ = ["LEVELS", "NUMBERS", "TOOLS", "Again", "Receipts", "where_it_fails"]  # whoever measures needs no other door to the tools
+__all__ = ["BY", "LEVELS", "NUMBERS", "TOOLS", "Again", "Receipts", "where_it_fails"]  # whoever measures needs no other door to the tools
 
 Again = Literal["same", "different", "gone"]
 DATABASE = re.compile(r"\bOperationalError\b|\bdatabase connection\b|\bstatement timeout\b|\bdeadlock\b|\bpostgres\b", re.I)
 BUSY = 80  # percent
+EARLIER = timedelta(minutes=5)  # an alarm that started this much before the first failed requests is about something else
 NO_BEFORE = "Nobody can say what's normal here, because no first bad minute was found"
 # Which receipt it is and when it was read. All the rest has to be the same when it's measured again.
 NOT_MEASURED = {"number", "case", "run", "question", "asked", "read_at"}
@@ -61,7 +65,7 @@ class Receipts:
     def __init__(self, alarm: Alarm, folder: Path, frozen_at: datetime, live_version: str | None, settings: Settings,
                  *, case: int = 1, run: int = 1, first_number: int = 1) -> None:
         self._opened_with = (alarm, folder, frozen_at, live_version, settings)
-        self.alarm, self.folder, self.frozen_at, self.case, self.run = alarm, folder, frozen_at, case, run
+        self.alarm, self.folder, self.frozen_at, self.case, self.run, self.settings = alarm, folder, frozen_at, case, run, settings
         self.records = Records(folder, alarm, settings)
         self.shop = Shop(settings.shop_folder, live_version)
         self.services = list(dict.fromkeys(alert.service for alert in alarm.alerts))
@@ -112,6 +116,17 @@ class Receipts:
             return "gone", None
         return "same" if _measured(fresh) == _measured(receipt) else "different", fresh
 
+    def guides(self) -> list[str]:
+        """The team guides this case may read."""
+        return readable(self.settings, self.frozen_at)
+
+    def log_lines(self) -> list[Row]:
+        """Every log line, with personal data hidden. None if the file is gone: the receipts say so."""
+        try:
+            return self.records.logs
+        except Refused:
+            return []
+
     def lines(self, receipt: Receipt) -> list[dict[str, Any]]:
         """The real lines a receipt points to, with personal data hidden. Lines of code stand in its notes already."""
         if receipt.file not in FILES or not receipt.lines:
@@ -158,6 +173,32 @@ class Receipts:
         before = max((much for at, much in busy if at < since), default=0)
         return sum(bool(DATABASE.search(line)) for line in self.errors()) > RARE or any(at >= since and much > max(BUSY, before) for at, much in busy)
 
+    def trouble_of(self, service: str) -> datetime | None:
+        """The first bad minute. In a storm, a service whose own alarm started clearly earlier has its own one."""
+        if self.start is None:
+            return None
+        first = min((minute_of(alert.started_at.astimezone(UTC)) for alert in self.alarm.alerts if alert.service == service), default=self.start.minute)
+        return max(first, self.records.first) if self.start.minute - first > EARLIER else self.start.minute
+
+    def normal_for(self, service: str) -> tuple[datetime, datetime]:
+        """The minutes before its trouble. The one right before may already hold some of it."""
+        first, last = self.start.normal
+        trouble = self.trouble_of(service)
+        return first, last if trouble == self.start.minute else max(trouble - 2 * MINUTE, first)
+
+    def has_numbers(self, service: str) -> bool:
+        try:
+            return any(row.row["service"] == service for row in self.records.numbers)
+        except Refused:  # the file is gone, so nobody can say that it has none
+            return True
+
+    def first_sign(self, name: str) -> datetime | None:
+        """When a service or a machine first showed trouble: its first alarm, else its first warning or error. None if it never did."""
+        lines = [line for line in self.log_lines() if name in (line.row["service"], line.row.get("host"))]
+        names = {name, *(line.row["service"] for line in lines)}  # the alarms name postgres, and the fault is on its machine db-1
+        alarms = [alert.started_at for alert in self.alarm.alerts if alert.service in names]
+        return min(alarms or [line.at for line in lines if line.row["level"] != "info"], default=None)
+
     def unseen(self) -> tuple[int, int, str]:
         """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of.
         Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it."""
@@ -197,13 +238,14 @@ def _the_number(desk: Receipts, service: str, number: str, start: datetime | Non
     answer = answer.model_copy(update={"notes": [note for note in answer.notes if note != value]})  # not twice
     if desk.start is None:
         return Found(answer, value, None, [*answer.notes, NO_BEFORE])
-    earlier = read_number(desk.records, service, number, *desk.start.normal)
+    normal = desk.normal_for(service)
+    earlier = read_number(desk.records, service, number, *normal)
     before = _headline(earlier, number)
     if isinstance(before, float):
         # The highest alone would look like the usual value
         lowest = min(row["value"] for row in earlier.rows if not isinstance(row["value"], str))
         before = f"{before:g}" if number in COUNTS or lowest == before else f"{lowest:g} to {before:g}"
-    return Found(answer, value, before if before is None else f"{before}, {_hours(desk.start.normal)}", answer.notes)
+    return Found(answer, value, before if before is None else f"{before}, {_hours(normal)}", answer.notes)
 
 
 def _when_it_started(desk: Receipts, services: list[str]) -> Found:
@@ -310,8 +352,9 @@ def _which_lines(desk: Receipts, service: str, start: datetime | None = None, en
     notes = [f"logs.jsonl:{row['line']}, {row['time'][11:19]}, {row['source']} {row['level']}: {row['data']}" for row in answer.rows] + answer.notes
     if desk.start is None:
         return Found(answer, count(answer), None, [*notes, NO_BEFORE])
-    before = search_logs(desk.records, service, *desk.start.normal, **filters)
-    return Found(answer, count(answer), f"{count(before)}, {_hours(desk.start.normal)}", notes)
+    normal = desk.normal_for(service)
+    before = search_logs(desk.records, service, *normal, **filters)
+    return Found(answer, count(answer), f"{count(before)}, {_hours(normal)}", notes)
 
 
 def _one_change(desk: Receipts, change: str) -> Found:
@@ -335,8 +378,55 @@ def _the_way(desk: Receipts, change: str) -> Found:
     return Found(answer, answer.value, None, [f"Looked from what fails: {', '.join(where)}"[:LONGEST_TEXT], *ways, *(note[:LONGEST_TEXT] for note in answer.notes)])
 
 
+def _two_groups(desk: Receipts, service: str, groups_of: str, by: str, start: datetime | None = None, end: datetime | None = None) -> Found:
+    """There's often no "before" to compare with. Then the other group is what's normal."""
+    answer, other = compare_groups(desk.records, service, groups_of, by, start, end)
+    return Found(answer, answer.value, other, answer.notes)
+
+
+def _one_request(desk: Receipts, service: str, request: str | None = None, start: datetime | None = None, end: datetime | None = None) -> Found:
+    followed = follow_request(desk.records, service, request, start, end)
+    normal, steps = (good_one(desk.records, followed.page, desk.start.normal[1]) if desk.start else None) or (None, [])
+    return Found(followed.answer, followed.answer.value, normal, [*followed.answer.notes, *steps])
+
+
+def _a_guide(desk: Receipts, guide: str) -> Found:
+    answer = read_guide(desk.settings, guide, desk.frozen_at)
+    return Found(answer, answer.value, None, answer.notes)
+
+
+def _alarm_text(number: int, alert: Alert) -> str:
+    measured = f". It measured {alert.value:g}" if alert.value is not None else ""
+    return hide(f"Alarm {number}, {alert.started_at.astimezone(UTC):%H:%M}, {alert.service}, {alert.severity}: {alert.symptom}{measured}")[:LONGEST_TEXT]
+
+
+def _alarms(desk: Receipts, chosen: list[tuple[int, Alert]], question: str, value: str | None, notes: list[str]) -> Found:
+    times = [alert.started_at.astimezone(UTC) for _, alert in chosen]
+    answer = Answer(tool="list_alarms", question=question, file="alert.json", sources=["alarms"], fields=["service", "started_at", "symptom", "value"],
+                    data_from=min(times), data_to=max(times), value=value, total=len(chosen), rows=[], notes=[*notes, *(_alarm_text(*one) for one in chosen)])
+    return Found(answer, value, None, answer.notes)
+
+
+def _all_alarms(desk: Receipts) -> Found:
+    chosen = sorted(enumerate(desk.alarm.alerts, 1), key=lambda one: one[1].started_at)
+    return _alarms(desk, chosen, "all alarms", f"{len(chosen)} alarms from {len(desk.services)} services", [])
+
+
+def _alarms_of(desk: Receipts, service: str) -> Found:
+    """If a service has numbers of its own, its alarm only repeats them. Only without them the alarm is a measurement of its own."""
+    chosen = [(number, alert) for number, alert in enumerate(desk.alarm.alerts, 1) if alert.service == service]
+    if not chosen:
+        raise Refused(f"No alarm went off for {service}")
+    if desk.has_numbers(service):
+        return _alarms(desk, chosen, f"alarms of {service}", None, [f"{service} has numbers of its own, and its alarms only repeat them"])
+    measured = [_alarm_text(*one) for one in chosen if one[1].value is not None]
+    return _alarms(desk, chosen, f"alarms of {service}", measured[0] if measured else None, [f"Another system measured this. {service} has no numbers of its own in the records"])
+
+
 TOOLS: dict[str, Callable[..., Found]] = {
     "find_start": _when_it_started, "read_number": _the_number, "group_logs": _what_errors_say,
     "list_changes": _what_changed, "find_gaps": _what_is_missing,
     "search_logs": _which_lines, "read_change": _one_change, "can_reach": _the_way,
+    "compare_groups": _two_groups, "follow_request": _one_request, "read_guide": _a_guide,
+    "list_alarms": _all_alarms, "read_alarms": _alarms_of,
 }

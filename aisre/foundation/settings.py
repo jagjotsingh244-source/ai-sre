@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     incidents_folder: Path = ENVIRONMENT / "incidents"
     shop_folder: Path = ENVIRONMENT / "shop"
     team_file: Path = ENVIRONMENT / "team.json"
+    guides_folder: Path = ENVIRONMENT / "runbooks"
+    # Checked by a person, one by one. payment-errors.md isn't in here on purpose: it's outdated
+    trusted_guides: frozenset[str] = frozenset({
+        "cardproc-outage.md", "checkout-errors.md", "database.md", "deploys-and-rollback.md",
+        "escalation.md", "notifications.md", "observability.md",
+    })
 
     # The AI
     google_project: str = "pinecart-ai-sre"

@@ -17,7 +17,7 @@ MAY_READ = {"read_number", "search_logs", "group_logs", "find_gaps", "list_chang
 def test_the_ai_can_only_pick_tools_that_read():
     offered = set(Round.model_json_schema()["$defs"]["Pick"]["properties"]["tool"]["enum"])
     assert offered == set(TOOLS) and offered <= MAY_READ and offered <= set(make.TOOLS)
-    assert set(make.TOOLS) - MAY_READ == {"find_start"}  # one of the five first measurements
+    assert set(make.TOOLS) - MAY_READ == {"find_start", "list_alarms", "read_alarms"}  # only code uses these. They read the numbers and the alarm
 
 
 def test_no_tool_can_write_or_call_out():
