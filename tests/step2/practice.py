@@ -4,6 +4,7 @@ import json
 from datetime import UTC, datetime
 from functools import cache
 
+from aisre.changes.shop import Shop
 from aisre.foundation.forms import Alarm
 from aisre.foundation.settings import Settings
 from aisre.intake.clock import freeze
@@ -31,3 +32,12 @@ def frozen(name: str):
 def at(text: str) -> datetime:
     """at("2026-11-12 14:03")"""
     return datetime.fromisoformat(text).replace(tzinfo=UTC)
+
+
+@cache
+def shop(name: str) -> Shop:
+    return Shop(SETTINGS.shop_folder, frozen(name).live_version)
+
+
+def folder(name: str):
+    return SETTINGS.incidents_folder / name
