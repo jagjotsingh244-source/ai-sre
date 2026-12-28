@@ -1,0 +1,189 @@
+"""The sealed exam: four incidents that nobody opened while this was built. Only the project's owner runs and scores it, and only once.
+
+    uv run python -m aisre.proof.exam run ~/exam --expect 3
+    uv run python -m aisre.proof.exam score ~/exam ~/key.json
+
+~/exam holds the four incident folders, and --expect is how many of them you think it gets right. Say it before you know.
+The exam, the key and the answers all stay outside this project. Only the marks come in, as exam 1 to 4: what somebody
+could learn from a cause or a name isn't in there. Nobody tunes the agent on the result.
+"""
+
+import argparse
+import csv
+import json
+import re
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from aisre.foundation.cases import work_on
+from aisre.foundation.forms import Alarm
+from aisre.foundation.settings import Settings
+from aisre.foundation.whole_case import show
+from aisre.gateway.door import Send
+from aisre.gateway.gemini import gemini
+from aisre.gateway.money import may_start
+from aisre.proof.practice import INCIDENTS
+from aisre.proof.run_all import now, one, version
+from aisre.proof.simple_rival import ask_once
+from aisre.proof.throwaway import throwaway_postgres
+from aisre.timeline.store import Store
+
+PROJECT = Path(__file__).resolve().parents[2]
+SCORES = Path(__file__).parent / "exam.jsonl"
+INCIDENTS_IN_IT = 4
+SENTENCE = "this is my exam"
+WORK = {"agent": work_on, "rival": ask_once}
+Choose = Callable[[str, bool], Send]
+
+
+class No(Exception):
+    pass
+
+
+def at_a_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def outside(path: Path, what: str) -> Path:
+    path = path.expanduser().resolve()
+    if path.is_relative_to(PROJECT):
+        raise No(f"{what} has to stay outside this project. Move it somewhere else first")
+    return path
+
+
+def exam_folder(path: Path) -> tuple[Path, list[str]]:
+    folder = outside(path, "The exam")
+    if not folder.is_dir():
+        raise No(f"There's no folder {folder}")
+    names = sorted(one.parent.name for one in folder.glob("INC-*/alert.json") if one.parent.name not in INCIDENTS)
+    if len(names) != INCIDENTS_IN_IT:
+        raise No(f"There are {len(names)} incidents in {folder} that aren't practice ones, and the exam has {INCIDENTS_IN_IT}")
+    return folder, names
+
+
+def _rows(file: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in file.read_text().splitlines()] if file.is_file() else []
+
+
+def run(path: Path, expect: int, choose: Choose | None) -> int:
+    folder, names = exam_folder(path)
+    results = outside(folder.parent / "exam-results", "What it answers")
+    answers = results / "answers.jsonl"
+    done = {(row["incident"], row["who"]) for row in _rows(answers)}
+    left = [(name, who) for name in names for who in WORK if (name, who) not in done]
+    if not left:
+        raise No(f"This exam was run already, and it runs only once. The answers are in {results}")
+    print(f"The agent and the simple rival get {len(names)} incidents each. {len(left)} answers are left, for about ${0.15 * len(left):.2f}. You expect {expect} right.")
+    if input(f'Type "{SENTENCE}" to start: ').strip() != SENTENCE:
+        raise No("Nothing was started")
+    results.mkdir(exist_ok=True)
+    code = version()
+    for who, work in WORK.items():  # each with a database of its own: the same alarm would open only one case
+        paid = sum(row["usd_paid"] for row in _rows(answers))
+        with throwaway_postgres() as address:
+            settings = Settings(_env_file=None, passcode="only-for-this-terminal", database_url=address.format("postgres"), incidents_folder=folder)
+            settings = settings.model_copy(update={"usd_spent_outside": settings.usd_spent_outside + paid})
+            with Store(settings.database_url.get_secret_value()) as store:
+                for name in (name for name in names if (name, who) in left):
+                    if choose is None and (no := may_start(store, settings)):
+                        raise No(no)
+                    case, _ = store.add_case(Alarm.model_validate(json.loads((folder / name / "alert.json").read_text())))
+                    row = one(case, store, settings, choose(name, who == "rival") if choose else gemini(settings), choose is None, code, work)
+                    with answers.open("a") as file:
+                        file.write(json.dumps(row | {"who": who, "expected": expect, "mark": None}, ensure_ascii=False) + "\n")
+                    with (results / f"{name}-{who}.txt").open("w") as file:
+                        show(store, case.number, file)
+                    print(f"Exam {names.index(name) + 1}, {who}: {row['state']}, {row['seconds']:.0f} s, ${row['usd']:.2f}", flush=True)
+    paid = sum(row["usd_paid"] for row in _rows(answers))
+    print(f"\nDone. The answers are in {results}. It cost ${paid:.2f}: add that to usd_spent_outside in the settings. Now score it.")
+    return 0
+
+
+def part_of(text: str, name: str) -> str | None:
+    """What the key says about one incident. Nobody knows how the key is written, so it takes JSON, a table or plain text."""
+    try:
+        key = json.loads(text)
+    except ValueError:
+        key = None
+    if isinstance(key, dict) and name in key:
+        return json.dumps(key[name], indent=2, ensure_ascii=False)
+    if isinstance(key, dict):  # one level deeper, such as {"incidents": [...]}
+        key = next((inside for inside in key.values() if isinstance(inside, (list, dict)) and name in json.dumps(inside)), None)
+        if isinstance(key, dict) and name in key:
+            return json.dumps(key[name], indent=2, ensure_ascii=False)
+    if isinstance(key, list):
+        found = [entry for entry in key if name in json.dumps(entry)]
+        return json.dumps(found[0], indent=2, ensure_ascii=False) if found else None
+    lines = text.splitlines()
+    if lines and "," in lines[0] and (row := next((row for row in csv.DictReader(lines) if name in row.values()), None)):
+        return "\n".join(f"{column}: {value}" for column, value in row.items())
+    start = next((number for number, line in enumerate(lines) if name in line), None)
+    if start is None:
+        return None
+    end = next((number for number in range(start + 1, len(lines)) if re.search(r"INC-\d{3}", lines[number].replace(name, ""))), len(lines))
+    return "\n".join(lines[start:end])
+
+
+def marks_for(state: str) -> list[str]:
+    """Whoever says "can't tell" never blamed anybody. So "wrong, but sure" isn't on offer there."""
+    return {"cause found": ["right", "partly", "wrong, but sure"], "can't tell": ["right", "can't tell"]}.get(state, ["no answer"])
+
+
+def _choose(offered: list[str]) -> str:
+    while len(offered) > 1:
+        said = input(f"Your mark ({' / '.join(offered)}): ").strip().lower()
+        if said and (found := [mark for mark in offered if mark.startswith(said)]):
+            return found[0]
+    return offered[0]
+
+
+def score(path: Path, key_file: Path) -> int:
+    folder, names = exam_folder(path)
+    key_file = outside(key_file, "The answer key")
+    if not key_file.is_file():
+        raise No(f"There's no file {key_file}")
+    rows = {(row["incident"], row["who"]): row for row in _rows(folder.parent / "exam-results" / "answers.jsonl")}
+    if len(rows) != len(names) * len(WORK):
+        raise No(f"{len(rows)} of {len(names) * len(WORK)} answers are there. Run the exam to its end first")
+    if SCORES.exists():
+        raise No(f"It's scored already: {SCORES}")
+    key, kept = key_file.read_text(), []
+    for number, name in enumerate(names, 1):
+        print(f"\n===== Exam {number}, {name}\nTHE KEY SAYS\n{part_of(key, name) or 'Nothing I can find. Look into the key yourself'}")
+        for who in WORK:
+            row = rows[name, who]
+            print(f"\n{who.upper()} SAYS: {row['state']}", *(f"\n  {cause['sentence']} (change: {cause['change'] or 'none'}, {cause['certainty']})" for cause in row["causes"]), *([f"\n  {row['why']}"] if row["why"] else []))
+            kept.append({name: row[name] for name in ("at", "version", "model", "who", "state", "seconds", "usd", "expected")} | {"exam": number, "mark": _choose(marks_for(row["state"]))})
+    for who in WORK:
+        marks = [row["mark"] for row in kept if row["who"] == who]
+        print(f"\n{who}: {marks.count('right')} of {len(marks)} right, {marks.count('wrong, but sure')} wrong but sure")
+    if input('Type "yes" to keep these marks. They can\'t be changed later: ').strip().lower() != "yes":
+        raise No("Nothing was kept")
+    SCORES.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in kept))
+    print(f"Kept in {SCORES}. Now write them into the README and the results: uv run python -m aisre.proof.scores")
+    return 0
+
+
+def main(words: list[str], choose: Choose | None = None) -> int:
+    """choose: a fake AI for each incident, for the tests."""
+    parser = argparse.ArgumentParser(prog="exam", description="The sealed exam. Only the project's owner runs and scores it.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    runs, scores = commands.add_parser("run"), commands.add_parser("score")
+    for command in (runs, scores):
+        command.add_argument("folder", type=Path, help="the folder that holds the four incident folders, outside this project")
+    runs.add_argument("--expect", type=int, choices=range(INCIDENTS_IN_IT + 1), required=True, help="how many of the 4 you expect to be right")
+    scores.add_argument("key", type=Path, help="the answer key, outside this project")
+    asked = parser.parse_args(words)
+    try:
+        if not at_a_terminal():
+            raise No("Only you run and score the exam, by hand in a terminal")
+        return run(asked.folder, asked.expect, choose) if asked.command == "run" else score(asked.folder, asked.key)
+    except No as no:
+        print(no)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
