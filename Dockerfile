@@ -15,7 +15,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 COPY environment ./environment
 COPY shop.bundle ./
-RUN git clone -q shop.bundle environment/shop && rm shop.bundle
+# Git only reads a folder of another user if it's told that's fine
+RUN git clone -q shop.bundle environment/shop && rm shop.bundle \
+  && git config --system --add safe.directory /app/environment/shop
 COPY aisre ./aisre
 COPY --from=page /page/dist ./aisre/dashboard/dist
 # Not as root: whoever breaks in can't change the app
