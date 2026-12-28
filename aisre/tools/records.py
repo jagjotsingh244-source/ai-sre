@@ -1,7 +1,7 @@
 """Small answers only: known services, the incident's own minutes, and at most 30 lines plus the total."""
 
 from collections.abc import Iterable, Iterator
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -88,6 +88,14 @@ class Records:
         if name not in known:
             raise Refused(f"The service {name} isn't known. These are: {', '.join(sorted(known))}")
         return name
+
+    def time(self, text: str) -> datetime:
+        """HH:MM is on the day of the trouble. Everything is UTC."""
+        try:
+            at = datetime.fromisoformat(text if "-" in text else f"{self.trouble:%Y-%m-%d} {text}")
+        except ValueError:
+            raise Refused(f"I can't read the time {text}. Write HH:MM, or YYYY-MM-DD HH:MM, in UTC") from None
+        return at.astimezone(UTC) if at.tzinfo else at.replace(tzinfo=UTC)
 
     def minutes(self, start: datetime | None, end: datetime | None) -> tuple[datetime, datetime]:
         """Both minutes count. If none are named, it starts 30 minutes before the trouble."""

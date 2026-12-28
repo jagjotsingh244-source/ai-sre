@@ -56,8 +56,17 @@ test('the menu waits for the real alarms, so it never starts on the broken one',
   expect(show({ signedIn: true, alarms: [] })).not.toContain('<select')
 })
 
-test('it says why every case stops for now', () => {
-  expect(show({})).toContain('five measurements and then stops')
+test('it says what is still missing', () => {
+  expect(show({})).toContain('doesn&#x27;t name the cause yet')
+})
+
+test('what the AI has cost today and in the whole project', () => {
+  const money = { today: 0.084, day: 2, project: 4.2, whole: 20, warning: null }
+  expect(show({ money })).toContain('$0.08 of $2')
+  expect(show({ money })).toContain('$4.20 of $20')
+  expect(show({ money })).not.toContain('role="alert"')
+  expect(show({ money: { ...money, warning: 'The whole project has used $15.02 of the $20' } })).toContain('$15.02 of the $20')
+  expect(show({})).not.toContain('$0.00 of')  // not loaded yet is never shown as nothing spent
 })
 
 test('every case opens with one click', () => {

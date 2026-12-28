@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from aisre.dashboard.doors import needs_passcode, read_up_to
 from aisre.foundation.forms import Case
 from aisre.foundation.privacy import hide
+from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.timeline.live import live
 
@@ -70,6 +71,13 @@ def start_a_stopped_case_again(request: Request, case: Case = Depends(known_case
         raise HTTPException(409, "Only a stopped case can be started again")
     request.app.state.worker.ring()
     return {"number": case.number}
+
+
+@router.get("/money")
+def what_the_ai_has_cost(request: Request) -> dict:
+    store, settings = request.app.state.store, request.app.state.settings
+    today, project = spent(store, settings)
+    return {"today": today, "day": settings.usd_per_day, "project": project, "whole": settings.usd_for_project, "warning": warning(store, settings)}
 
 
 @router.get("/practice-alarms")

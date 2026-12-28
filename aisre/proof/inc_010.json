@@ -1,0 +1,16 @@
+[
+ {
+  "text": "{\n  \"favourite\": \"Change c6611ad5 lowered checkout's database connection pool size from 50 to 5 at 14:02:13, causing checkout requests to time out waiting for a database connection.\",\n  \"tests\": [\n    {\n      \"tool\": \"can_reach\",\n      \"service\": null,\n      \"number\": null,\n      \"start\": null,\n      \"end\": null,\n      \"words\": null,\n      \"level\": null,\n      \"version\": null,\n      \"change\": \"c6611ad5\",\n      \"could_show\": \"Whether change c6611ad5 can reach the failing checkout code path.\",\n      \"would_sink\": \"If can_reach returns 'no path', then change c6611ad5 cannot reach what broke and is cleared.\"\n    },\n    {\n      \"tool\": \"read_change\",\n      \"service\": null,\n      \"number\": null,\n      \"start\": null,\n      \"end\": null,\n      \"words\": null,\n      \"level\": null,\n      \"version\": null,\n      \"change\": \"c6611ad5\",\n      \"could_show\": \"The exact files and lines modified in change c6611ad5.\",\n      \"would_sink\": null\n    },\n    {\n      \"tool\": \"read_number\",\n      \"service\": \"checkout\",\n      \"number\": \"pool_in_use\",\n      \"start\": \"13:55\",\n      \"end\": \"14:10\",\n      \"words\": null,\n      \"level\": null,\n      \"version\": null,\n      \"change\": null,\n      \"could_show\": \"Whether checkout's pool_in_use exceeded 5 before 14:02 and saturated at 5 after 14:02.\",\n      \"would_sink\": \"If pool_in_use stayed below 5 after 14:02, pool exhaustion from the cap of 5 did not cause the timeouts.\"\n    }\n  ],\n  \"done\": false,\n  \"sink_test\": null\n}",
+  "end": "done",
+  "tokens_in": 3662,
+  "tokens_cached": 0,
+  "tokens_out": 2060
+ },
+ {
+  "text": "{\n  \"favourite\": \"Change c6611ad5 lowered checkout's database connection pool size from 50 to 5 at 14:02:13 while normal pool usage was 9 to 14, causing checkout requests to saturate the pool, wait 8000ms, and time out.\",\n  \"tests\": [],\n  \"done\": true,\n  \"sink_test\": 8\n}",
+  "end": "done",
+  "tokens_in": 4633,
+  "tokens_cached": 0,
+  "tokens_out": 1096
+ }
+]

@@ -1,6 +1,7 @@
-"""One whole case without any AI: from the alarm to five saved receipts."""
+"""One whole case while the AI is down: from the alarm to five saved receipts."""
 
 import json
+import re
 
 import psycopg
 import pytest
@@ -35,9 +36,9 @@ def test_a_case_saves_its_clock_its_steps_and_five_receipts(store, settings):
     number = run(store, settings=settings)
     case, steps, receipts = store.case(number), store.steps(number), store.receipts(number)
     assert (case.frozen_at, case.live_version[:8], case.state) == (at("2026-11-12 14:09"), "c6611ad5", "stopped")
-    assert [step.kind for step in steps] == ["case opened"] + ["measured"] * 5 + ["stopped"]
+    assert [step.kind for step in steps] == ["case opened"] + ["measured"] * 5 + ["no answer", "stopped"]
     assert "14:09" in steps[0].text and "c6611ad5" in steps[0].text
-    assert [step.receipt for step in steps] == [None, 1, 2, 3, 4, 5, None]
+    assert [step.receipt for step in steps] == [None, 1, 2, 3, 4, 5, None, None]
     assert [(receipt.number, receipt.case, receipt.run) for receipt in receipts] == [(n, number, 1) for n in range(1, 6)]
     assert receipts[1].value == "978 of 2,418 requests failed"
     assert case.seconds > 0 and (case.ai_calls, case.usd) == (0, 0)
@@ -62,7 +63,7 @@ def test_started_again_it_only_measures_what_is_left(store, settings, monkeypatc
     assert run(store, settings=settings) == number
     after = store.steps(number)
     assert after[:len(before)] == before
-    assert [step.kind for step in after[len(before):]] == ["started again", "measured", "stopped"]
+    assert [step.kind for step in after[len(before):]] == ["started again", "measured", "no answer", "stopped"]
     assert [(receipt.number, receipt.run) for receipt in store.receipts(number)] == [(1, 1), (2, 1), (3, 1), (4, 1), (5, 2)]
 
 
@@ -95,7 +96,8 @@ def test_promise_8_nothing_personal_is_in_the_steps_or_receipts(store, database,
     store.add_step(number, "note", seconds=0, text="call sam@mail.example, card ending 4417")
     with psycopg.connect(database) as db:
         everything = str([db.execute(f"select t::text from {table} t").fetchall() for table in ("cases", "steps", "papers")])
-    assert "@" not in everything.replace("[email]", "") and "4417" not in everything
+    # As a number of its own: the digits can also be part of a time or a fingerprint
+    assert "@" not in everything.replace("[email]", "") and not re.search(r"(?<![\w.])4417(?!\w)", everything)
 
 
 def test_a_database_from_step_1_still_opens(database):
