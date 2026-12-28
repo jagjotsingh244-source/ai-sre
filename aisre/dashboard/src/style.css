@@ -98,7 +98,7 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 .roll header { text-align: center; } .roll header b { font-size: 14px; letter-spacing: .04em; }
 .roll .none { text-align: center; }
 .cut { border: 0; border-top: 1px dashed #b9c2bc; margin: 12px 0; }
-.line { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px; gap: 6px; padding: 6px 0; overflow-wrap: anywhere; animation: print .32s steps(6); }
+.line { display: grid; grid-template-columns: 32px minmax(0, 1fr) 52px; gap: 6px; padding: 6px 0; overflow-wrap: anywhere; animation: print .32s steps(6); }
 .line small { display: block; font-size: 11.5px; color: var(--ink-2); }
 .line .got { font-size: 12.5px; font-weight: 700; color: var(--ink); }
 .line .tag { font-weight: 700; }
@@ -126,11 +126,14 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 .big { font-size: 19px; line-height: 1.45; margin-top: 8px; }
 .why { font-size: 16px; } .why > * + * { margin-top: 18px; } .why p { max-width: 75ch; } .case .why h2 { margin-bottom: 2px; }
 .why s { color: var(--bad-ink); }
-.chip { font: 600 11.5px/1 var(--mono); padding: 4px 6px 3px; margin: 0 1px; border: 1px solid #a7b3ac; border-bottom-style: dashed; background: #f6f8f6; color: var(--ink); border-radius: 2px 2px 0 0; vertical-align: 2px; letter-spacing: 0; cursor: pointer; }
+.chip { font: 600 11.5px/1 var(--mono); padding: 4px 6px 3px; margin: 0 1px; border: 1px solid #a7b3ac; border-bottom-style: dashed; background: #f6f8f6; color: var(--ink); border-radius: 2px 2px 0 0; vertical-align: 2px; letter-spacing: 0; white-space: nowrap; cursor: pointer; }
 .chip:hover, .chip.open { background: var(--pine); border-color: var(--pine); color: #fff; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
 .block { border: 1px solid var(--line); padding: 18px 20px; } .block > * + * { margin-top: 10px; }
 .dots { margin: 0; padding-left: 18px; } .dots li + li { margin-top: 4px; }
+/* The receipt stays next to the sentence that opened it */
+.beside { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+@media (max-width: 900px) { .beside { position: static; max-height: none; } }
 .back .linklike { color: var(--on-desk); }
 .slip > * + * { margin-top: 8px; } .slip .got { font-size: 19px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .slip dl { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; margin: 0; overflow-wrap: anywhere; } .slip dt { color: var(--ink-2); } .slip dd { margin: 0; }

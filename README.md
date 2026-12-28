@@ -41,7 +41,7 @@ uv run python -m aisre.proof.try_it down
 Run a whole case with the real AI and read the answer in the terminal. It costs about $0.10, and its database is thrown away afterwards:
 
 ```bash
-uv run python -m aisre.foundation.answer INC-010
+uv run python -m aisre.foundation.whole_case INC-010
 ```
 
 The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.

@@ -88,7 +88,7 @@ export function Slip({ number, r, onClose }) {
   }
 
   return (
-    <div>
+    <div className="beside">
       <p className="back"><button className="linklike" ref={top} onClick={onClose}>Back to all steps</button></p>
       <div className="torn"><div className="roll slip">
         <header><b>RECEIPT R{r.number}</b></header><hr className="cut" />

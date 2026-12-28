@@ -1,7 +1,7 @@
 """One whole case in the terminal, with the real AI: the ranked causes and the report. Its database is thrown away afterwards.
 
-    uv run python -m aisre.foundation.answer INC-010
-    uv run python -m aisre.foundation.answer INC-010 --keep tmp/answers.json     also saves what the AI said, for a free replay
+    uv run python -m aisre.foundation.whole_case INC-010
+    uv run python -m aisre.foundation.whole_case INC-010 --keep tmp/answers.json     also saves what the AI said, for a free replay
 
 It costs about $0.10. No database remembers that, so add it to usd_spent_outside in the settings.
 """

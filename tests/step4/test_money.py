@@ -27,12 +27,17 @@ def answers():
     return FakeAI([good({"word": "a"})] * 20)
 
 
+def outside(settings):
+    """What was spent before and beside the saved steps. It grows with every real test run."""
+    return settings.usd_already_spent + settings.usd_spent_outside
+
+
 def test_the_project_starts_at_what_chat_a_spent_and_a_restart_changes_nothing(store, settings, database):
     used(store, 0.5)
     used(store, 1, name="INC-001", days_ago=2, database=database)
     for one in (store, Store(database).__enter__()):
         today, project = spent(one, settings)
-        assert (today, project) == (pytest.approx(0.5), pytest.approx(5.73))
+        assert (today, project) == (pytest.approx(0.5), pytest.approx(1.5 + outside(settings)))
 
 
 def test_15_calls_for_a_case(store, settings):
@@ -89,8 +94,8 @@ def test_with_enough_left_it_starts(store, settings):
 
 def test_at_15_dollars_it_says_so(signed_in, settings):
     store = signed_in.app.state.store
-    assert signed_in.get("/api/money").json() == {"today": 0, "day": 2, "project": 4.23, "whole": 20, "warning": None}
-    used(store, 10.9)
+    assert signed_in.get("/api/money").json() == {"today": 0, "day": 2, "project": pytest.approx(outside(settings)), "whole": 20, "warning": None}
+    used(store, 15.13 - outside(settings))
     assert "$15.13 of the $20" in signed_in.get("/api/money").json()["warning"]
 
 
