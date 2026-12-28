@@ -17,6 +17,11 @@ def test_it_waits_2_and_then_4_seconds(store, settings, monkeypatch):
     assert waited == [2, 4]
 
 
+def test_the_waiting_is_part_of_the_seconds(store, settings):
+    ask(store, settings.model_copy(update={"ai_waits_seconds": (0.3, 0.3)}), FakeAI([down(), good({"word": "a"})]))
+    assert store.case(1).seconds >= 0.3
+
+
 def test_after_exactly_3_tries_it_stops(store, settings):
     ai = FakeAI([down()] * 9)
     with pytest.raises(AIDown, match="The AI didn't answer, so there's no cause"):

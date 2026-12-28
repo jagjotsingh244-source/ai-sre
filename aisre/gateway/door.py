@@ -133,13 +133,13 @@ class Door:
         new, cached, out = self._price(job)
         text, schema = hide(text), form.model_json_schema()
         tokens_in = round((len(instructions) + len(text) + len(str(schema))) / CHARACTERS_PER_TOKEN)
-        broken = 0
+        broken, began = 0, time.monotonic()  # a try's seconds hold the waiting before it
         for tried in range(1, limits.ai_tries + 1):
             most_tokens = min(limits.ai_longest_answer, int((self._money_left() - tokens_in * new) / out))
             if most_tokens < SHORTEST_ANSWER:
                 raise self._too_little()
             question = Question(self._model(job), limits.ai_thinking, instructions, text, schema, most_tokens)
-            left, began = ends - time.monotonic(), time.monotonic()
+            left = ends - time.monotonic()
             if left <= 0:
                 raise LimitReached("the time is up")
             try:
@@ -157,6 +157,7 @@ class Door:
                 pause = limits.ai_waits_seconds[min(tried, len(limits.ai_waits_seconds)) - 1]
                 if pause >= ends - time.monotonic():
                     raise LimitReached("the time is up") from None
+                began = time.monotonic()
                 wait(pause)
                 continue
 
@@ -168,6 +169,7 @@ class Door:
                 return filled
             broken += 1
             self._store.add_step(self._case, "unusable answer", took, tokens, usd, text=f"The AI's answer {wrong}, so it was thrown away")
+            began = time.monotonic()
             if broken == BROKEN_ANSWERS:
                 raise Unusable("The AI gave two answers that can't be used, so there's no cause. What's measured is saved")
         raise AIDown(f"The AI didn't give a usable answer in {limits.ai_tries} tries, so there's no cause. What's measured is saved")
