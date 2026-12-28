@@ -9,7 +9,7 @@ import json
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC
+from datetime import UTC, datetime
 from pathlib import Path
 
 import psycopg
@@ -27,6 +27,9 @@ CASE = """
            count(s.number) filter (where s.tokens > 0) as ai_calls,
            coalesce(sum(s.seconds), 0) as seconds, coalesce(sum(s.usd), 0) as usd
     from cases c left join steps s on s.case_number = c.number {} group by c.number order by c.number desc"""
+
+
+STEP = 'case_number as "case", number, kind, at, seconds, tokens, usd, text, receipt'
 
 
 class DatabaseDown(Exception):
@@ -53,6 +56,8 @@ class Store:
         )
         self._tables_ready = False
         self._making_tables = threading.Lock()
+        self._counting = threading.Lock()
+        self.news = 0  # goes up with every change, so whoever watches only asks the database when there's something new
 
     def __enter__(self) -> "Store":
         self._pool.open()  # doesn't wait: the app also starts while the database is down
@@ -74,6 +79,13 @@ class Store:
                 yield connection
         except (psycopg.OperationalError, PoolTimeout) as error:
             raise DatabaseDown from error
+
+    @contextmanager
+    def _changing(self) -> Iterator[psycopg.Connection]:
+        with self._database() as db:
+            yield db
+        with self._counting:  # only now is it saved, and others can see it
+            self.news += 1
 
     # Cases
 
@@ -100,12 +112,16 @@ class Store:
             return [Case.model_validate(row) for row in db.execute(CASE.format(""))]
 
     def set_state(self, number: int, state: State) -> None:
-        with self._database() as db:
+        with self._changing() as db:
             db.execute("update cases set state = %s where number = %s", [state, number])
+
+    def set_clock(self, number: int, frozen_at: datetime, live_version: str | None) -> None:
+        with self._changing() as db:
+            db.execute("update cases set frozen_at = %s, live_version = %s where number = %s", [frozen_at, live_version, number])
 
     def take_next(self) -> Case | None:
         """The oldest waiting case, which is now being worked on."""
-        with self._database() as db:
+        with self._changing() as db:
             row = db.execute(
                 """update cases set state = 'working' where number =
                    (select number from cases where state = 'waiting' order by number limit 1 for update skip locked)
@@ -115,39 +131,52 @@ class Store:
     def stop_cut_off(self) -> None:
         """A case that still says "working" when the server starts was cut off. It never spins forever."""
         # ponytail: right for one server. With two, a case needs to say who works on it
-        with self._database() as db:
+        with self._changing() as db:
             db.execute("update cases set state = 'stopped' where state = 'working'")
 
     def start_again(self, number: int) -> bool:
         """Puts a stopped case back in line. False if it isn't stopped."""
-        with self._database() as db:
+        with self._changing() as db:
             return db.execute("update cases set state = 'waiting' where number = %s and state = 'stopped'", [number]).rowcount == 1
 
     # Steps
 
-    def add_step(self, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0) -> Step:
-        with self._database() as db:
-            row = db.execute(
-                """insert into steps (case_number, number, kind, seconds, tokens, usd)
-                   select %(case)s, coalesce(max(number), 0) + 1, %(kind)s, %(seconds)s, %(tokens)s, %(usd)s
-                   from steps where case_number = %(case)s
-                   returning case_number as "case", number, kind, at, seconds, tokens, usd""",
-                {"case": case, "kind": hide(kind), "seconds": seconds, "tokens": tokens, "usd": usd},
-            ).fetchone()
+    def add_step(self, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0, text: str | None = None) -> Step:
+        with self._changing() as db:
+            return self._add_step(db, case, kind, seconds, tokens, usd, text)
+
+    @staticmethod
+    def _add_step(db: psycopg.Connection, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0,
+                  text: str | None = None, receipt: int | None = None) -> Step:
+        row = db.execute(
+            f"""insert into steps (case_number, number, kind, seconds, tokens, usd, text, receipt)
+                select %(case)s, coalesce(max(number), 0) + 1, %(kind)s, %(seconds)s, %(tokens)s, %(usd)s, %(text)s, %(receipt)s
+                from steps where case_number = %(case)s
+                returning {STEP}""",
+            {"case": case, "kind": hide(kind), "seconds": seconds, "tokens": tokens, "usd": usd, "text": hide(text, LONGEST_TEXT), "receipt": receipt},
+        ).fetchone()
         return Step.model_validate(row)
 
-    def steps(self, case: int) -> list[Step]:
+    def add_measured(self, receipt: Receipt, seconds: float) -> Step:
+        """A receipt and the step that made it: both or none. So nobody ever sees a step whose receipt is missing."""
+        with self._changing() as db:
+            self._add_receipt(db, receipt)
+            return self._add_step(db, receipt.case, "measured", seconds, receipt=receipt.number)
+
+    def steps(self, case: int, after: int = 0) -> list[Step]:
         with self._database() as db:
-            rows = db.execute(
-                """select case_number as "case", number, kind, at, seconds, tokens, usd
-                   from steps where case_number = %s order by number""", [case])
+            rows = db.execute(f"select {STEP} from steps where case_number = %s and number > %s order by number", [case, after])
             return [Step.model_validate(row) for row in rows]
 
     # Receipts, causes and reports
 
     def add_receipt(self, receipt: Receipt) -> None:
-        with self._database() as db:
-            db.execute("insert into papers values (%s, 'receipt', %s, %s)", [receipt.case, receipt.number, _form(receipt)])
+        with self._changing() as db:
+            self._add_receipt(db, receipt)
+
+    @staticmethod
+    def _add_receipt(db: psycopg.Connection, receipt: Receipt) -> None:
+        db.execute("insert into papers values (%s, 'receipt', %s, %s)", [receipt.case, receipt.number, _form(receipt)])
 
     def add_cause(self, case: int, cause: Cause) -> None:
         self._add_next(case, "cause", cause)
