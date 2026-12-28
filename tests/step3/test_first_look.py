@@ -1,6 +1,7 @@
 """The same five measurements every time, compared with what docs/v0/catalog.md found by hand."""
 
 import json
+import shutil
 
 import pytest
 
@@ -76,6 +77,15 @@ def test_one_broken_tool_leaves_four_receipts_and_one_not_checked(broken, monkey
     assert len(found) == 5 and len(missing) == 1
     assert missing[0].reason == "RuntimeError"  # its text could hold a customer's data
     assert [one.receipt.number for one in found if one.receipt] == [1, 2, 3, 4]
+
+
+def test_without_the_numbers_the_rest_still_gets_its_turn(tmp_path):
+    copy = shutil.copytree(folder("INC-010"), tmp_path / "INC-010")
+    (copy / "metrics.csv").unlink()
+    found = list(first_look(receipts("INC-010", folder=copy)))
+    assert [one.question for one in found] == QUESTIONS
+    assert [one.question for one in found if one.receipt] == ["What changed before it started?"]
+    assert all("There's no metrics.csv" in one.reason for one in found if not one.receipt)
 
 
 def test_a_clear_no_keeps_its_reason(monkeypatch):

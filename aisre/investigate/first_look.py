@@ -20,13 +20,17 @@ def _questions(receipts: Receipts) -> list[tuple[str, str, dict]]:
     """Everything starts at the first bad minute. If there's none, all the minutes count."""
     start, records = receipts.start, receipts.records
     service = start.service if start else receipts.services[0]
-    trouble = {"service": service, "start": (start.minute if start else records.first).isoformat(), "end": records.numbers_end.isoformat()}
+    try:
+        first, last, end = records.first.isoformat(), records.last.isoformat(), records.numbers_end.isoformat()
+    except Refused:  # a file is gone. Then each question that needs it says so itself, and the others still get their turn
+        first = last = end = None
+    trouble = {"service": service, "start": start.minute.isoformat() if start else first, "end": end}
     return [
         ("When did it start?", "find_start", {"services": receipts.services}),
         ("How many requests fail?", "read_number", {**trouble, "number": "errors"}),
-        ("What do the errors say?", "group_logs", {**trouble, "end": records.last.isoformat()}),
+        ("What do the errors say?", "group_logs", {**trouble, "end": last}),
         ("What changed before it started?", "list_changes", {}),
-        ("Is anything missing?", "find_gaps", {**trouble, "start": records.first.isoformat()}),
+        ("Is anything missing?", "find_gaps", {**trouble, "start": first}),
     ]
 
 

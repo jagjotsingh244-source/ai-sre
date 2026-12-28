@@ -57,5 +57,10 @@ test('the menu waits for the real alarms, so it never starts on the broken one',
 })
 
 test('it says why every case stops for now', () => {
-  expect(show({})).toContain('stops right after')
+  expect(show({})).toContain('five measurements and then stops')
+})
+
+test('every case opens with one click', () => {
+  expect(show({ cases: [one] })).toContain('href="#/cases/7"')
+  expect(renderToStaticMarkup(<SentNote sent={{ number: 7, new: true }} />)).toContain('href="#/cases/7"')
 })

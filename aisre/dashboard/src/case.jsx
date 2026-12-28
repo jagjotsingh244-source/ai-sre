@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { NO_ANSWER, State, when } from './cases.jsx'
+
+const TRY_AGAIN_AFTER = 2000
+const took = seconds => seconds < 60 ? `${seconds.toFixed(1)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`
+const usd = dollars => `$${dollars.toFixed(2)}`
+const sum = (steps, what) => steps.reduce((all, { step }) => all + step[what], 0)
+const fired = one => when(one.alarm.alerts[0].fired_at ?? one.alarm.alerts[0].started_at)
+const from = r => r.lines.length ? `${r.file}:${r.lines[0]}${r.lines.length > 1 ? ` and ${r.lines.length - 1} more` : ''}` : r.file
+
+/* Watches one case. It remembers the last step it got, so after a lost connection it asks only for what it missed. */
+function useLive(number) {
+  const [seen, setSeen] = useState({ steps: [], case: null, lost: false, missing: '' })
+  const [again, setAgain] = useState(0)
+  const last = useRef(0)
+
+  useEffect(() => {
+    let timer, gone = false
+    const line = new EventSource(`/api/cases/${number}/live?after=${last.current}`)
+    const change = more => setSeen(before => ({ ...before, lost: false, ...(typeof more === 'function' ? more(before) : more) }))
+    line.addEventListener('case', event => change({ case: JSON.parse(event.data) }))
+    line.addEventListener('step', event => {
+      const one = JSON.parse(event.data)
+      if (one.step.number <= last.current) return
+      last.current = one.step.number
+      change(before => ({ steps: [...before.steps, one] }))
+    })
+    line.addEventListener('end', () => line.close())
+    line.addEventListener('error', async () => {
+      line.close()  // the browser would give up after some errors, so this page tries again by itself
+      setSeen(before => ({ ...before, lost: true }))
+      const answer = await fetch(`/api/cases/${number}`).catch(() => null)
+      if (gone) return
+      if (answer?.status === 404 || answer?.status === 422) setSeen(before => ({ ...before, lost: false, missing: `There's no case ${number}` }))
+      else timer = setTimeout(() => setAgain(n => n + 1), TRY_AGAIN_AFTER)
+    })
+    return () => { gone = true; clearTimeout(timer); line.close() }
+  }, [number, again])
+
+  return [seen, useCallback(() => setAgain(n => n + 1), [])]
+}
+
+const Meter = ({ value, label, share }) => (
+  <div><b>{value}</b> <span>{label}</span><div className="meter"><i style={{ width: `${Math.min(100, share * 100)}%` }} /></div></div>
+)
+
+function SoFar({ steps }) {
+  const receipts = steps.filter(one => one.receipt).map(one => one.receipt)
+  if (!receipts.length) return <p className="small">None yet</p>
+  return (
+    <ul className="sofar">
+      {receipts.map(r => (
+        <li key={r.number}>
+          <p><span className="mono">R{r.number}</span> {r.question}</p>
+          <b>{r.value ?? 'Nothing is recorded'}</b>
+          <dl><dt>Normal</dt><dd>{r.normal ?? 'Nothing to compare with'}</dd><dt>From</dt><dd className="mono">{from(r)}</dd></dl>
+          {r.notes?.length > 0 && <details><summary>What it found</summary><ul>{r.notes.map((note, i) => <li key={i}>{note}</li>)}</ul></details>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Roll({ one, steps, running }) {
+  return (
+    <div className="torn"><div className="roll">
+      <header><b>AI SRE</b><br />{one.alarm.incident}, case {one.number}<br />Alarm at {fired(one)}</header>
+      <hr className="cut" />
+      {steps.length ? steps.map(({ step, receipt }) => (
+        <div className="line" key={step.number}>
+          <span className="tag">{receipt && `R${receipt.number}`}</span>
+          <span>{receipt ? <>{receipt.question}<small className="got">{receipt.value ?? 'Nothing is recorded'}</small><small>{receipt.tool}</small></> : step.text ?? step.kind}</span>
+          <span className="n">{took(step.seconds)}<br />{usd(step.usd)}</span>
+        </div>
+      )) : <p className="none">Waiting for the first step</p>}
+      <hr className="cut" />
+      <div className="total"><span>{running ? <><span className="pulse" /> Working</> : 'TOTAL'}</span><span>{took(sum(steps, 'seconds'))}</span><span>{usd(sum(steps, 'usd'))}</span></div>
+    </div></div>
+  )
+}
+
+export function CasePage({ number, signedIn, onSignedOut }) {
+  const [{ steps, case: one, lost, missing }, watch] = useLive(number)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function startAgain() {
+    setBusy(true)
+    setProblem('')
+    try {
+      const answer = await fetch(`/api/cases/${number}/start`, { method: 'POST' })
+      if (answer.status === 401) onSignedOut()
+      else if (answer.ok) watch()
+      else setProblem((await answer.json()).detail)
+    } catch {
+      setProblem(NO_ANSWER)
+    }
+    setBusy(false)
+  }
+
+  const back = <p className="back"><a href="#/cases">All cases</a></p>
+  const lostNote = lost && <div className="banner amber" role="alert"><b>This page lost its connection.</b>The case goes on without it. Trying again, and then you get the steps you missed.</div>
+  if (missing) return <div className="wrap">{back}<div className="sheet"><h1>{missing}</h1></div></div>
+  if (!one) return <div className="wrap">{back}<div className="sheet">{lostNote || <div className="empty" role="status">Loading</div>}</div></div>
+
+  const running = one.state === 'waiting' || one.state === 'working'
+  const alert = one.alarm.alerts[0]
+  const unchecked = steps.filter(({ step }) => step.kind === 'not checked')
+  const said = running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : 'First the same five measurements as always. No AI yet.')
+    : steps.at(-1)?.step.text
+  return (
+    <div className="wrap">
+      {back}
+      <div className="case">
+        <article className="sheet">
+          <p className="facts"><span className="mono">{one.alarm.incident}</span><span className="p1">{alert.severity}</span><span>{alert.service}</span><span>{fired(one)} UTC</span><State state={one.state} /></p>
+          {lostNote}
+          <h1>{alert.symptom}</h1>
+          <div className="meters">
+            <Meter value={took(sum(steps, 'seconds'))} label="of 3 min" share={sum(steps, 'seconds') / 180} />
+            <Meter value={0} label="of 10 picked tests" share={0} />
+            <Meter value={one.ai_calls} label="of 15 AI calls" share={one.ai_calls / 15} />
+          </div>
+          {said && <p className="thought" role="status">{said}</p>}
+          <section><h2>Receipts so far</h2><SoFar steps={steps} /></section>
+          {unchecked.length > 0 && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
+          {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
+          {problem && <p className="error-text" role="alert">{problem}</p>}
+        </article>
+        <Roll {...{ one, steps, running }} />
+      </div>
+    </div>
+  )
+}

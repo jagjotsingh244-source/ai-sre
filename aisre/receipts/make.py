@@ -68,8 +68,9 @@ class Receipts:
     def measure(self, question: str, tool: str, **asked: Any) -> Receipt:
         receipt = Receipt(number=self._next, case=self.case, run=self.run, question=question, asked=asked,
                           read_at=datetime.now(UTC), **self._ask(tool, asked))
-        if self.again(receipt) != "same":
-            raise Refused("It was measured twice and gave two different answers, so it was thrown out")
+        if (again := self.again(receipt)) != "same":
+            raise Refused("It was measured twice and gave two different answers, so it was thrown out" if again == "different"
+                          else "The second time it couldn't be measured any more, so it was thrown out")
         self._next += 1
         return receipt
 
@@ -79,7 +80,7 @@ class Receipts:
             raise Refused(f"Receipt {receipt.number} belongs to case {receipt.case}, not to case {self.case}")
         try:
             fresh = Receipts(*self._opened_with, case=self.case)._ask(receipt.tool, receipt.asked)
-        except (Refused, OSError):
+        except (Refused, OSError, ValueError):
             return "gone"
         return "same" if _measured(receipt.model_copy(update=fresh)) == _measured(receipt) else "different"
 

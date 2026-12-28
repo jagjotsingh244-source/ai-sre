@@ -6,7 +6,7 @@ When an online shop breaks, this agent finds out why, and proves it. It works li
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
-It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. In the terminal it also reads an incident's evidence: the numbers, the log lines, what's missing, what changed, and which change can reach what broke. It can't look for the cause by itself yet.
+It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. Then it takes the same five measurements every time: when it started, how many requests fail, what the errors say, what changed and what's missing. Each one becomes a receipt with its number, what's normal and the exact lines, and is measured twice before anyone sees it. You watch them arrive live on the page. It can't name the cause yet: the AI that goes on from there comes next.
 
 ## Run it
 
@@ -23,6 +23,13 @@ Look at one incident's evidence, without any AI:
 uv run python -m aisre.foundation.evidence INC-010
 uv run python -m aisre.foundation.evidence INC-010 read_number checkout errors --from 14:03 --to 14:24
 uv run python -m aisre.foundation.evidence INC-007 can_reach 1b1b994
+```
+
+Its five receipts, and what happens when somebody changes a number on one:
+
+```bash
+uv run python -m aisre.foundation.evidence INC-010 receipts
+uv run python -m aisre.foundation.evidence INC-010 receipts --change "2=900 of 2,418 requests failed"
 ```
 
 The tests need no key and cost nothing. They need Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
