@@ -1,10 +1,12 @@
 import json
+import random
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from aisre.foundation import privacy
 from aisre.foundation.privacy import hide
 
 
@@ -67,3 +69,14 @@ def test_a_nasty_text_cannot_freeze_the_server(piece):
     # In its own process, so a slow pattern fails the test instead of hanging it.
     code = f"from aisre.foundation.privacy import hide; hide({piece!r} * 2000)"
     subprocess.run([sys.executable, "-c", code], check=True, timeout=2)
+
+
+def test_skipping_a_pattern_that_cannot_fit_changes_nothing():
+    def with_every_pattern(text):
+        text = privacy.WHOLE.sub(privacy._hide_whole, privacy.EMAIL.sub("[email]", text))
+        return privacy.LAST_FOUR.sub(r"\1[card]", privacy.MASKED.sub("[card]", text))
+    pieces = ["a", "sam", "@", "%40", "mail.example", ".", " ", "-", "*", "xx", "card ", "ending in ", "last4=", "4111", "1111", "42", "٤٤٤٤", "4111111111111111", "'", ":"]
+    dice = random.Random(6)
+    texts = ["".join(dice.choices(pieces, k=dice.randint(1, 9))) for _ in range(20_000)]
+    texts += [str(value) for name in ("INC-010", "INC-013") for line in Path(f"environment/incidents/{name}/logs.jsonl").read_text().splitlines()[:3000] for value in json.loads(line).values()]
+    assert [text for text in texts if hide(text) != with_every_pattern(text)] == []
