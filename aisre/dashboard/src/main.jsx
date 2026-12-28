@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Cases } from './cases.jsx'
 import './style.css'
 
 const Logo = () => (
@@ -8,13 +9,14 @@ const Logo = () => (
   </svg>
 )
 
-function Home({ signedIn }) {
+function Home() {
   return (
     <div className="wrap">
       <section className="hero">
         <h1>No receipt, no claim.</h1>
         <p className="lead">When an online shop breaks, this AI finds out why. It measures first. Then every sentence links to the measurement behind it.</p>
-        <p className="lead">It's still being built. {signedIn ? "You're signed in, but there's no case to start yet." : "There's no case to see yet."}</p>
+        <p className="lead">It's still being built. It takes an alarm and opens a case, but it can't look for the cause yet.</p>
+        <p className="lead"><a className="button" href="#/cases">See all cases</a></p>
       </section>
     </div>
   )
@@ -70,12 +72,14 @@ function App() {
     <>
       <header id="top">
         <a className="brand" href="#/"><Logo />AI SRE</a>
+        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a></nav>
         <p className="who">{signedIn ? 'Signed in' : <>Visitor <a href="#/passcode">Enter passcode</a></>}</p>
       </header>
       <main>
         {page === '#/passcode'
-          ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/' }} />
-          : <Home signedIn={signedIn} />}
+          ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/cases' }} />
+          : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={() => { setSignedIn(false); location.hash = '#/passcode' }} />
+          : <Home />}
       </main>
     </>
   )

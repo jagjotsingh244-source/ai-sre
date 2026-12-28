@@ -49,6 +49,11 @@ def test_a_made_up_or_old_pass_is_refused(client, settings, monkeypatch):
     assert not doors.is_valid(settings, good)
 
 
+def test_the_page_shows_the_right_state():
+    run = subprocess.run(["npm", "test"], cwd=DASHBOARD, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stdout[-3000:]
+
+
 def test_what_the_browser_downloads_holds_no_key(tmp_path, settings):
     keys = {"PASSCODE": PASSCODE, "DATABASE_URL": settings.database_url.get_secret_value()}
     subprocess.run(

@@ -36,7 +36,7 @@ def postgres():
     """A throwaway Postgres of our own, reached through a file. It never touches the one on this Mac or Neon."""
     folder = Path(tempfile.mkdtemp(prefix="pg", dir="/tmp"))  # a short path, or the file's name gets too long
     run = lambda *command: subprocess.run(command, check=True, capture_output=True, timeout=30)
-    run("initdb", "-D", folder / "data", "-A", "trust", "-U", "test", "--no-sync")
+    run("initdb", "-D", folder / "data", "-A", "trust", "-U", "test", "-E", "UTF8", "--locale", "C", "--no-sync")
     run("pg_ctl", "-D", folder / "data", "-w", "-l", folder / "log", "-o", f"-k {folder} -c listen_addresses='' -F", "start")
     yield f"postgresql://test@/{{}}?host={folder}"
     run("pg_ctl", "-D", folder / "data", "-m", "immediate", "stop")
