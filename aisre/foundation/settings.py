@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ENVIRONMENT = Path(__file__).parents[2] / "environment"
+LIVE_LINK = "https://ai-sre-736055374166.asia-south1.run.app"
 
 
 class SettingsProblem(SystemExit):

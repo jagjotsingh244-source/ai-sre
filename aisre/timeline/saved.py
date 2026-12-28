@@ -18,6 +18,13 @@ def _read(file: Path) -> dict[str, Any]:
     return json.loads(file.read_text())
 
 
+def whole(shelf: Any, number: int) -> dict[str, Any]:
+    """Everything about one case, as the page and the terminal get it. shelf: the Store or the saved ones."""
+    form = lambda what: [one.model_dump(mode="json") for one in what]
+    return {"case": shelf.case(number).model_dump(mode="json"), "steps": form(shelf.steps(number)), "receipts": form(shelf.receipts(number)),
+            "causes": form(shelf.causes(number)), "reports": form(shelf.reports(number))}
+
+
 class Saved:
     news = 0  # nothing here ever changes
 

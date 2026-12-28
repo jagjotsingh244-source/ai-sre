@@ -57,6 +57,26 @@ function List({ cases, problem, signedIn, onAgain }) {
   )
 }
 
+/* They come from files on the server, so they're there even while the database is down */
+export function SavedList({ saved }) {
+  return (
+    <div className="scroll">
+      <table className="grid">
+        <thead><tr><th>Incident</th><th>Problem</th><th>Answer</th><th>Time</th><th>Cost</th></tr></thead>
+        <tbody>{saved.map(({ name, case: c }) => (
+          <tr key={name}>
+            <td className="num">{name}</td>
+            <td><a className="row-link" href={`#/cases/${name}`}>{c.alarm.alerts[0].symptom}</a><br /><span className="small">{c.alarm.alerts[0].service}{c.alarm.alerts.length > 1 && ` and ${c.alarm.alerts.length - 1} more`}. <a href={`#/cases/${name}/watch`}>Watch it<span className="hidden"> work on {name}</span></a></span></td>
+            <td><State state={c.state} /></td>
+            <td className="num">{Math.round(c.seconds)} s</td>
+            <td className="num">${c.usd.toFixed(2)}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  )
+}
+
 function Send({ alarms, problem, signedIn, sent, busy, onSend }) {
   if (problem) return <><h2>Send an alarm</h2><p className="small">Not possible until the server and its database answer.</p></>
   if (!signedIn) return <><h2>Start a live case</h2><p className="small">Everyone can read the saved cases. Starting one costs money, so it needs the passcode.</p><a className="button" href="#/passcode">Enter passcode</a></>
@@ -76,7 +96,7 @@ function Send({ alarms, problem, signedIn, sent, busy, onSend }) {
   )
 }
 
-export function CasesView({ money, ...props }) {
+export function CasesView({ money, saved, ...props }) {
   return (
     <div className="wrap">
       <div className="page-head">
@@ -86,7 +106,10 @@ export function CasesView({ money, ...props }) {
         {money?.warning && <div className="banner amber" role="alert"><b>{money.warning}</b></div>}
       </div>
       <div className="columns">
-        <div className="sheet"><List {...props} /></div>
+        <div className="sheet">
+          {saved?.length > 0 && <section><h2>Nine practice incidents</h2><p className="small">One real run of all nine, saved. Watching one again costs nothing.</p><SavedList saved={saved} /></section>}
+          <section><h2>Live cases</h2><List {...props} /></section>
+        </div>
         <div className="sheet side"><Send {...props} /></div>
       </div>
     </div>
@@ -97,6 +120,7 @@ export function Cases({ signedIn, onSignedOut }) {
   const [cases, setCases] = useState(null)
   const [alarms, setAlarms] = useState(null)
   const [money, setMoney] = useState(null)
+  const [saved, setSaved] = useState([])
   const [problem, setProblem] = useState('')
   const [sent, setSent] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -117,6 +141,7 @@ export function Cases({ signedIn, onSignedOut }) {
   }, [])
 
   useEffect(() => { load() }, [load])
+  useEffect(() => { fetch('/api/saved').then(answer => answer.ok ? answer.json() : []).then(setSaved).catch(() => {}) }, [])
 
   // Asks again until they're there, or the menu would stay away.
   useEffect(() => {
@@ -159,5 +184,5 @@ export function Cases({ signedIn, onSignedOut }) {
     start('/api/cases', which === 'bad' ? { ...alarms[0], alerts: [silent] } : alarms[which])
   }
 
-  return <CasesView {...{ cases, money, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
+  return <CasesView {...{ cases, saved, money, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
 }

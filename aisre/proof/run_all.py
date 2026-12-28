@@ -31,6 +31,7 @@ from aisre.gateway.money import may_start
 from aisre.proof.fake_ai import Answer, FakeAI, down
 from aisre.proof.practice import INCIDENTS, mark
 from aisre.proof.throwaway import throwaway_postgres
+from aisre.timeline.saved import whole
 from aisre.timeline.store import Store
 
 HERE = Path(__file__).parent
@@ -70,19 +71,12 @@ def one(case: Case, store: Store, settings: Settings, send: Send, real: bool, co
             "usd": round(case.usd, 4), "usd_paid": round(case.usd, 4) if real else 0}
 
 
-def whole(store: Store, number: int, row: dict[str, Any]) -> dict[str, Any]:
-    """The whole case as one file: what the page needs to play it again. The saved ones in aisre/timeline/saved are made with this."""
-    form = lambda what: [one.model_dump(mode="json") for one in what]
-    return {"recorded": {"at": row["at"], "version": row["version"], "model": row["model"]}, "case": store.case(number).model_dump(mode="json"), "steps": form(store.steps(number)),
-            "receipts": form(store.receipts(number)), "causes": form(store.causes(number)), "reports": form(store.reports(number))}
-
-
 def main(words: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="run_all", description="Runs the practice incidents and keeps every result.")
     parser.add_argument("--real", action="store_true", help="with the real AI. It costs money")
     parser.add_argument("--only", nargs="+", choices=list(INCIDENTS), default=list(INCIDENTS), metavar="INC-010")
     parser.add_argument("--results", type=Path, default=RESULTS)
-    parser.add_argument("--keep", type=Path, help="a folder for what the AI said and for each whole case and report")
+    parser.add_argument("--keep", type=Path, help="a folder for what the AI said and for each whole case, such as the ones in aisre/timeline/saved")
     asked, code = parser.parse_args(words), version()
     rows = []
     with throwaway_postgres() as address:
@@ -108,7 +102,7 @@ def main(words: list[str]) -> int:
                 if asked.keep:
                     asked.keep.mkdir(parents=True, exist_ok=True)
                     (asked.keep / f"{incident.lower().replace('-', '_')}.json").write_text(json.dumps([reply._asdict() for reply in said], indent=1, ensure_ascii=False))
-                    (asked.keep / f"{incident}.json").write_text(json.dumps(whole(store, case.number, row), indent=1, ensure_ascii=False))
+                    (asked.keep / f"{incident}.json").write_text(json.dumps({"recorded": {name: row[name] for name in ("at", "version", "model")}} | whole(store, case.number), indent=1, ensure_ascii=False))
                     with (asked.keep / f"{incident}.txt").open("w") as file:
                         for step in store.steps(case.number):
                             print(f"{step.seconds:5.1f} s  ${step.usd:.3f}  {step.kind}: {step.text or f'R{step.receipt}'}", file=file)

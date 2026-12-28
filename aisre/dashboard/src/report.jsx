@@ -18,6 +18,7 @@ const List = ({ items }) => <ul className="dots">{items.map((item, i) => <li key
 /* The finished answer. What customers noticed comes first. Every claim opens its receipt. */
 export function Answer({ one, report, causes, ...chips }) {
   const failed = one.state === 'checks failed', cause = causes[0]
+  const others = one.state === "can't tell" ? [] : causes.slice(1).filter(c => c.separate)
   const struck = report.crossed_out.some(bad => bad.text === cause?.sentence)
   return (
     <>
@@ -28,6 +29,8 @@ export function Answer({ one, report, causes, ...chips }) {
         <h1>{report.noticed.length ? <Claims claims={report.noticed} {...chips} /> : one.alarm.alerts[0].symptom}</h1>
         {one.state !== "can't tell" && cause && !struck && <p className="big">{cause.sentence}</p>}
       </div>
+      {others.length > 0 && !struck && <section><h2>Separate problems at the same time</h2><List items={others.map(c => c.sentence)} /></section>}
+      {report.warnings?.length > 0 && <section className="block mind"><h2>Mind this</h2><List items={report.warnings} /></section>}
       <div className="why">
         {STORY.filter(([part]) => report[part].length).map(([part, title]) => <section key={part}><h2>{title}</h2><p><Claims claims={report[part]} {...chips} /></p></section>)}
         {failed && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small"><Linked text={`${bad.why}.`} {...chips} /></span></p>)}</section>}
@@ -48,7 +51,9 @@ export function Answer({ one, report, causes, ...chips }) {
           <thead><tr><th>Cause</th><th>How sure</th><th>For</th><th>Against</th></tr></thead>
           <tbody>{causes.map((c, i) => (
             <tr key={i}>
-              <td>{c.sentence}{c.link_only_in_code && <><br /><span className="small">Only the code shows this link: <Linked text={c.link_only_in_code} {...chips} /></span></>}
+              <td>{c.sentence}{c.separate && <><br /><b>A separate problem.</b></>}
+                {c.alarms?.length > 0 && <><br /><span className="small">It explains alarm {c.alarms.join(', ')}. The fault is in {c.fault_in ?? 'an unknown place'}.</span></>}
+                {c.link_only_in_code && <><br /><span className="small">Only the code shows this link: <Linked text={c.link_only_in_code} {...chips} /></span></>}
                 {c.explained?.length > 0 && <><br /><span className="small">What speaks against it is explained: <Claims claims={c.explained} {...chips} /></span></>}</td>
               <td>{c.why ? <><span className="result"><b className={SURE[c.certainty][0]}>{SURE[c.certainty][1]}</b></span><br /><span className="small"><Linked text={`${c.why}.`} {...chips} /></span></> : <span className="small">Nobody counted this yet</span>}</td>
               <td>{c.receipts_for.length ? <Chips numbers={c.receipts_for} {...chips} /> : 'nothing'}</td>

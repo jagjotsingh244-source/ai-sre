@@ -7,59 +7,26 @@ It costs about $0.10. No database remembers that, so add it to usd_spent_outside
 """
 
 import argparse
-import builtins
 import json
 import re
 import sys
-from functools import partial
 from pathlib import Path
 from typing import TextIO
 
+from aisre.dashboard.terminal import answer_lines, fold
 from aisre.foundation.cases import work_on
-from aisre.foundation.forms import Alarm, Claim
+from aisre.foundation.forms import Alarm
 from aisre.foundation.settings import Settings
 from aisre.gateway.door import Question, Reply
 from aisre.gateway.gemini import gemini
 from aisre.proof.throwaway import throwaway_postgres
+from aisre.timeline.saved import whole
 from aisre.timeline.store import Store
-
-PARTS = {"noticed": "What customers noticed", "happened": "What happened", "how_bad": "How bad", "how_we_know": "How we know", "not_the_cause": "What it's not"}
-
-
-def _receipts(numbers: list[int]) -> str:
-    return ", ".join(f"R{number}" for number in numbers) or "nothing"
 
 
 def show(store: Store, number: int, file: TextIO | None = None) -> None:
-    """file: where it's written. None: in the terminal."""
-    print = partial(builtins.print, file=file)
-    case = store.case(number)
-    print(f"\n{case.state.upper()}  {case.seconds:.1f} s, {case.ai_calls} AI calls, ${case.usd:.3f}")
-    for place, cause in enumerate(store.causes(number), 1):
-        if cause.separate:
-            print("\nA separate problem:")
-        print(f"\n{place}. {cause.sentence}\n   {cause.family}, change {(cause.change or 'none')[:8]}\n   For: {_receipts(cause.receipts_for)}. Against: {_receipts(cause.receipts_against)}\n   {cause.certainty.upper()}. {cause.why}")
-        if cause.alarms:
-            print(f"   It explains alarm {', '.join(map(str, cause.alarms))}. The fault is in {cause.fault_in}")
-        if cause.link_only_in_code:
-            print(f"   Only the code shows this link: {cause.link_only_in_code}")
-        for one in cause.explained:
-            print(f"   Explained: {one.text} [{_receipts(one.receipts)}]")
-    for report in store.reports(number)[-1:]:
-        for part, title in PARTS.items():
-            claims: list[Claim] = getattr(report, part)
-            print(f"\n{title}", *(f"  {claim.text} [{_receipts(claim.receipts)}]" for claim in claims), sep="\n")
-        action = report.first_action
-        print("\nWhat we couldn't check", *(f"  {one}" for one in report.not_checked), f"\nFirst action: {action.kind}, {action.target}", *(f"  {one}" for one in action.check_before),
-              "\nCall", *(f"  {one}" for one in report.call), sep="\n")
-        if report.warnings:
-            print("\nWarnings", *(f"  {one}" for one in report.warnings), sep="\n")
-        if report.missing:
-            print("\nWhy it can't tell", *(f"  {one}" for one in report.missing), sep="\n")
-        if report.side_by_side:
-            print("\nEach change, next to what the errors say", *(f"  {one.change[:8]} by {one.author}: {one.what}\n    {one.touched}. {one.way.capitalize()}\n    The errors: {one.errors}" for one in report.side_by_side), sep="\n")
-        if report.crossed_out:
-            print("\nCrossed out", *(f"  {one.text} ({one.why})" for one in report.crossed_out), sep="\n")
+    """The answer, as "aisre watch" shows it. file: where it's written. None: in the terminal."""
+    print("", *(part for line in answer_lines(whole(store, number)) for part in fold(line)), sep="\n", file=file)
 
 
 def main(words: list[str]) -> int:
