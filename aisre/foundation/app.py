@@ -15,6 +15,7 @@ from aisre.foundation.cases import work_on
 from aisre.foundation.settings import Settings, load_settings
 from aisre.intake.check import AlarmRefused
 from aisre.intake.worker import Work, Worker
+from aisre.timeline.saved import Saved
 from aisre.timeline.store import DatabaseDown, Store
 
 PAGE = Path(__file__).parents[1] / "dashboard" / "dist"
@@ -33,7 +34,7 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.worker.close()
 
     app = FastAPI(title="AI SRE", docs_url=None, redoc_url=None, openapi_url=None, lifespan=running)
-    app.state.settings = settings
+    app.state.settings, app.state.saved = settings, Saved()
     app.include_router(doors.router)
     app.include_router(api.router)
 

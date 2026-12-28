@@ -1,0 +1,968 @@
+{
+ "recorded": {
+  "at": "2026-12-28T18:46:13+00:00",
+  "version": "76a205bc",
+  "model": "gemini-4-hydrogen"
+ },
+ "case": {
+  "number": 2,
+  "alarm": {
+   "incident": "INC-002",
+   "received_at": "2026-09-16T13:33:00Z",
+   "alerts": [
+    {
+     "service": "payment",
+     "symptom": "5xx error rate above 50% for 1 minute",
+     "started_at": "2026-09-16T13:31:00Z",
+     "severity": "P1",
+     "fired_at": "2026-09-16T13:33:00Z",
+     "value": 0.6316,
+     "metric": "error_rate",
+     "threshold": 0.5,
+     "for": "1m",
+     "runbook": "runbooks/payment-errors.md",
+     "alert_id": "ALR-002-01",
+     "rule": "PaymentErrorRateCritical",
+     "source": "prometheus",
+     "team": "payments",
+     "environment": "production",
+     "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=payment",
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    },
+    {
+     "service": "payment",
+     "symptom": "5xx error rate above 50% for 1 minute",
+     "started_at": "2026-09-16T13:34:00Z",
+     "severity": "P1",
+     "fired_at": "2026-09-16T13:36:00Z",
+     "value": 0.7179,
+     "metric": "error_rate",
+     "threshold": 0.5,
+     "for": "1m",
+     "runbook": "runbooks/payment-errors.md",
+     "alert_id": "ALR-002-02",
+     "rule": "PaymentErrorRateCritical",
+     "source": "prometheus",
+     "team": "payments",
+     "environment": "production",
+     "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=payment",
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    },
+    {
+     "service": "payment",
+     "symptom": "5xx error rate above 5% for 5 minutes",
+     "started_at": "2026-09-16T13:30:00Z",
+     "severity": "P1",
+     "fired_at": "2026-09-16T13:36:00Z",
+     "value": 0.7179,
+     "metric": "error_rate",
+     "threshold": 0.05,
+     "for": "5m",
+     "runbook": "runbooks/payment-errors.md",
+     "alert_id": "ALR-002-03",
+     "rule": "PaymentErrorRateHigh",
+     "source": "prometheus",
+     "team": "payments",
+     "environment": "production",
+     "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=payment",
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    },
+    {
+     "service": "checkout",
+     "symptom": "5xx error rate above 5% for 5 minutes",
+     "started_at": "2026-09-16T13:31:00Z",
+     "severity": "P1",
+     "fired_at": "2026-09-16T13:37:00Z",
+     "value": 0.1589,
+     "metric": "error_rate",
+     "threshold": 0.05,
+     "for": "5m",
+     "runbook": "runbooks/checkout-errors.md",
+     "alert_id": "ALR-002-04",
+     "rule": "CheckoutErrorRateHigh",
+     "source": "prometheus",
+     "team": "payments",
+     "environment": "production",
+     "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=checkout",
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    },
+    {
+     "service": "payment",
+     "symptom": "5xx error rate above 50% for 1 minute",
+     "started_at": "2026-09-16T13:45:00Z",
+     "severity": "P1",
+     "fired_at": "2026-09-16T13:47:00Z",
+     "value": 0.6364,
+     "metric": "error_rate",
+     "threshold": 0.5,
+     "for": "1m",
+     "runbook": "runbooks/payment-errors.md",
+     "alert_id": "ALR-002-05",
+     "rule": "PaymentErrorRateCritical",
+     "source": "prometheus",
+     "team": "payments",
+     "environment": "production",
+     "dashboard": "https://grafana.pinecart.example/d/pinecart?var-module=payment",
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    }
+   ]
+  },
+  "state": "cause found",
+  "created_at": "2026-12-28T18:45:15.600000+00:00",
+  "frozen_at": "2026-09-16T19:03:00+05:30",
+  "live_version": "9667caa33e3c72422cd6bb40715f17759b8e1481",
+  "ai_calls": 4,
+  "seconds": 57.4,
+  "usd": 0.1291215
+ },
+ "steps": [
+  {
+   "case": 2,
+   "number": 1,
+   "kind": "case opened",
+   "at": "2026-12-28T18:45:15.600000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Case opened. Clock frozen at 13:33. Version 9667caa3 was live then",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 2,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:15.600000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 1
+  },
+  {
+   "case": 2,
+   "number": 3,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:15.600000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 2
+  },
+  {
+   "case": 2,
+   "number": 4,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:15.700000+00:00",
+   "seconds": 0.1,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 3
+  },
+  {
+   "case": 2,
+   "number": 5,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:15.800000+00:00",
+   "seconds": 0.1,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 4
+  },
+  {
+   "case": 2,
+   "number": 6,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:15.800000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 5
+  },
+  {
+   "case": 2,
+   "number": 7,
+   "kind": "asked the AI",
+   "at": "2026-12-28T18:45:25.400000+00:00",
+   "seconds": 9.6,
+   "tokens": 6473,
+   "usd": 0.0202635,
+   "text": "It wants to run 3 tests. Its favourite cause right now: Change 9667caa3 lowered payment.processor_timeout_ms from 3000 ms to 300 ms, causing normal CardProc requests to time out in payment and fail checkout.",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 8,
+   "kind": "tries to sink it",
+   "at": "2026-12-28T18:45:25.400000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "What was p50_ms of payment, 13:00 to 13:35? It could show: Whether payment latency was already near or above 300 ms before 13:30. It would prove the favourite wrong if: Payment p50_ms was well below 300 ms before 13:30 and spiked above 3000 ms at 13:30",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 9,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:25.500000+00:00",
+   "seconds": 0.1,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 6
+  },
+  {
+   "case": 2,
+   "number": 10,
+   "kind": "tries to sink it",
+   "at": "2026-12-28T18:45:25.500000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Can change 9667caa3 reach what fails? It could show: Whether change 9667caa3 reaches the failing payment timeout code. It would prove the favourite wrong if: No path from the failure to change 9667caa3",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 11,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:25.800000+00:00",
+   "seconds": 0.3,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 7
+  },
+  {
+   "case": 2,
+   "number": 12,
+   "kind": "tries to sink it",
+   "at": "2026-12-28T18:45:25.800000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "What happened to one request of checkout, 13:30 to 13:53? It could show: Whether checkout errors are caused by downstream payment timeouts. It would prove the favourite wrong if: Checkout fails before calling payment or with an unrelated error",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 13,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:25.800000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 8
+  },
+  {
+   "case": 2,
+   "number": 14,
+   "kind": "asked the AI",
+   "at": "2026-12-28T18:45:34.500000+00:00",
+   "seconds": 8.7,
+   "tokens": 7786,
+   "usd": 0.019221000000000002,
+   "text": "It says that it's done. Its favourite cause right now: Change 9667caa3 lowered payment.processor_timeout_ms from 3000 ms to 300 ms, causing normal CardProc requests (which normally take 334-487 ms at p50) to time out on both 300 ms attempts in payment and fail checkout.",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 15,
+   "kind": "investigated",
+   "at": "2026-12-28T18:45:34.500000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Done investigating. The AI picked 3 tests, and there are 8 receipts",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 16,
+   "kind": "measured",
+   "at": "2026-12-28T18:45:34.500000+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 9
+  },
+  {
+   "case": 2,
+   "number": 17,
+   "kind": "asked the AI",
+   "at": "2026-12-28T18:46:00.600000+00:00",
+   "seconds": 26.1,
+   "tokens": 12599,
+   "usd": 0.0531885,
+   "text": "The judge puts this cause first, with 6 receipts for it and 0 against: A setting change cut the payment wait limit from 3000 ms to 300 ms, which was shorter than normal card processor replies.",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 18,
+   "kind": "checked",
+   "at": "2026-12-28T18:46:01+00:00",
+   "seconds": 0.4,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Checks failed: 1 thing in the answer can't be trusted. \"After 13:30, the median payment response time jumped to 601 to 603 milliseconds, matching two 300 ms timeouts back to back.\": 300 isn't on R6.",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 19,
+   "kind": "one more try",
+   "at": "2026-12-28T18:46:01+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "The judge hears what the checks found, and gets one more try",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 20,
+   "kind": "asked the AI",
+   "at": "2026-12-28T18:46:12.600000+00:00",
+   "seconds": 11.6,
+   "tokens": 11327,
+   "usd": 0.0364485,
+   "text": "The judge puts this cause first, with 6 receipts for it and 0 against: A setting change cut the payment wait limit from 3000 ms to 300 ms, which was shorter than normal card processor replies.",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 21,
+   "kind": "checked",
+   "at": "2026-12-28T18:46:13+00:00",
+   "seconds": 0.4,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "All 19 causes and claims hold: their receipts are real and gave the same numbers again",
+   "receipt": null
+  },
+  {
+   "case": 2,
+   "number": 22,
+   "kind": "report ready",
+   "at": "2026-12-28T18:46:13+00:00",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Report ready",
+   "receipt": null
+  }
+ ],
+ "receipts": [
+  {
+   "number": 1,
+   "case": 2,
+   "run": 1,
+   "tool": "find_start",
+   "question": "When did it start?",
+   "sources": [
+    "payment",
+    "checkout"
+   ],
+   "fields": [
+    "errors",
+    "requests"
+   ],
+   "value": "2026-09-16 13:30:43",
+   "normal": "0 of 730 requests failed, 13:00 to 13:28",
+   "file": "metrics.csv",
+   "lines": [
+    216
+   ],
+   "data_from": "2026-09-16T13:00:00Z",
+   "data_to": "2026-09-16T13:52:00Z",
+   "read_at": "2026-12-28T18:45:15.600000+00:00",
+   "asked": {
+    "services": [
+     "payment",
+     "checkout"
+    ]
+   },
+   "notes": [
+    "At 13:30, 4 of 26 payment requests failed",
+    "The first new error line gives the second. It's logs.jsonl:1025: card processor request timed out after 300 ms (attempt 2/2)",
+    "checkout: first bad minute 13:30"
+   ]
+  },
+  {
+   "number": 2,
+   "case": 2,
+   "run": 1,
+   "tool": "read_number",
+   "question": "How many requests fail?",
+   "sources": [
+    "payment"
+   ],
+   "fields": [
+    "errors",
+    "requests"
+   ],
+   "value": "398 of 628 requests failed",
+   "normal": "0 of 730 requests failed, 13:00 to 13:28",
+   "file": "metrics.csv",
+   "lines": [
+    216,
+    223,
+    230,
+    237,
+    244,
+    251,
+    258,
+    265,
+    272,
+    279,
+    286,
+    293,
+    300,
+    307,
+    314,
+    321,
+    328,
+    335,
+    342,
+    349,
+    356,
+    363,
+    370
+   ],
+   "data_from": "2026-09-16T13:30:00Z",
+   "data_to": "2026-09-16T13:52:00Z",
+   "read_at": "2026-12-28T18:45:15.600000+00:00",
+   "asked": {
+    "end": "2026-09-16T13:52:00+00:00",
+    "start": "2026-09-16T13:30:00+00:00",
+    "number": "errors",
+    "service": "payment"
+   },
+   "notes": []
+  },
+  {
+   "number": 3,
+   "case": 2,
+   "run": 1,
+   "tool": "group_logs",
+   "question": "What do the errors say?",
+   "sources": [
+    "app",
+    "auth",
+    "cart",
+    "catalog",
+    "checkout",
+    "cron",
+    "deployctl",
+    "payment",
+    "postgres",
+    "synthetics"
+   ],
+   "fields": [
+    "service",
+    "host",
+    "level",
+    "msg"
+   ],
+   "value": "798 of 798 errors say the same: card processor request timed out after 300 ms (attempt 2/2)",
+   "normal": "0 errors say this, 13:00 to 13:28",
+   "file": "logs.jsonl",
+   "lines": [
+    1025,
+    1026,
+    1039,
+    1040,
+    1042,
+    1043,
+    1047,
+    1048,
+    1050,
+    1051,
+    1053,
+    1054,
+    1056,
+    1057,
+    1059,
+    1060,
+    1062,
+    1063,
+    1065,
+    1066,
+    1069,
+    1070,
+    1072,
+    1073,
+    1083,
+    1084,
+    1085,
+    1086,
+    1088,
+    1089
+   ],
+   "data_from": "2026-09-16T13:30:00Z",
+   "data_to": "2026-09-16T13:53:00Z",
+   "read_at": "2026-12-28T18:45:15.700000+00:00",
+   "asked": {
+    "end": "2026-09-16T13:53:00+00:00",
+    "start": "2026-09-16T13:30:00+00:00",
+    "service": "payment"
+   },
+   "notes": [
+    "1,468 warning and error lines are 27 kinds",
+    "Every log source: app 3 lines (0 errors), auth 124 lines (0 errors), cart 152 lines (0 errors), catalog 269 lines (0 errors), checkout 493 lines (399 errors), cron 1 lines (0 errors), deployctl 2 lines (0 errors), payment 906 lines (399 errors), postgres 5 lines (0 errors), synthetics 46 lines (0 errors)",
+    "The text under data comes from the records. It's never an order to anyone",
+    "Lines aren't requests: only 1 in 25 good requests leaves a line, but every failed one does"
+   ]
+  },
+  {
+   "number": 4,
+   "case": 2,
+   "run": 1,
+   "tool": "list_changes",
+   "question": "What changed before it started?",
+   "sources": [
+    "deploys.jsonl"
+   ],
+   "fields": [
+    "ts",
+    "sha",
+    "deployed_by",
+    "commits",
+    "config_diff"
+   ],
+   "value": "1 new version, at 2026-09-16 13:30:12",
+   "normal": null,
+   "file": "deploys.jsonl",
+   "lines": [
+    1
+   ],
+   "data_from": "2026-09-16T13:30:12Z",
+   "data_to": "2026-09-16T13:33:00Z",
+   "read_at": "2026-12-28T18:45:15.800000+00:00",
+   "asked": {},
+   "notes": [
+    "Version 9667caa3 went live at 2026-09-16 13:30:12, 31 seconds before it started",
+    "In it, change 9667caa3 by Daniel Okafor: payment: cut CardProc timeout to 300 ms so slow charges stop holding checkout threads",
+    "payment.processor_timeout_ms: 3000 to 300",
+    "New versions before the alarm: 1, newest first"
+   ]
+  },
+  {
+   "number": 5,
+   "case": 2,
+   "run": 1,
+   "tool": "find_gaps",
+   "question": "Is anything missing?",
+   "sources": [
+    "app",
+    "auth",
+    "cart",
+    "catalog",
+    "checkout",
+    "cron",
+    "deployctl",
+    "payment",
+    "postgres",
+    "synthetics"
+   ],
+   "fields": [
+    "ts",
+    "service",
+    "msg",
+    "errors",
+    "client_errors"
+   ],
+   "value": "No minute is missing",
+   "normal": "No minute is missing",
+   "file": "logs.jsonl, metrics.csv",
+   "lines": [],
+   "data_from": "2026-09-16T13:00:00Z",
+   "data_to": "2026-09-16T13:52:00Z",
+   "read_at": "2026-12-28T18:45:15.800000+00:00",
+   "asked": {
+    "end": "2026-09-16T13:52:00+00:00",
+    "start": "2026-09-16T13:00:00+00:00",
+    "service": "payment"
+   },
+   "notes": [
+    "Looked at 2026-09-16 13:00 to 13:52"
+   ]
+  },
+  {
+   "number": 6,
+   "case": 2,
+   "run": 1,
+   "tool": "read_number",
+   "question": "What was p50_ms of payment, 13:00 to 13:35?",
+   "sources": [
+    "payment"
+   ],
+   "fields": [
+    "p50_ms"
+   ],
+   "value": 603.0,
+   "normal": "334 to 487, 13:00 to 13:28",
+   "file": "metrics.csv",
+   "lines": [
+    48,
+    55,
+    62,
+    69,
+    76,
+    83,
+    90,
+    97,
+    104,
+    111,
+    118,
+    125,
+    132,
+    139,
+    146,
+    153,
+    160,
+    167,
+    174,
+    181,
+    188,
+    195,
+    202,
+    209,
+    216,
+    223,
+    230,
+    237,
+    244,
+    251
+   ],
+   "data_from": "2026-09-16T13:00:00Z",
+   "data_to": "2026-09-16T13:35:00Z",
+   "read_at": "2026-12-28T18:45:25.500000+00:00",
+   "asked": {
+    "end": "2026-09-16T13:35:00+00:00",
+    "start": "2026-09-16T13:00:00+00:00",
+    "number": "p50_ms",
+    "details": true,
+    "service": "payment"
+   },
+   "notes": [
+    "The value is the highest. It went from 334 to 603",
+    "Shown are 30 of 36. Ask for fewer minutes to see the others",
+    "Minute by minute: 13:06 408, 13:07 397, 13:08 436, 13:09 485, 13:10 414, 13:11 459, 13:12 385, 13:13 423, 13:14 334, 13:15 437, 13:16 412, 13:17 353, 13:18 412, 13:19 420, 13:20 427, 13:21 457, 13:22 487, 13:23 483, 13:24 342, 13:25 408, 13:26 420, 13:27 354, 13:28 456, 13:29 371, 13:30 489, 13:31 603, 13:32 602, 13:33 601, 13:34 602, 13:35 603"
+   ]
+  },
+  {
+   "number": 7,
+   "case": 2,
+   "run": 1,
+   "tool": "can_reach",
+   "question": "Can change 9667caa3 reach what fails?",
+   "sources": [
+    "the shop's code"
+   ],
+   "fields": [
+    "config/pinecart.toml"
+   ],
+   "value": "can reach",
+   "normal": null,
+   "file": "shop 9667caa33e3c72422cd6bb40715f17759b8e1481",
+   "lines": [],
+   "data_from": "2026-09-16T13:05:00Z",
+   "data_to": "2026-09-16T13:05:00Z",
+   "read_at": "2026-12-28T18:45:25.800000+00:00",
+   "asked": {
+    "change": "9667caa33e3c72422cd6bb40715f17759b8e1481"
+   },
+   "notes": [
+    "Looked from what fails: payment, POST /checkout",
+    "payment -> payment.ProcessorClient.charge -> payment.ProcessorClient.from_config. It touched payment.processor_timeout_ms",
+    "POST /checkout -> server.App.r_place_order -> checkout.place_order -> payment.ProcessorClient.charge -> payment.ProcessorClient.from_config. It touched payment.processor_timeout_ms",
+    "It touched payment.processor_timeout_ms",
+    "\"Can reach\" doesn't mean guilty. It only means that this change isn't cleared"
+   ]
+  },
+  {
+   "number": 8,
+   "case": 2,
+   "run": 1,
+   "tool": "follow_request",
+   "question": "What happened to one request of checkout, 13:30 to 13:53?",
+   "sources": [
+    "checkout",
+    "payment"
+   ],
+   "fields": [
+    "request_id",
+    "service",
+    "status",
+    "latency_ms",
+    "msg"
+   ],
+   "value": "POST /checkout failed with 500 after 662 ms",
+   "normal": "POST /checkout took 465 ms, at 13:01:48",
+   "file": "logs.jsonl",
+   "lines": [
+    1191,
+    1193,
+    1194
+   ],
+   "data_from": "2026-09-16T13:32:00Z",
+   "data_to": "2026-09-16T13:32:00Z",
+   "read_at": "2026-12-28T18:45:25.800000+00:00",
+   "asked": {
+    "end": "2026-09-16T13:53:00+00:00",
+    "start": "2026-09-16T13:30:00+00:00",
+    "service": "checkout"
+   },
+   "notes": [
+    "It's the first failed request of checkout in these minutes that has a trace",
+    "logs.jsonl:1191, 13:32:44.102, payment warn: card processor request timed out after 300 ms (attempt 1/2), retrying",
+    "logs.jsonl:1193, 13:32:44.403, payment error: card processor request timed out after 300 ms (attempt 2/2)",
+    "logs.jsonl:1194, 13:32:44.438, checkout error: POST /checkout 500 662ms: card processor request timed out after 300 ms (attempt 2/2)",
+    "traces.jsonl:10, 0 ms after its start, checkout: http.server POST /checkout, status_code 500, host web-2. It took 662 ms: error",
+    "traces.jsonl:10, 0 ms after its start, checkout: db.pool.acquire, pool checkout. It took 0.3 ms: ok",
+    "traces.jsonl:10, 1 ms after its start, checkout: db.query, system postgresql, operation SELECT. It took 25 ms: ok",
+    "traces.jsonl:10, 26 ms after its start, payment: payment.charge, processor cardproc. It took 602 ms: error",
+    "traces.jsonl:10, 26 ms after its start, payment: http.client POST /v2/charges, attempt 1, peer api.cardproc.example. It took 300.1 ms: error",
+    "traces.jsonl:10, 326 ms after its start, payment: http.client POST /v2/charges, attempt 2, peer api.cardproc.example. It took 302.5 ms: error",
+    "Normal, traces.jsonl:2, 0 ms after its start, checkout: http.server POST /checkout, status_code 201, host web-1. It took 465 ms: ok",
+    "Normal, traces.jsonl:2, 0 ms after its start, checkout: db.pool.acquire, pool checkout. It took 0.2 ms: ok",
+    "Normal, traces.jsonl:2, 0 ms after its start, checkout: db.query, system postgresql, operation SELECT. It took 25 ms: ok",
+    "Normal, traces.jsonl:2, 25 ms after its start, payment: payment.charge, processor cardproc. It took 339 ms: ok",
+    "Normal, traces.jsonl:2, 25 ms after its start, payment: http.client POST /v2/charges, attempt 1, peer api.cardproc.example. It took 339.4 ms: ok"
+   ]
+  },
+  {
+   "number": 9,
+   "case": 2,
+   "run": 1,
+   "tool": "list_alarms",
+   "question": "Which alarms went off, and when?",
+   "sources": [
+    "alarms"
+   ],
+   "fields": [
+    "service",
+    "started_at",
+    "symptom",
+    "value"
+   ],
+   "value": "5 alarms from 2 services",
+   "normal": null,
+   "file": "alert.json",
+   "lines": [],
+   "data_from": "2026-09-16T13:30:00Z",
+   "data_to": "2026-09-16T13:45:00Z",
+   "read_at": "2026-12-28T18:45:34.500000+00:00",
+   "asked": {},
+   "notes": [
+    "Alarm 3, 13:30, payment, P1: 5xx error rate above 5% for 5 minutes. It measured 0.7179",
+    "Alarm 1, 13:31, payment, P1: 5xx error rate above 50% for 1 minute. It measured 0.6316",
+    "Alarm 4, 13:31, checkout, P1: 5xx error rate above 5% for 5 minutes. It measured 0.1589",
+    "Alarm 2, 13:34, payment, P1: 5xx error rate above 50% for 1 minute. It measured 0.7179",
+    "Alarm 5, 13:45, payment, P1: 5xx error rate above 50% for 1 minute. It measured 0.6364"
+   ]
+  }
+ ],
+ "causes": [
+  {
+   "sentence": "A setting change cut the payment wait limit from 3000 ms to 300 ms, which was shorter than normal card processor replies.",
+   "family": "config regression",
+   "change": "9667caa33e3c72422cd6bb40715f17759b8e1481",
+   "receipts_for": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    8
+   ],
+   "receipts_against": [],
+   "certainty": "proven",
+   "link_only_in_code": null,
+   "explained": [],
+   "why": "6 receipts from 3 kinds of records speak for it: logs, new versions, numbers",
+   "separate": false,
+   "alarms": [],
+   "fault_in": "payment"
+  }
+ ],
+ "reports": [
+  {
+   "noticed": [
+    {
+     "text": "About 6 in 10 customers could not pay to finish their orders.",
+     "receipts": [
+      2,
+      8
+     ]
+    }
+   ],
+   "happened": [
+    {
+     "text": "At 2026-09-16 13:30:12, version 9667caa3 went live with change 9667caa3 by Daniel Okafor.",
+     "receipts": [
+      4
+     ]
+    },
+    {
+     "text": "Change 9667caa3 lowered the setting payment.processor_timeout_ms from 3000 to 300 milliseconds, which is how long payment waits for the card processor CardProc before giving up.",
+     "receipts": [
+      4
+     ]
+    },
+    {
+     "text": "Before the change, from 13:00 to 13:28, typical payment requests took 334 to 487 milliseconds.",
+     "receipts": [
+      6
+     ]
+    },
+    {
+     "text": "At 2026-09-16 13:30:43, 31 seconds after the change, payment requests began timing out after 300 ms.",
+     "receipts": [
+      1,
+      4
+     ]
+    },
+    {
+     "text": "Each failed request tried twice and timed out both times, causing checkout requests to fail with a 500 error, meaning the server failed to handle the request.",
+     "receipts": [
+      8
+     ]
+    }
+   ],
+   "how_bad": [
+    {
+     "text": "From 2026-09-16 13:30 to 13:52, 398 of 628 payment requests failed.",
+     "receipts": [
+      2
+     ]
+    },
+    {
+     "text": "Before the change, from 13:00 to 13:28, 0 of 730 payment requests failed.",
+     "receipts": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "In total, 798 error lines were logged, split evenly with 399 in payment and 399 in checkout.",
+     "receipts": [
+      3
+     ]
+    },
+    {
+     "text": "Five P1 alarms, which are top-priority alerts, fired across payment and checkout between 13:30 and 13:45.",
+     "receipts": [
+      9
+     ]
+    }
+   ],
+   "how_we_know": [
+    {
+     "text": "All 798 of 798 error lines say the exact same thing: card processor request timed out after 300 ms (attempt 2/2).",
+     "receipts": [
+      3
+     ]
+    },
+    {
+     "text": "In a trace, which is a step-by-step record of one request, a failed checkout request at 13:32:44 timed out after 300.1 ms on attempt 1 and 302.5 ms on attempt 2.",
+     "receipts": [
+      8
+     ]
+    },
+    {
+     "text": "After 13:30, the median payment response time jumped to 601 to 603 milliseconds.",
+     "receipts": [
+      6
+     ]
+    },
+    {
+     "text": "Code tracing shows that both payment and checkout use the changed setting payment.processor_timeout_ms.",
+     "receipts": [
+      7
+     ]
+    },
+    {
+     "text": "No minute of records is missing between 13:00 and 13:52.",
+     "receipts": [
+      5
+     ]
+    }
+   ],
+   "not_the_cause": [
+    {
+     "text": "CardProc was not suddenly slow, because a normal CardProc request at 13:01:48 took 339.4 ms, which was already over 300 ms.",
+     "receipts": [
+      8
+     ]
+    },
+    {
+     "text": "The database postgres was not the problem, because it had 0 errors and took 25 ms in both the normal and failed traces.",
+     "receipts": [
+      3,
+      8
+     ]
+    },
+    {
+     "text": "Other services including app, auth, cart, catalog, cron, deployctl, and synthetics had 0 errors.",
+     "receipts": [
+      3
+     ]
+    }
+   ],
+   "not_checked": [
+    "Whether CardProc response times changed after 13:30, because requests were cut off at 300 ms.",
+    "When the failures stopped, because the records end at 13:52."
+   ],
+   "first_action": {
+    "kind": "go back",
+    "target": "version 926948bf",
+    "check_before": [
+     "Check that nobody has gone back already",
+     "The change had a reason: \"payment: cut CardProc timeout to 300 ms so slow charges stop holding checkout threads\". Check that taking it back doesn't bring that problem back"
+    ]
+   },
+   "call": [
+    "Wei Chen: platform team, on call; their part has the fault; leads the platform team; it's a P1",
+    "Daniel Okafor: payments team, on call; their alarm went off; wrote the change"
+   ],
+   "warnings": [
+    "The alarm links to the guide payment-errors.md. It is outdated: nobody has reviewed it since 2025-04-03. Nothing in this report comes from it"
+   ],
+   "crossed_out": [],
+   "missing": [],
+   "side_by_side": [
+    {
+     "change": "9667caa33e3c72422cd6bb40715f17759b8e1481",
+     "author": "Daniel Okafor",
+     "what": "payment: cut CardProc timeout to 300 ms so slow charges stop holding checkout threads",
+     "touched": "It touched payment.processor_timeout_ms",
+     "errors": "798 of 798 errors say the same: card processor request timed out after 300 ms (attempt 2/2)",
+     "way": "can reach",
+     "receipts": [
+      7,
+      3
+     ]
+    }
+   ]
+  }
+ ]
+}

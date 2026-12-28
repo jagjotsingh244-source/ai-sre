@@ -1,7 +1,8 @@
 """One API for all: the page and the terminal ask these same addresses, so they can't say different things."""
 
 import json
-from typing import Annotated, Any
+import re
+from typing import Annotated, Any, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -14,9 +15,12 @@ from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.receipts.make import Receipts
-from aisre.timeline.live import live
+from aisre.timeline.live import Shelf, live
+from aisre.timeline.live import replay as play_again
+from aisre.timeline.saved import Saved
 
 LONGEST_ALARM = 1_000_000  # bytes
+NUMBER = re.compile(r"[0-9]{1,18}")  # what fits into the database
 
 router = APIRouter(prefix="/api")
 
@@ -31,10 +35,23 @@ async def sent_alarm(request: Request) -> Any:
         raise AlarmRefused(["this isn't an alarm I can read"]) from None
 
 
-def known_case(number: int, request: Request) -> Case:
-    if case := request.app.state.store.case(number):
-        return case
-    raise HTTPException(404, f"There's no case {number}")
+class Found(NamedTuple):
+    case: Case
+    shelf: Shelf
+
+
+def known(name: str, request: Request) -> Found:
+    """A number is a case in the database. A name such as INC-010 is one of the saved ones, and needs no database."""
+    state = request.app.state
+    if (number := state.saved.number(name)) is not None:
+        return Found(state.saved.case(number), state.saved)
+    if NUMBER.fullmatch(name) and (case := state.store.case(int(name))):
+        return Found(case, state.store)
+    raise HTTPException(404, f"There's no case {name[:20]}")
+
+
+def known_case(found: Found = Depends(known)) -> Case:
+    return found.case
 
 
 @router.post("/cases", status_code=201, dependencies=[Depends(needs_passcode)])
@@ -53,16 +70,25 @@ def list_the_cases(request: Request) -> list[Case]:
     return request.app.state.store.cases()
 
 
-@router.get("/cases/{number}")
-def read_a_case(request: Request, case: Case = Depends(known_case)) -> dict:
-    store = request.app.state.store
-    return {"case": case, "steps": store.steps(case.number), "receipts": store.receipts(case.number),
-            "causes": store.causes(case.number), "reports": store.reports(case.number)}
+@router.get("/cases/{name}")
+def read_a_case(name: str, found: Found = Depends(known)) -> dict:
+    case, shelf = found
+    return {"case": case, "steps": shelf.steps(case.number), "receipts": shelf.receipts(case.number),
+            "causes": shelf.causes(case.number), "reports": shelf.reports(case.number),
+            **({"recorded": shelf.recorded(name)} if isinstance(shelf, Saved) else {})}
 
 
-def known_receipt(receipt: int, request: Request, case: Case = Depends(known_case)) -> Receipt:
-    if found := next((one for one in request.app.state.store.receipts(case.number) if one.number == receipt), None):
-        return found
+@router.get("/saved")
+def the_saved_cases(request: Request) -> list[dict]:
+    """The nine practice incidents of one real run. Anybody can watch them again."""
+    saved = request.app.state.saved
+    return [{"name": name, "case": saved.case(saved.number(name)), "recorded": saved.recorded(name)} for name in saved.names()]
+
+
+def known_receipt(receipt: int, found: Found = Depends(known)) -> Receipt:
+    case, shelf = found
+    if one := next((one for one in shelf.receipts(case.number) if one.number == receipt), None):
+        return one
     raise HTTPException(404, f"There's no receipt {receipt} in case {case.number}")
 
 
@@ -73,7 +99,7 @@ def desk_of(request: Request, case: Case = Depends(known_case)) -> Receipts:
         raise HTTPException(409, str(no)) from None
 
 
-@router.get("/cases/{number}/receipts/{receipt}")
+@router.get("/cases/{name}/receipts/{receipt}")
 def open_a_receipt(one: Receipt = Depends(known_receipt), desk: Receipts = Depends(desk_of)) -> dict:
     """The receipt with the real lines it points to."""
     try:
@@ -82,24 +108,27 @@ def open_a_receipt(one: Receipt = Depends(known_receipt), desk: Receipts = Depen
         raise HTTPException(409, str(no)) from None
 
 
-@router.post("/cases/{number}/receipts/{receipt}/again")
+@router.post("/cases/{name}/receipts/{receipt}/again")
 def measure_a_receipt_again(one: Receipt = Depends(known_receipt), desk: Receipts = Depends(desk_of)) -> dict:
     """Anybody may ask. It only reads, costs nothing and saves nothing."""
     result, fresh = desk.measured_again(one)
     return {"result": result, "value": hide(fresh.value) if fresh else None}
 
 
-@router.get("/cases/{number}/live")
-def watch_a_case(request: Request, case: Case = Depends(known_case), after: Annotated[int, Query(ge=0)] = 0) -> StreamingResponse:
-    """after: the last step the page already has. It gets the missed ones first, then the live ones."""
+@router.get("/cases/{name}/live")
+def watch_a_case(found: Found = Depends(known), after: Annotated[int, Query(ge=0)] = 0, replay: bool = False) -> StreamingResponse:
+    """after: the last step the page already has. It gets the missed ones first, then the live ones. replay: a finished case once more, step by step."""
+    case, shelf = found
+    play = play_again if replay and case.state not in ("waiting", "working") else live
     # no-transform and the second one: nobody on the way may collect the steps and send them in one go
-    return StreamingResponse(live(request.app.state.store, case.number, after), media_type="text/event-stream",
+    return StreamingResponse(play(shelf, case.number, after), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 
-@router.post("/cases/{number}/start", status_code=202, dependencies=[Depends(needs_passcode)])
-def start_a_stopped_case_again(request: Request, case: Case = Depends(known_case)) -> dict:
-    if not request.app.state.store.start_again(case.number):
+@router.post("/cases/{name}/start", status_code=202, dependencies=[Depends(needs_passcode)])
+def start_a_stopped_case_again(request: Request, found: Found = Depends(known)) -> dict:
+    case, shelf = found
+    if isinstance(shelf, Saved) or not request.app.state.store.start_again(case.number):
         raise HTTPException(409, "Only a stopped case can be started again")
     request.app.state.worker.ring()
     return {"number": case.number}
