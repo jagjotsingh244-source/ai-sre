@@ -56,8 +56,8 @@ test('the menu waits for the real alarms, so it never starts on the broken one',
   expect(show({ signedIn: true, alarms: [] })).not.toContain('<select')
 })
 
-test('it says what is still missing', () => {
-  expect(show({})).toContain('doesn&#x27;t name the cause yet')
+test('it says what a case does', () => {
+  expect(show({})).toContain('every claim links to its receipt')
 })
 
 test('what the AI has cost today and in the whole project', () => {

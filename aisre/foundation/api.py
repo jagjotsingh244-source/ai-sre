@@ -7,10 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from aisre.dashboard.doors import needs_passcode, read_up_to
-from aisre.foundation.forms import Case
+from aisre.foundation.cases import open_desk
+from aisre.foundation.forms import Case, Receipt
 from aisre.foundation.privacy import hide
+from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.receipts.make import Receipts
 from aisre.timeline.live import live
 
 LONGEST_ALARM = 1_000_000  # bytes
@@ -55,6 +58,35 @@ def read_a_case(request: Request, case: Case = Depends(known_case)) -> dict:
     store = request.app.state.store
     return {"case": case, "steps": store.steps(case.number), "receipts": store.receipts(case.number),
             "causes": store.causes(case.number), "reports": store.reports(case.number)}
+
+
+def known_receipt(receipt: int, request: Request, case: Case = Depends(known_case)) -> Receipt:
+    if found := next((one for one in request.app.state.store.receipts(case.number) if one.number == receipt), None):
+        return found
+    raise HTTPException(404, f"There's no receipt {receipt} in case {case.number}")
+
+
+def desk_of(request: Request, case: Case = Depends(known_case)) -> Receipts:
+    try:
+        return open_desk(case, request.app.state.settings)
+    except Refused as no:
+        raise HTTPException(409, str(no)) from None
+
+
+@router.get("/cases/{number}/receipts/{receipt}")
+def open_a_receipt(one: Receipt = Depends(known_receipt), desk: Receipts = Depends(desk_of)) -> dict:
+    """The receipt with the real lines it points to."""
+    try:
+        return {"receipt": one, "lines": desk.lines(one)}
+    except Refused as no:
+        raise HTTPException(409, str(no)) from None
+
+
+@router.post("/cases/{number}/receipts/{receipt}/again")
+def measure_a_receipt_again(one: Receipt = Depends(known_receipt), desk: Receipts = Depends(desk_of)) -> dict:
+    """Anybody may ask. It only reads, costs nothing and saves nothing."""
+    result, fresh = desk.measured_again(one)
+    return {"result": result, "value": hide(fresh.value) if fresh else None}
 
 
 @router.get("/cases/{number}/live")

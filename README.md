@@ -6,7 +6,7 @@ When an online shop breaks, this agent finds out why, and proves it. It works li
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
-It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. Then it takes the same five measurements every time: when it started, how many requests fail, what the errors say, what changed and what's missing. Each one becomes a receipt with its number, what's normal and the exact lines, and is measured twice before anyone sees it. Then the AI (Gemini Hydrogen) picks what to measure next, up to ten more tests, and says before each one what it could show. It can't finish before one test could have proven its favourite cause wrong. Code counts its time, its calls and its money, and all its tools only read. You watch every step arrive live on the page, with its seconds and its real cost. It can't name the cause yet: the judge that weighs the receipts comes next.
+It's still being built. So far it takes an alarm, checks it, hides personal data and opens one case for it, even if the same alarm comes twice. Then it takes the same five measurements every time: when it started, how many requests fail, what the errors say, what changed and what's missing. Each one becomes a receipt with its number, what's normal and the exact lines, and is measured twice before anyone sees it. Then the AI (Gemini Hydrogen) picks what to measure next, up to ten more tests, and says before each one what it could show. It can't finish before one test could have proven its favourite cause wrong. Code counts its time, its calls and its money, and all its tools only read. You watch every step arrive live on the page, with its seconds and its real cost. A second AI call, the judge, sees only the receipts, never what the first one believes. It ranks up to three causes with proof for and against, or says "can't tell". Plain code refuses every claim without a receipt that was made in this case, and puts the report together: what customers noticed, what happened, one suggested first action and who to call that day. Every claim opens its receipt with the real lines and a "Measure again" button. Still missing: code that measures every number again before you see it, and that counts whether the proof is enough. So don't trust a blamed change yet.
 
 ## Run it
 
@@ -36,6 +36,12 @@ See what happens when the AI breaks, never stops, takes too long or is down. The
 
 ```bash
 uv run python -m aisre.proof.try_it down
+```
+
+Run a whole case with the real AI and read the answer in the terminal. It costs about $0.10, and its database is thrown away afterwards:
+
+```bash
+uv run python -m aisre.foundation.answer INC-010
 ```
 
 The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.

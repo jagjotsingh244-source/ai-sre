@@ -166,17 +166,17 @@ test('the AI is down: it says so at the top, the receipts stay, and it can go on
   await last().get('case', { ...one, state: 'stopped' })
   expect(document.querySelector('.banner').textContent).toContain("The AI didn't answer, so there's no cause")
   expect(text()).toContain('Question 1?')
-  expect(document.querySelector('button').textContent).toBe('Try again')
+  expect(document.querySelector('.button').textContent).toBe('Try again')
 })
 
-test('investigated: it is not shown as a failure, and there is nothing to try again', async () => {
+test('investigated and then cut off: it is not shown as a failure, and it can go on to the judge', async () => {
   await open()
   await last().get('step', measured(1, 1))
   await last().get('step', step(2, { kind: 'investigated', text: 'Done investigating. The AI picked 4 tests' }))
   await last().get('case', { ...one, state: 'stopped' })
   expect(document.querySelector('.thought').textContent).toContain('Done investigating')
   expect(document.querySelector('.banner')).toBeNull()
-  expect(document.querySelector('button')).toBeNull()
+  expect(document.querySelector('.button').textContent).toBe('Try again')
 })
 
 test('started again: the 3 minutes count from there, the money and the tests count from the beginning', async () => {

@@ -121,3 +121,18 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
   .narrow { margin: 24px auto; }
   .meters { grid-template-columns: 1fr; gap: 12px; }
 }
+
+/* The answer and its receipts */
+.big { font-size: 19px; line-height: 1.45; margin-top: 8px; }
+.why { font-size: 16px; } .why > * + * { margin-top: 18px; } .why p { max-width: 75ch; } .case .why h2 { margin-bottom: 2px; }
+.why s { color: var(--bad-ink); }
+.chip { font: 600 11.5px/1 var(--mono); padding: 4px 6px 3px; margin: 0 1px; border: 1px solid #a7b3ac; border-bottom-style: dashed; background: #f6f8f6; color: var(--ink); border-radius: 2px 2px 0 0; vertical-align: 2px; letter-spacing: 0; cursor: pointer; }
+.chip:hover, .chip.open { background: var(--pine); border-color: var(--pine); color: #fff; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.block { border: 1px solid var(--line); padding: 18px 20px; } .block > * + * { margin-top: 10px; }
+.dots { margin: 0; padding-left: 18px; } .dots li + li { margin-top: 4px; }
+.back .linklike { color: var(--on-desk); }
+.slip > * + * { margin-top: 8px; } .slip .got { font-size: 19px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.slip dl { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; margin: 0; overflow-wrap: anywhere; } .slip dt { color: var(--ink-2); } .slip dd { margin: 0; }
+.slip pre { font: 11.5px/1.5 var(--mono); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8f6; padding: 7px 9px; }
+.slip pre i { display: block; font-style: normal; color: var(--ink-2); }

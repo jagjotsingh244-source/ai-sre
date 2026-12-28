@@ -1,6 +1,6 @@
 """A door with a fake AI behind it, and one whole case that uses it."""
 
-from aisre.foundation.cases import work_on
+from aisre.foundation.cases import look_into
 from aisre.foundation.forms import Form, Text
 from aisre.gateway.door import Door
 from tests.step2.practice import alarm
@@ -23,11 +23,12 @@ def ask(store, settings, ai, seconds=60, text="What do you see?", job="investiga
 
 
 def run(store, settings, ai, name="INC-010"):
-    """One whole case, or the same one again."""
+    """One case up to the end of its investigation, or the same one again. The judge has its own tests in step 5."""
     case, _ = store.add_case(alarm(name))
     if case.state == "stopped":
         assert store.start_again(case.number)
-    store.set_state(case.number, work_on(store.take_next(), store, settings, ai))
+    look_into(store.take_next(), store, settings, ai)
+    store.set_state(case.number, "stopped")
     return case.number
 
 
