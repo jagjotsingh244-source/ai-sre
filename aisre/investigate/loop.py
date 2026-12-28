@@ -49,7 +49,7 @@ class Investigation:
             why = self._cut(str(limit))
         steps = self._store.steps(self._case.number)
         self._note(INVESTIGATED, f"{why}. The AI picked {picked(steps)} test{'s' * (picked(steps) != 1)}, and there are "
-                                 f"{len(self._store.receipts(self._case.number))} receipts. The part that names the cause from them isn't built yet")
+                                 f"{len(self._store.receipts(self._case.number))} receipts")
 
     def _note(self, kind: str, text: str) -> None:
         self._store.add_step(self._case.number, kind, seconds=0, text=text)
