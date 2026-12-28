@@ -54,9 +54,11 @@ def test_an_incident_outside_the_nine_is_refused(tmp_path):
         run_all.main(["--only", "INC-999", "--results", str(tmp_path / "r.jsonl")])
 
 
-def test_the_storm_plays_back_for_free_and_ends_right(tmp_path):
-    """What the real AI said about INC-008 once. If the code changes so that it no longer fits, this shows it."""
+@pytest.mark.parametrize("incident", NAMES)
+def test_all_nine_play_back_for_free_and_end_right(tmp_path, incident):
+    """What the real AI said once. If the code changes so that it no longer fits, this shows it."""
     results = tmp_path / "results.jsonl"
-    assert run_all.main(["--only", "INC-008", "--results", str(results)]) == 0
+    assert run_all.main(["--only", incident, "--results", str(results)]) == 0
     row = json.loads(results.read_text())
-    assert (row["mark"], len(row["causes"]), row["usd_paid"]) == ("right", 3, 0)
+    assert (row["mark"], row["usd_paid"]) == ("right", 0)
+    assert incident != "INC-008" or len(row["causes"]) == 3
