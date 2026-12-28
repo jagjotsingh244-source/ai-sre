@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     google_project: str = "pinecart-ai-sre"
     ai_model: str = "gemini-4-hydrogen"
     ai_thinking: str = "medium"
+    ai_models: dict[str, str] = {}  # another model for one job, such as {"judge": "..."}. It needs a price below
+    k_service: str | None = None  # Cloud Run sets this. So it's there on the live server, and nowhere else
 
     # One case
     case_seconds: int = 180
@@ -41,6 +43,7 @@ class Settings(BaseSettings):
     ai_tries: int = 3
     ai_waits_seconds: tuple[int, ...] = (2, 4)
     ai_calls_per_case: int = 15
+    ai_longest_answer: int = 8000  # tokens, with its thinking. The longest in chat A had 6,409
 
     # Money, in dollars
     usd_per_case: float = 0.25
@@ -48,6 +51,8 @@ class Settings(BaseSettings):
     usd_for_project: float = 20
     usd_already_spent: float = 4.12
     usd_warn_at: float = 15
+    # For a million tokens: new ones in, repeated ones in, and out
+    usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5)}
 
     # What an alarm may name: the six parts of the shop, the database, the load balancer and the machines
     known_services: frozenset[str] = frozenset({

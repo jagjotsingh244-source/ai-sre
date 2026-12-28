@@ -1,0 +1,62 @@
+"""A fake AI. It stands in for the real one at its door and plays back saved answers, good and broken ones. It needs no key and costs nothing."""
+
+import json
+import time
+from collections.abc import Callable, Iterable, Iterator
+from itertools import count
+from typing import Any
+
+from aisre.gateway.door import NoAnswer, Question, Reply
+from aisre.gateway.gemini import problem
+
+Answer = Reply | NoAnswer | Callable[[], Reply]
+
+
+def good(form: Any, tokens_in: int = 1000, tokens_out: int = 100, tokens_cached: int = 0) -> Reply:
+    return Reply(json.dumps(form), "done", tokens_in, tokens_cached, tokens_out)
+
+
+def broken(text: str = '{"favourite": "half an ans') -> Reply:
+    return Reply(text, "done", 1000, 0, 100)
+
+
+def refused() -> Reply:
+    return Reply("", "refused", 1000, 0, 0)
+
+
+def cut_off() -> Reply:
+    return Reply('{"favourite": "', "cut off", 1000, 0, 8000)
+
+
+def down(code: int = 503) -> NoAnswer:
+    return problem(code)
+
+
+def slow(seconds: float, then: Reply | None = None) -> Callable[[], Reply]:
+    def answer() -> Reply:
+        time.sleep(seconds)
+        return then or good({})
+    return answer
+
+
+def endless(tests: int = 3, **more: Any) -> Iterator[Reply]:
+    """Never finishes, and always wants to measure something new."""
+    for number in count():
+        yield good({"favourite": "The next test will show it", "done": False, "tests": [
+            {"tool": "search_logs", "service": "checkout", "words": f"word{number * tests + one}", "could_show": "Something, at last"}
+            for one in range(tests)]}, **more)
+
+
+class FakeAI:
+    def __init__(self, answers: Iterable[Answer]) -> None:
+        self._answers = iter(answers)
+        self.questions: list[Question] = []
+
+    def __call__(self, question: Question, seconds: float) -> Reply:
+        self.questions.append(question)
+        answer = next(self._answers, None)
+        if answer is None:
+            raise AssertionError("the fake AI has no answer left")
+        if isinstance(answer, NoAnswer):
+            raise answer
+        return answer if isinstance(answer, Reply) else answer()
