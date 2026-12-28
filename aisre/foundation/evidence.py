@@ -12,7 +12,6 @@ import argparse
 import json
 import re
 import sys
-from datetime import UTC, datetime
 
 from aisre.changes.history import list_changes, read_change
 from aisre.changes.reach import can_reach
@@ -23,17 +22,11 @@ from aisre.foundation.settings import Settings, load_settings
 from aisre.intake.clock import freeze
 from aisre.intake.records import find_records
 from aisre.investigate.first_look import first_look
-from aisre.receipts.make import Receipts
+from aisre.receipts.make import Receipts, where_it_fails
 from aisre.tools.gaps import find_gaps
-from aisre.tools.logs import failing_pages, group_logs, search_logs
+from aisre.tools.logs import group_logs, search_logs
 from aisre.tools.numbers import read_number
 from aisre.tools.records import Records
-
-
-def where_it_fails(alarm: Alarm, records: Records) -> list[str]:
-    """The pages the error lines name. A service without such lines counts as a whole, such as one with wrong amounts."""
-    services = dict.fromkeys(alert.service for alert in alarm.alerts)
-    return list(dict.fromkeys(page for service in services for page in failing_pages(records, service) or [service]))
 
 
 def _question(words: list[str]) -> argparse.Namespace:
@@ -61,15 +54,6 @@ def _question(words: list[str]) -> argparse.Namespace:
     five.add_argument("--change", metavar="NUMBER=VALUE", help="change one on purpose, to see that measuring again catches it")
     five.add_argument("--records", default=argparse.SUPPRESS)
     return parser.parse_args(words)
-
-
-def _time(text: str | None, day: datetime) -> datetime | None:
-    if text is None:
-        return None
-    try:
-        return datetime.fromisoformat(text if "-" in text else f"{day:%Y-%m-%d} {text}").replace(tzinfo=UTC)
-    except ValueError:
-        raise Refused(f"I can't read the time {text}. Write HH:MM, or YYYY-MM-DD HH:MM, in UTC") from None
 
 
 def _text(value: object) -> str:
@@ -128,8 +112,8 @@ def main(words: list[str], settings: Settings) -> int:
         alarm = Alarm.model_validate(json.loads(file.read_text()))
         folder = find_records(alarm, settings.incidents_folder, asked.records)
         records, clock = Records(folder, alarm, settings), freeze(alarm, folder)
-        shop, day = Shop(settings.shop_folder, clock.live_version), records.trouble
-        times = [_time(getattr(asked, name, None), day) for name in ("start", "end")]
+        shop = Shop(settings.shop_folder, clock.live_version)
+        times = [text and records.time(text) for text in (getattr(asked, name, None) for name in ("start", "end"))]
         if asked.tool == "receipts":
             show_receipts(Receipts(alarm, folder, clock.at, clock.live_version, settings), asked.change)
             return 0

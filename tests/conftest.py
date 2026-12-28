@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 
 from aisre.foundation.app import create_app
 from aisre.foundation.settings import Settings
+from aisre.gateway import gemini
+from aisre.gateway.door import NoAnswer
 
 PASSCODE = "a-long-test-passcode"
 
@@ -17,6 +19,15 @@ PASSCODE = "a-long-test-passcode"
 @pytest.fixture
 def settings(database):
     return Settings(_env_file=None, passcode=PASSCODE, database_url=database)
+
+
+@pytest.fixture(autouse=True)
+def no_real_ai(monkeypatch):
+    """No test may ask the real AI: it costs money. Without a fake one, the AI is simply down."""
+    def nobody(*_):
+        raise NoAnswer("the tests have no AI", again=False)
+
+    monkeypatch.setattr(gemini, "_send", nobody)
 
 
 @pytest.fixture

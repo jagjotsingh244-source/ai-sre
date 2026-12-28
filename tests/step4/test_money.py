@@ -14,6 +14,7 @@ from tests.step4.practice import ask, kinds, run
 def used(store, usd, tokens=10, name="INC-007", days_ago=0, database=None):
     """A step of another case that cost this much."""
     case, _ = store.add_case(alarm(name))
+    store.set_state(case.number, "can't tell")
     if days_ago:
         with psycopg.connect(database) as db:
             db.execute("insert into steps values (%s, 1, 'asked the AI', now() - %s * interval '1 day', 1, %s, %s)", [case.number, days_ago, tokens, usd])

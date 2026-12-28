@@ -16,6 +16,18 @@ class Measured(NamedTuple):
     seconds: float
 
 
+def measure(receipts: Receipts, question: str, tool: str, asked: dict) -> Measured:
+    """A receipt, or the reason why there is none."""
+    began, receipt, reason = time.monotonic(), None, None
+    try:
+        receipt = receipts.measure(question, tool, **asked)
+    except Refused as no:
+        reason = str(no)
+    except Exception as error:
+        reason = type(error).__name__  # only the kind: its text could hold a customer's data
+    return Measured(question, receipt, reason, time.monotonic() - began)
+
+
 def _questions(receipts: Receipts) -> list[tuple[str, str, dict]]:
     """Everything starts at the first bad minute. If there's none, all the minutes count."""
     start, records = receipts.start, receipts.records
@@ -37,13 +49,5 @@ def _questions(receipts: Receipts) -> list[tuple[str, str, dict]]:
 def first_look(receipts: Receipts, already: Set[str] = frozenset()) -> Iterator[Measured]:
     """One after the other, so each can be shown as it happens. One that fails is "not checked", and the others go on."""
     for question, tool, asked in _questions(receipts):
-        if question in already:
-            continue
-        began, receipt, reason = time.monotonic(), None, None
-        try:
-            receipt = receipts.measure(question, tool, **asked)
-        except Refused as no:
-            reason = str(no)
-        except Exception as error:
-            reason = type(error).__name__  # only the kind: its text could hold a customer's data
-        yield Measured(question, receipt, reason, time.monotonic() - began)
+        if question not in already:
+            yield measure(receipts, question, tool, asked)

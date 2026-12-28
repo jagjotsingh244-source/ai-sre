@@ -11,12 +11,6 @@ Work = Callable[[Case, Store], State]
 RETRY_SECONDS = 5
 
 
-def only_open(case: Case, store: Store) -> State:
-    """Until step 3 there's nothing that measures. So the case is saved, and then says that it stopped."""
-    store.add_step(case.number, "case opened", seconds=0)
-    return "stopped"
-
-
 class Worker(threading.Thread):
     def __init__(self, store: Store, work: Work) -> None:
         super().__init__(daemon=True, name="worker")

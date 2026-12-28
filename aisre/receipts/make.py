@@ -10,7 +10,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
 
-from aisre.changes.history import list_changes
+from aisre.changes.history import list_changes, read_change
+from aisre.changes.reach import can_reach
 from aisre.changes.shop import Shop
 from aisre.foundation.forms import LONGEST_TEXT, Alarm, Answer, Receipt
 from aisre.foundation.privacy import hide
@@ -18,9 +19,11 @@ from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, find_start, shares, too_late
 from aisre.tools.gaps import find_gaps
-from aisre.tools.logs import errors_by_text, group_logs, kind_of, says
-from aisre.tools.numbers import read_number
+from aisre.tools.logs import LEVELS, errors_by_text, failing_pages, group_logs, kind_of, says, search_logs
+from aisre.tools.numbers import NUMBERS, read_number
 from aisre.tools.records import Records, minute_of, minutes_between, span_text, spans
+
+__all__ = ["LEVELS", "NUMBERS", "TOOLS", "Again", "Receipts", "where_it_fails"]  # whoever measures needs no other door to the tools
 
 Again = Literal["same", "different", "gone"]
 NO_BEFORE = "Nobody can say what's normal here, because no first bad minute was found"
@@ -101,8 +104,11 @@ def _headline(answer: Answer, number: str) -> float | str | None:
     return answer.notes[0] if number in ("errors", "error_rate") and answer.value is not None else answer.value
 
 
-def _the_number(desk: Receipts, service: str, number: str, start: datetime | None = None, end: datetime | None = None) -> Found:
+def _the_number(desk: Receipts, service: str, number: str, start: datetime | None = None, end: datetime | None = None, details: bool = False) -> Found:
     answer = read_number(desk.records, service, number, start, end)
+    if details and answer.rows:
+        each = ", ".join(f"{row['minute'][11:]} {row['value'] if isinstance(row['value'], str) else format(row['value'], 'g')}" for row in answer.rows)
+        answer = answer.model_copy(update={"notes": [*answer.notes, f"Minute by minute: {each}"]})
     value = _headline(answer, number)
     answer = answer.model_copy(update={"notes": [note for note in answer.notes if note != value]})  # not twice
     if desk.start is None:
@@ -144,10 +150,13 @@ def _when_it_started(desk: Receipts, services: list[str]) -> Found:
                  f"{_headline(before, 'errors')}, {_hours(start.normal)}", found + notes)
 
 
-def _what_errors_say(desk: Receipts, service: str, start: datetime | None = None, end: datetime | None = None) -> Found:
-    """All sources, not only those of the alarm."""
+def _what_errors_say(desk: Receipts, service: str, start: datetime | None = None, end: datetime | None = None, details: bool = False) -> Found:
+    """All sources, not only those of the alarm. In detail it also shows every group, with the warnings."""
     records = desk.records
     answer = group_logs(records, service, start, end)
+    if details:
+        groups = [f"{row['count']:,} times, {row['source']} {row['level']}, {row['first'][11:19]} to {row['last'][11:19]}, logs.jsonl:{row['line']}: {row['data']}" for row in answer.rows]
+        answer = answer.model_copy(update={"notes": [*groups, *answer.notes]})
     errors = errors_by_text(records, answer.data_from, answer.data_to)
     total = sum(len(lines) for lines in errors.values())
     lines_in = {minute_of(line.at) for line in records.logs}
@@ -206,7 +215,39 @@ def _what_is_missing(desk: Receipts, service: str, start: datetime | None = None
     return Found(answer, answer.notes[0] if answer.value is not None else None, "No minute is missing", notes + answer.notes[1:])
 
 
+def _which_lines(desk: Receipts, service: str, start: datetime | None = None, end: datetime | None = None, **filters: str) -> Found:
+    answer = search_logs(desk.records, service, start, end, **filters)
+    count = lambda found: f"{found.total:,} line{'' if found.total == 1 else 's'}"
+    notes = [f"logs.jsonl:{row['line']}, {row['time'][11:19]}, {row['source']} {row['level']}: {row['data']}" for row in answer.rows] + answer.notes
+    if desk.start is None:
+        return Found(answer, count(answer), None, [*notes, NO_BEFORE])
+    before = search_logs(desk.records, service, *desk.start.normal, **filters)
+    return Found(answer, count(answer), f"{count(before)}, {_hours(desk.start.normal)}", notes)
+
+
+def _one_change(desk: Receipts, change: str) -> Found:
+    answer = read_change(desk.folder, desk.frozen_at, desk.shop, change)
+    lines = [f"{row['file']}:{row['line']} {row['sign']} {row['data']}"[:LONGEST_TEXT] for row in answer.rows]
+    value = f"{answer.total:,} changed line{'' if answer.total == 1 else 's'} in {', '.join(answer.fields)}"[:LONGEST_TEXT]
+    # The lines are in several files of the shop, so each one stands with its file in the notes
+    return Found(answer.model_copy(update={"rows": []}), value, None, answer.notes + lines)
+
+
+def where_it_fails(alarm: Alarm, records: Records) -> list[str]:
+    """The pages the error lines name. A service without such lines counts as a whole, such as one with wrong amounts."""
+    services = dict.fromkeys(alert.service for alert in alarm.alerts)
+    return list(dict.fromkeys(page for service in services for page in failing_pages(records, service) or [service]))
+
+
+def _the_way(desk: Receipts, change: str) -> Found:
+    where = where_it_fails(desk.alarm, desk.records)
+    answer = can_reach(desk.shop, change, where)
+    ways = [f"{' -> '.join(row['path'])}. It touched {row['touched']}"[:LONGEST_TEXT] for row in answer.rows]
+    return Found(answer, answer.value, None, [f"Looked from what fails: {', '.join(where)}"[:LONGEST_TEXT], *ways, *(note[:LONGEST_TEXT] for note in answer.notes)])
+
+
 TOOLS: dict[str, Callable[..., Found]] = {
     "find_start": _when_it_started, "read_number": _the_number, "group_logs": _what_errors_say,
     "list_changes": _what_changed, "find_gaps": _what_is_missing,
+    "search_logs": _which_lines, "read_change": _one_change, "can_reach": _the_way,
 }
