@@ -7,7 +7,7 @@ import re
 import subprocess
 import tarfile
 from datetime import datetime
-from functools import cache
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 
@@ -23,7 +23,7 @@ class Shop:
 
     def _run(self, *command: str) -> bytes | None:
         """What git says, or None if it says no."""
-        done = subprocess.run(["git", "--no-replace-objects", f"--git-dir={self._folder / '.git'}", *command],
+        done = subprocess.run(["git", "--no-replace-objects", "-c", "core.quotePath=false", f"--git-dir={self._folder / '.git'}", *command],
                               capture_output=True, timeout=10, check=False)
         return done.stdout if done.returncode == 0 else None
 
@@ -31,7 +31,15 @@ class Shop:
         said = self._run(*command)
         return None if said is None else said.decode(errors="replace")
 
-    @cache  # noqa: B019 - a shop lives as long as its case, and old versions never change
+    def _diff(self, version: str, *how: str) -> str:
+        """If git can't answer, that's a no. An empty answer would look like a change that touched nothing."""
+        full = self.version(version)
+        said = self._git("diff", "--no-renames", "--no-ext-diff", "--no-color", *how, self.before(full) or NOTHING, full)
+        if said is None:
+            raise Refused(f"What {full[:7]} changed can't be read")
+        return said
+
+    @lru_cache(maxsize=1024)  # noqa: B019 - an old version never changes, and the limit keeps the server small
     def version(self, asked: str) -> str:
         """The full number of a version, if the live version has it in its history."""
         if self._live is None:
@@ -69,14 +77,13 @@ class Shop:
                     for one in files if one.isfile() and one.name.endswith(".py")}
 
     def changed_files(self, version: str) -> list[str]:
-        full = self.version(version)
-        return (self._git("diff", "--no-renames", "--name-only", self.before(full) or NOTHING, full) or "").splitlines()
+        return self._diff(version, "--name-only").splitlines()
 
     def changed_lines(self, version: str) -> list[dict]:
         """Each line that was taken out or put in, with its number in the old or the new file."""
-        full, lines, old, new = self.version(version), [], 0, 0
+        lines, old, new = [], 0, 0
         file, inside = "", False
-        for text in (self._git("diff", "--no-renames", "--no-ext-diff", "--no-color", "-U0", self.before(full) or NOTHING, full) or "").split("\n"):
+        for text in self._diff(version, "-U0").split("\n"):
             if text.startswith("diff --git "):
                 file, inside = text.rsplit(" b/", 1)[-1], False
             elif hunk := re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", text):

@@ -11,7 +11,7 @@ import ast
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import cache
+from functools import lru_cache
 
 from aisre.changes.settings_file import SETTINGS, changed_settings
 from aisre.changes.shop import Shop
@@ -20,8 +20,11 @@ from aisre.foundation.refused import Refused
 
 CAN, CANNOT, UNSURE = "can reach", "no path", "can't follow"
 # What every request passes through, before and after its own page. The class is set up once, so it's followed by name only.
+MOST_NAMES = 30
 PAGES, PAGE_CLASS = "server.ROUTES", "server.App"
 EVERY_PAGE = ("server.App.handle", "server.serve")
+# What runs when the shop starts. If that crashes, no page works
+AT_THE_START = {"server.<start>"}
 # These never run in the live shop
 NOT_RUNNING = re.compile(r"(?:tests|docs|tools|\.github)/.*|[^/]*\.md|CODEOWNERS|\.gitignore|loadgen\.py|requirements-dev\.txt")
 READS = re.compile(r"\b(?:FROM|JOIN)\s+(\w+)", re.I)
@@ -58,7 +61,9 @@ def _parts(module: str, tree: ast.Module) -> dict[str, ast.AST]:
             rest = [inside for inside in part.body if inside not in methods] or [ast.Pass()]
             parts[f"{module}.{part.name}"] = ast.ClassDef(part.name, part.bases, part.keywords, rest, part.decorator_list, type_params=[])
         elif isinstance(part, ast.Import | ast.ImportFrom):
-            parts |= {f"{module}.{one.asname or one.name.split('.')[0]}": part for one in part.names}
+            for one in part.names:  # each name alone, so a new name in the line doesn't change the others
+                alone = ast.Import([one]) if isinstance(part, ast.Import) else ast.ImportFrom(part.module, [one], part.level)
+                parts[f"{module}.{one.asname or one.name.split('.')[0]}"] = alone
         elif isinstance(part, ast.Assign | ast.AnnAssign):
             targets = part.targets if isinstance(part, ast.Assign) else [part.target]
             for name in (inside.id for target in targets for inside in ast.walk(target) if isinstance(inside, ast.Name)):
@@ -70,7 +75,7 @@ def _parts(module: str, tree: ast.Module) -> dict[str, ast.AST]:
     return parts
 
 
-@cache
+@lru_cache(maxsize=16)  # a few cases' worth. The server runs for weeks and mustn't keep them all
 def _code(shop: Shop, version: str) -> Code:
     code, trees = Code(), {}
     for file, text in shop.code(version).items():
@@ -118,16 +123,21 @@ def _code(shop: Shop, version: str) -> Code:
                 for table in WRITES.findall(text):
                     writers[table.lower()].add(name)
 
+    for name in classes:
+        code.uses[name] |= {f"{name}.__init__"} & every.keys()
     for name in every:  # whoever uses a method also depends on how its object was made
         home = name.rpartition(".")[0]
         if home in classes and home != PAGE_CLASS:
-            code.uses[name] |= {home, f"{home}.__init__"} & every.keys() | makers[home]
+            code.uses[name] |= {home} | makers[home]
     for table, who in readers.items():  # what a page reads from a table was put there by somebody
         for name in who:
             code.uses[name] |= writers[table]
     routes = every.get(PAGES)
     if isinstance(routes, ast.Assign):
-        code.pages = [(method, tuple(path), module, name) for method, path, module, name in ast.literal_eval(routes.value)]
+        try:
+            code.pages = [(method, tuple(path), module, name) for method, path, module, name in ast.literal_eval(routes.value)]
+        except (ValueError, TypeError):
+            raise Refused("The list of pages can't be read from the code") from None
     return code
 
 
@@ -186,7 +196,10 @@ def can_reach(shop: Shop, change: str, where: list[str]) -> Answer:
 
     for file in shop.changed_files(full):
         if file == SETTINGS:
-            settings = changed_settings(shop, full)
+            try:
+                settings = changed_settings(shop, full)
+            except Refused as no:
+                unsure.append(str(no))
         elif file.startswith("app/") and file.endswith(".py"):
             if versions:
                 new, old = versions[0].text, versions[1].text if before else {}
@@ -208,6 +221,8 @@ def can_reach(shop: Shop, change: str, where: list[str]) -> Answer:
             if page in {row["from"] for row in rows}:
                 continue
             ways = [(way, way[-1]) for way in [_way(code, begin, parts)] if way]
+            if not ways and pool is not None:
+                ways = [(["the start of the shop", *way], way[-1]) for way in [_way(code, AT_THE_START, parts)] if way]
             for one in settings:
                 name = one["setting"]
                 if name.startswith("db.pools."):  # one pool of connections for each part of the shop, see app/db.py
@@ -220,7 +235,7 @@ def can_reach(shop: Shop, change: str, where: list[str]) -> Answer:
                 rows.append({"from": page, "path": [page, *way], "touched": touched})
 
     touched = sorted(parts) + [one["setting"] for one in settings]
-    notes.append(f"It touched {', '.join(touched)}" if touched else "It touched nothing that runs in the shop" if not unsure else "What it touched isn't clear")
+    notes.append(f"It touched {', '.join(touched[:MOST_NAMES])}{' and more' * (len(touched) > MOST_NAMES)}" if touched else "It touched nothing that runs in the shop" if not unsure else "What it touched isn't clear")
     notes += dict.fromkeys(unsure)
     if rows:
         value = CAN
@@ -234,4 +249,4 @@ def can_reach(shop: Shop, change: str, where: list[str]) -> Answer:
     went = shop.time(full)
     return Answer(tool="can_reach", question=f"Can change {full[:7]} reach {', '.join(where)}?"[:500], file=f"shop {full}",
                   sources=["the shop's code"], fields=shop.changed_files(full), data_from=went, data_to=went, value=value,
-                  total=len(rows), rows=rows[:30], notes=notes)
+                  total=len(rows), rows=rows[:MOST_NAMES], notes=notes)

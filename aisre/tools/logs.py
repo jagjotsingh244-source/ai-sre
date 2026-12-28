@@ -109,13 +109,12 @@ def group_logs(records: Records, service: str, start: datetime | None = None, en
     start, end = records.minutes(start, end)
     everything = _between(records, start, end)
     groups = kinds(line for line in everything if line.row["level"] != "info")
-
-    def order(group: tuple[tuple[str, str, str], list[Row]]) -> tuple:
-        (_, level, _), lines = group
-        own, rare = _is_from(lines[0], service), len(lines) <= RARE
-        return (not own or (rare and level != "error"), not rare, level != "error", -len(lines))
-
-    ordered = sorted(groups.items(), key=order)
+    ordered = sorted(groups.items(), key=lambda group: (group[0][1] != "error", -len(group[1])))  # errors first, then the biggest
+    own = [group for group in ordered if _is_from(group[1][0], service)]
+    others = [group for group in ordered if group not in own]
+    rare = [group for group in others if len(group[1]) <= RARE]
+    first = max(records.most - len(rare), 0)  # the rare ones always keep their place
+    ordered = own[:first] + rare + own[first:] + [group for group in others if group not in rare]
     rows = [{"count": len(lines), "source": source, "level": level, "first": lines[0].row["ts"], "last": lines[-1].row["ts"],
              "line": lines[0].line, "versions": sorted({line.row["build"] for line in lines if line.row.get("build")}), "data": text}
             for (source, level, text), lines in ordered]
@@ -128,6 +127,10 @@ def group_logs(records: Records, service: str, start: datetime | None = None, en
 
 
 def failing_pages(records: Records, service: str) -> list[str]:
-    """The pages of this service that failed since the trouble started. Each failed request left a line."""
-    return sorted({kind_of(line.row["route"]) for line in _own(records, service, records.trouble, records.last)
-                   if line.row.get("route") and int(line.row.get("status") or 0) >= 500})
+    """The pages of this service that failed since the trouble started. Each failed request left a line.
+
+    A few stray errors happen on every healthy day, so they name no page. Else a search would start at the wrong one.
+    """
+    failed = [kind_of(line.row["route"]) for line in _own(records, service, records.trouble, records.last)
+              if line.row.get("route") and int(line.row.get("status") or 0) >= 500]
+    return sorted(set(failed)) if len(failed) > RARE else []

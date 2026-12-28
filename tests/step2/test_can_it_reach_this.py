@@ -1,3 +1,4 @@
+import json
 import subprocess
 from textwrap import dedent
 
@@ -6,7 +7,9 @@ import pytest
 from aisre.changes.reach import can_reach
 from aisre.changes.shop import Shop
 from aisre.foundation.evidence import where_it_fails
-from tests.step2.practice import alarm, records, shop
+from aisre.foundation.refused import Refused
+from aisre.tools.records import Records
+from tests.step2.practice import SETTINGS, alarm, records, shop
 
 # From docs/v0/tries: 6 can be to blame, 3 can't
 FOUND = [
@@ -64,6 +67,10 @@ SERVER = """
 
         def r_help(self, conn):
             return "help"
+
+    if __name__ == "__main__":
+        App()
+        db.check()
 """
 BASE = {
     "app/server.py": SERVER,
@@ -93,6 +100,9 @@ BASE = {
 
         def make_pools(cfg):
             return Pool(cfg["wait_s"])
+
+        def check():
+            return True
     """,
     "config/pinecart.toml": "wait_s = 8\n",
 }
@@ -123,6 +133,7 @@ def tiny_shop(folder, changed):
     ("what writes the table the page reads", "app/stock.py", "stock = 1", "stock = 0", "GET /cart/#", "can reach"),
     ("the shared connections", "app/db.py", "return self.wait", "return None", "GET /help", "can reach"),
     ("a setting that is read once at the start", "config/pinecart.toml", "8", "0", "GET /help", "can reach"),
+    ("what runs when the shop starts", "app/db.py", "return True", "raise ValueError", "GET /help", "can reach"),
     ("a page that doesn't exist", "app/cart.py", "return rows", "return rows[1:]", "GET /nowhere", "can't follow"),
 ])
 def test_other_kinds_of_changes(tmp_path, what, file, old, new, page, verdict):
@@ -134,6 +145,8 @@ def test_other_kinds_of_changes(tmp_path, what, file, old, new, page, verdict):
     ("migrations/0002.sql", "drop table products;", "can't follow"),
     ("config/pinecart.toml", "wait_s = 8\nnobody_reads_this = 1\n", "can't follow"),
     ("app/broken.py", "def (", "can't follow"),
+    ("config/pinecart.toml", "wait_s = = 8", "can't follow"),
+    ("app/server.py", "ROUTES = make_routes()", "can't follow"),
     ("docs/cart.md", "hello", "no path"),
     ("tests/test_cart.py", "def test(): pass", "no path"),
 ])
@@ -146,7 +159,22 @@ def test_a_service_without_pages_or_lines_cannot_be_followed():
     assert can_reach(shop("INC-010"), "c6611ad", ["postgres"]).value == "can't follow"
 
 
+def test_a_change_git_cannot_read_is_refused_and_not_cleared(tmp_path, monkeypatch):
+    small, change = tiny_shop(tmp_path, {"docs/cart.md": "hello"})
+    run = Shop._run
+    monkeypatch.setattr(Shop, "_run", lambda self, *command: None if command[0] == "diff" else run(self, *command))
+    with pytest.raises(Refused, match="can't be read"):
+        can_reach(small, change, ["GET /cart/#"])
+
+
+def test_one_stray_error_does_not_narrow_the_search(tmp_path):
+    line = {"ts": "2026-11-27T11:43:00Z", "service": "checkout", "level": "error", "msg": "x", "route": "GET /checkout/ab/summary", "status": 500}
+    (tmp_path / "metrics.csv").write_text("ts,service\n")
+    for count, starts in ((3, ["checkout"]), (4, ["GET /checkout/ab/summary"])):
+        (tmp_path / "logs.jsonl").write_text((json.dumps(line) + "\n") * count)
+        assert where_it_fails(alarm("INC-013"), Records(tmp_path, alarm("INC-013"), SETTINGS)) == starts
+
+
 def test_a_later_change_is_refused():
-    from aisre.foundation.refused import Refused
     with pytest.raises(Refused):
         can_reach(shop("INC-010"), "e190c81", ["checkout"])

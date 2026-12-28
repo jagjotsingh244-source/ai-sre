@@ -47,6 +47,7 @@ class Records:
 
     def __init__(self, folder: Path, alarm: Alarm, settings: Settings) -> None:
         self._folder, self._settings = folder, settings
+        self.most = settings.lines_per_answer
         self.trouble = minute_of(min(alert.started_at for alert in alarm.alerts))
 
     @cached_property
@@ -100,7 +101,7 @@ class Records:
         return start, end
 
     def answer(self, tool: str, question: str, start: datetime, end: datetime, *, rows: list[dict[str, Any]], notes: list[str], **rest: Any) -> Answer:
-        most, total = self._settings.lines_per_answer, len(rows)
+        most, total = self.most, len(rows)
         if total > most:
             notes = [*notes, f"Shown are {most} of {total:,}. Ask for fewer minutes to see the others"]
             if tool == "read_number":  # the minutes around the start say more than the quiet ones long before it

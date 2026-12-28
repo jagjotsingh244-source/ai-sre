@@ -10,6 +10,7 @@ from aisre.foundation.records import Row, read_rows
 from aisre.foundation.refused import Refused
 
 MOST_LINES = 30
+LONGEST_WHY = 1000
 
 
 def _went_live(folder: Path, frozen_at: datetime) -> list[Row]:
@@ -31,7 +32,7 @@ def list_changes(folder: Path, frozen_at: datetime, shop: Shop) -> Answer:
         "changes": [{"change": one["sha"], "author": one["author"], "data": one["message"], "files": _files(shop, one["sha"])} for one in row["commits"]],
         "settings": [{"setting": one["key"], "from": one["from"], "to": one["to"]} for one in row["config_diff"]],
     } for line, _, row in versions]
-    notes = [f"{len(rows)} new versions before the alarm, newest first" if rows else "No new version is in the records before the alarm"]
+    notes = [f"New versions before the alarm: {len(rows)}, newest first" if rows else "No new version is in the records before the alarm"]
     if len(rows) > MOST_LINES:
         notes.append(f"Shown are {MOST_LINES} of {len(rows):,}")
     return Answer(tool="list_changes", question="Every new version before the alarm", file="deploys.jsonl", sources=["deploys.jsonl"],
@@ -43,8 +44,11 @@ def read_change(folder: Path, frozen_at: datetime, shop: Shop, change: str) -> A
     """One change alone: who, why, which files and which lines."""
     full = shop.version(change)
     who, why = shop.about(full)
-    notes = [f"By {who}: {why}"]
-    notes += [f"{one['setting']} went from {one['from']} to {one['to']}" for one in changed_settings(shop, full)]
+    notes = [f"By {who}: {why[:LONGEST_WHY]}"]
+    try:
+        notes += [f"{one['setting']} went from {one['from']} to {one['to']}" for one in changed_settings(shop, full)][:MOST_LINES]
+    except Refused as no:
+        notes.append(str(no))
     versions = _went_live(folder, frozen_at)
     with_it = next((row for row in versions if full in {one["sha"] for one in row.row["commits"]}), None)
     if with_it:

@@ -1,8 +1,11 @@
+import json
+
 import pytest
 
 from aisre.foundation.refused import Refused
 from aisre.tools.logs import failing_pages, group_logs, kinds, search_logs
-from tests.step2.practice import at, records
+from aisre.tools.records import Records
+from tests.step2.practice import SETTINGS, alarm, at, records
 
 
 def test_a_version_number_is_found_wherever_it_stands():
@@ -63,6 +66,16 @@ def test_the_rare_line_nobody_opened_is_shown():
     assert "cloud-events" in answer.sources
     assert any(row["source"] == "cloud-events" and "failed health checks" in row["data"] for row in answer.rows)
     assert any(row["source"] == "cron" and "% full" in row["data"] for row in answer.rows)  # the disk
+
+
+def test_many_kinds_of_one_service_do_not_push_out_a_rare_line(tmp_path):
+    lines = [{"service": "checkout", "msg": f"broken {letter}{other}"} for letter in "ghijkl" for other in "ghijklm"]
+    lines.append({"service": "cloud-events", "msg": "host failed"})
+    (tmp_path / "logs.jsonl").write_text("".join(json.dumps({"ts": "2026-11-12T14:03:00Z", "level": "error"} | line) + "\n" for line in lines))
+    (tmp_path / "metrics.csv").write_text("ts,service\n")
+    answer = group_logs(Records(tmp_path, alarm("INC-010"), SETTINGS), "checkout")
+    assert answer.total == 43 and len(answer.rows) == 30
+    assert "host failed" in str(answer.rows)
 
 
 @pytest.mark.parametrize("name, service, words", [
