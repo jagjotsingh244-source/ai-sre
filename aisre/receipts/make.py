@@ -111,7 +111,7 @@ class Receipts:
         if receipt.case != self.case:
             raise Refused(f"Receipt {receipt.number} belongs to case {receipt.case}, not to case {self.case}")
         try:
-            fresh = receipt.model_copy(update=(opened or self.opened_again())._ask(receipt.tool, receipt.asked))
+            fresh = Receipt(**dict(receipt) | (opened or self.opened_again())._ask(receipt.tool, receipt.asked))  # through the same form, which cuts off spaces
         except (Refused, OSError, ValueError):
             return "gone", None
         return "same" if _measured(fresh) == _measured(receipt) else "different", fresh
@@ -179,6 +179,10 @@ class Receipts:
             return None
         first = min((minute_of(alert.started_at.astimezone(UTC)) for alert in self.alarm.alerts if alert.service == service), default=self.start.minute)
         return max(first, self.records.first) if self.start.minute - first > EARLIER else self.start.minute
+
+    def earlier_trouble(self) -> dict[str, datetime]:
+        """The services whose own trouble began clearly before the big one. If there are any, it's a storm of several problems."""
+        return {service: trouble for service in self.services if self.start and (trouble := self.trouble_of(service)) != self.start.minute}
 
     def normal_for(self, service: str) -> tuple[datetime, datetime]:
         """The minutes before its trouble. The one right before may already hold some of it."""
