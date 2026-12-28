@@ -1,6 +1,8 @@
 -- The tables. Safe to run again: what's already there stays as it is.
 create table if not exists cases (
     number        bigint generated always as identity primary key,
+    -- The rule that makes the same alarm the same case: this fingerprint can be there only once.
+    fingerprint   text not null unique,
     alarm         jsonb not null,
     state         text not null default 'waiting',
     created_at    timestamptz not null default now(),

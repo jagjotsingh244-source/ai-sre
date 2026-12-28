@@ -4,9 +4,12 @@ Everything goes through hide() on its way in, so personal data is never saved.
 Steps, receipts, causes and reports can only be added. The database itself refuses anything else.
 """
 
+import hashlib
+import json
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC
 from pathlib import Path
 
 import psycopg
@@ -20,7 +23,8 @@ from aisre.foundation.privacy import hide
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
 
 CASE = """
-    select c.*, count(s.number) filter (where s.tokens > 0) as ai_calls,
+    select c.number, c.alarm, c.state, c.created_at, c.frozen_at, c.live_version,
+           count(s.number) filter (where s.tokens > 0) as ai_calls,
            coalesce(sum(s.seconds), 0) as seconds, coalesce(sum(s.usd), 0) as usd
     from cases c left join steps s on s.case_number = c.number {} group by c.number order by c.number desc"""
 
@@ -32,6 +36,12 @@ class DatabaseDown(Exception):
 
 def _form(form: Form) -> Jsonb:
     return Jsonb(hide(form.model_dump(mode="json")))
+
+
+def fingerprint(alarm: Alarm) -> str:
+    """The same for the same alarm, also when it's sent later, in another order or with a newer value."""
+    alerts = sorted([hide(a.service), hide(a.symptom), a.started_at.astimezone(UTC).isoformat(), a.severity] for a in alarm.alerts)
+    return hashlib.sha256(json.dumps([alarm.incident, alerts]).encode()).hexdigest()
 
 
 class Store:
@@ -68,8 +78,11 @@ class Store:
     # Cases
 
     def add_case(self, alarm: Alarm) -> Case:
+        """Opens a case, or gives back the one this alarm already has. The database decides which, not this code."""
+        mark = fingerprint(alarm)
         with self._database() as db:
-            row = db.execute("insert into cases (alarm) values (%s) returning *", [_form(alarm)]).fetchone()
+            db.execute("insert into cases (fingerprint, alarm) values (%s, %s) on conflict (fingerprint) do nothing", [mark, _form(alarm)])
+            row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
         return Case.model_validate(row)
 
     def case(self, number: int) -> Case | None:
