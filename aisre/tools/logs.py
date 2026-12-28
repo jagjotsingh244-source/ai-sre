@@ -102,6 +102,29 @@ def kinds(lines: Iterable[Row]) -> dict[tuple[str, str, str], list[Row]]:
     return dict(found)
 
 
+def says(line: Row) -> str:
+    """The message without the page and its speed in front, so the same error on two pages counts as one."""
+    return re.sub(r"^[A-Z]+ \S+ \d{3} \d+ms: ", "", line.row["msg"])[:LONGEST_LINE]
+
+
+def errors_by_text(records: Records, start: datetime, end: datetime) -> dict[str, list[Row]]:
+    """The error lines of every source, by what they say. The most common first."""
+    found = defaultdict(list)
+    for line in _between(records, start, end):
+        if line.row["level"] == "error":
+            found[kind_of(says(line))].append(line)
+    return dict(sorted(found.items(), key=lambda one: -len(one[1])))
+
+
+def own_errors(records: Records, service: str, start: datetime, end: datetime) -> dict[str, list[Row]]:
+    """The error lines of one service, by what they say."""
+    found = defaultdict(list)
+    for line in _own(records, service, start, end):
+        if line.row["level"] == "error":
+            found[kind_of(says(line))].append(line)
+    return dict(found)
+
+
 def group_logs(records: Records, service: str, start: datetime | None = None, end: datetime | None = None, *, want: str = "lines") -> Answer:
     """The warnings and errors of all sources as groups: first this service's, then the rare ones, then the rest."""
     _no_shares(want)

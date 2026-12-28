@@ -4,6 +4,8 @@
     uv run python -m aisre.foundation.evidence INC-010 read_number checkout errors --from 14:03 --to 14:24
     uv run python -m aisre.foundation.evidence INC-010 search_logs checkout --words "database connection"
     uv run python -m aisre.foundation.evidence INC-007 read_change cd8df66
+    uv run python -m aisre.foundation.evidence INC-010 receipts
+    uv run python -m aisre.foundation.evidence INC-010 receipts --change "2=900 of 2,418 requests failed"
 """
 
 import argparse
@@ -15,11 +17,13 @@ from datetime import UTC, datetime
 from aisre.changes.history import list_changes, read_change
 from aisre.changes.reach import can_reach
 from aisre.changes.shop import Shop
-from aisre.foundation.forms import Alarm, Answer
+from aisre.foundation.forms import Alarm, Answer, Receipt
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings, load_settings
 from aisre.intake.clock import freeze
 from aisre.intake.records import find_records
+from aisre.investigate.first_look import first_look
+from aisre.receipts.make import Receipts
 from aisre.tools.gaps import find_gaps
 from aisre.tools.logs import failing_pages, group_logs, search_logs
 from aisre.tools.numbers import read_number
@@ -53,6 +57,9 @@ def _question(words: list[str]) -> argparse.Namespace:
         if name != "list_changes":
             tool.add_argument("change")
         tool.add_argument("--records", default=argparse.SUPPRESS)
+    five = tools.add_parser("receipts", help="the five first receipts")
+    five.add_argument("--change", metavar="NUMBER=VALUE", help="change one on purpose, to see that measuring again catches it")
+    five.add_argument("--records", default=argparse.SUPPRESS)
     return parser.parse_args(words)
 
 
@@ -86,6 +93,30 @@ def show(answer: Answer) -> None:
         print("    " + (" -> ".join(path) + f"  [{row['touched']}]" if path else "  ".join(f"{name}={_text(one)}" for name, one in row.items() if one not in ([], None))))
 
 
+def show_receipt(receipt: Receipt) -> None:
+    print(f"\nR{receipt.number}  {receipt.question}\n    {receipt.value or 'Nothing is recorded'}")
+    print(f"    Normal: {receipt.normal or 'nothing to compare with'}")
+    for note in receipt.notes:
+        print(f"    * {note}")
+    lines = "".join(f", {receipt.file}:{line}" for line in receipt.lines[:3])
+    more = f" and {len(receipt.lines) - 3} more lines" if len(receipt.lines) > 3 else ""
+    print(f"    From {receipt.tool}, {', '.join(receipt.sources)}{lines or f', {receipt.file}'}{more}")
+
+
+def show_receipts(receipts: Receipts, change: str | None) -> None:
+    number, _, value = (change or "").partition("=")
+    for found in first_look(receipts):
+        if found.receipt is None:
+            print(f"\n--  {found.question}\n    Not checked: {found.reason}")
+            continue
+        receipt = found.receipt
+        if number == str(receipt.number):
+            receipt = receipt.model_copy(update={"value": value})
+        show_receipt(receipt)
+        same = receipts.again(receipt)
+        print(f"    Measured again: {same}{'' if same == 'same' else '. Thrown out'}. {found.seconds:.1f} s")
+
+
 def main(words: list[str], settings: Settings) -> int:
     asked = _question(words)
     try:
@@ -99,6 +130,9 @@ def main(words: list[str], settings: Settings) -> int:
         records, clock = Records(folder, alarm, settings), freeze(alarm, folder)
         shop, day = Shop(settings.shop_folder, clock.live_version), records.trouble
         times = [_time(getattr(asked, name, None), day) for name in ("start", "end")]
+        if asked.tool == "receipts":
+            show_receipts(Receipts(alarm, folder, clock.at, clock.live_version, settings), asked.change)
+            return 0
         match asked.tool:
             case "read_number":
                 answers = [read_number(records, asked.service, asked.number, *times)]

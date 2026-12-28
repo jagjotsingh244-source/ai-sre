@@ -103,6 +103,9 @@ class Receipt(Form):
     data_from: AwareDatetime
     data_to: AwareDatetime
     read_at: AwareDatetime
+    # Added in step 3. Older receipts don't have them, so they may be empty.
+    asked: dict[str, Any] = {}  # exactly what the tool was asked, so it can be asked again
+    notes: list[Text] = []
 
 
 class Cause(Form):
@@ -146,3 +149,6 @@ class Step(Form):
     seconds: float = Field(ge=0)
     tokens: int = Field(ge=0)
     usd: float = Field(ge=0)
+    # Added in step 3: what the page shows. Older steps don't have them.
+    text: Text | None = None
+    receipt: Number | None = None  # the receipt this step made

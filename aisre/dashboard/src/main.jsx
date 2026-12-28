@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CasePage } from './case.jsx'
 import { Cases } from './cases.jsx'
 import './style.css'
 
@@ -15,7 +16,7 @@ function Home() {
       <section className="hero">
         <h1>No receipt, no claim.</h1>
         <p className="lead">When an online shop breaks, this AI finds out why. It measures first. Then every sentence links to the measurement behind it.</p>
-        <p className="lead">It's still being built. It takes an alarm and opens a case, but it can't look for the cause yet.</p>
+        <p className="lead">It's still being built. It takes an alarm and makes its first five measurements, each with a receipt. It can't name the cause yet.</p>
         <p className="lead"><a className="button" href="#/cases">See all cases</a></p>
       </section>
     </div>
@@ -68,6 +69,8 @@ function App() {
     return () => removeEventListener('hashchange', turn)
   }, [])
 
+  const number = page.match(/^#\/cases\/(\d{1,9})$/)?.[1]
+  const signedOut = () => { setSignedIn(false); location.hash = '#/passcode' }
   return (
     <>
       <header id="top">
@@ -78,7 +81,8 @@ function App() {
       <main>
         {page === '#/passcode'
           ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/cases' }} />
-          : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={() => { setSignedIn(false); location.hash = '#/passcode' }} />
+          : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={signedOut} />
+          : number ? <CasePage key={number} number={number} signedIn={signedIn} onSignedOut={signedOut} />
           : <Home />}
       </main>
     </>

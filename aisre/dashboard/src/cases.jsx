@@ -10,7 +10,7 @@ const SHAPES = {
   ask: 'M8 0a8 8 0 100 16A8 8 0 008 0zM7.1 11.2h1.8V13H7.1zM7.1 3.5h1.8v6H7.1z',
 }
 
-function State({ state }) {
+export function State({ state }) {
   const [sign, text] = STATES[state]
   return (
     <span className="result">
@@ -22,13 +22,14 @@ function State({ state }) {
 }
 
 const when = time => new Date(time).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-const NO_ANSWER = "The server doesn't answer."
+export const fired = one => when(one.alarm.alerts[0].fired_at ?? one.alarm.alerts[0].started_at)
+export const NO_ANSWER = "The server doesn't answer."
 
 export function SentNote({ sent }) {
   if (sent.reasons) return <><p className="error-text">Sent back</p>{sent.reasons.map(r => <p className="small" key={r}>{r}</p>)}<p className="small">Nothing was started.</p></>
   if (sent.failed) return <><p className="error-text">That didn't work</p><p className="small">{sent.failed} You can safely try again: the same alarm never opens a second case.</p></>
-  if (sent.new) return <p><b>Case {sent.number} is open.</b></p>
-  return <p><b>You already sent this one.</b> It's still case {sent.number}. Nothing new was started.</p>
+  if (sent.new) return <p><b><a href={`#/cases/${sent.number}`}>Case {sent.number} is open.</a></b> Watch it work.</p>
+  return <p><b>You already sent this one.</b> It's still <a href={`#/cases/${sent.number}`}>case {sent.number}</a>. Nothing new was started.</p>
 }
 
 function List({ cases, problem, signedIn, onAgain }) {
@@ -43,9 +44,9 @@ function List({ cases, problem, signedIn, onAgain }) {
           {cases.map(c => (
             <tr key={c.number}>
               <td className="num">{c.number}</td>
-              <td><b>{c.alarm.alerts[0].symptom}</b><br /><span className="small">{c.alarm.incident}, {c.alarm.alerts[0].service}{c.alarm.alerts.length > 1 && ` and ${c.alarm.alerts.length - 1} more`}</span></td>
+              <td><a className="row-link" href={`#/cases/${c.number}`}>{c.alarm.alerts[0].symptom}</a><br /><span className="small">{c.alarm.incident}, {c.alarm.alerts[0].service}{c.alarm.alerts.length > 1 && ` and ${c.alarm.alerts.length - 1} more`}</span></td>
               <td><State state={c.state} />{c.state === 'stopped' && signedIn && <><br /><button className="linklike" onClick={() => onAgain(c.number)}>Try again</button></>}</td>
-              <td className="num">{when(c.alarm.alerts[0].started_at)}</td>
+              <td className="num">{fired(c)}</td>
               <td className="num">{Math.round(c.seconds)} s</td>
               <td className="num">${c.usd.toFixed(2)}</td>
             </tr>
@@ -80,8 +81,8 @@ export function CasesView(props) {
     <div className="wrap">
       <div className="page-head">
         <h1>Cases</h1>
-        {/* Goes away in step 3, when a case starts to measure. */}
-        <p>It can't look for causes yet. So a case is saved, and then stops right after.</p>
+        {/* Goes away in step 4, when the AI goes on from here. */}
+        <p>So far, a case takes its first five measurements and then stops. The AI that looks for the cause comes next.</p>
       </div>
       <div className="columns">
         <div className="sheet"><List {...props} /></div>

@@ -2,6 +2,7 @@
 :root {
   --desk: #0e3a2d; --on-desk: #f1f7f3; --on-desk-2: #b6ccc1;
   --paper: #fff; --ink: #18211d; --ink-2: #59645e; --line: #dee4df; --good-ink: #006c10; --bad-bg: #fdf0ef; --pine: #17624c; --pine-2: #0f4a39; --bad-ink: #a62122;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --shadow: drop-shadow(0 1px 1px rgb(0 0 0 / .3)) drop-shadow(0 10px 16px rgb(0 0 0 / .22));
 }
 * { box-sizing: border-box; }
@@ -66,6 +67,48 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 @keyframes pulse { to { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 
+.row-link { color: var(--ink); font-weight: 600; text-decoration: none; }
+.row-link:hover { text-decoration: underline; }
+
+/* One case: what it has on the left, the till roll on the right */
+.mono { font-family: var(--mono); font-size: .88em; }
+.back { margin: 4px 0 14px; } .back a { color: var(--on-desk-2); }
+.case { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 26px; align-items: start; }
+.case .sheet > * + * { margin-top: 26px; }
+.case h2 { margin-bottom: 10px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--ink-2); align-items: center; }
+.facts .result { margin-left: auto; color: var(--ink); }
+.p1 { font-weight: 700; color: var(--bad-ink); }
+.banner.amber { background: #fff6df; } .banner.amber b { color: #7a5200; }
+.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.meters b { font-size: 19px; font-weight: 680; font-variant-numeric: tabular-nums; }
+.meters span { color: var(--ink-2); font-size: 13px; }
+.meter { height: 6px; border-radius: 3px; background: #d7e7e0; margin-top: 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--pine); transition: width .3s; }
+.thought { font-size: 19px; line-height: 1.45; }
+.sofar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; align-items: start; }
+.sofar > li { border: 1px solid var(--line); border-bottom-style: dashed; padding: 12px 14px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; animation: print .32s steps(6); }
+.sofar b { display: block; font-size: 16px; line-height: 1.35; margin: 2px 0 8px; }
+.sofar dl { display: grid; grid-template-columns: 56px 1fr; gap: 3px 8px; margin: 0; } .sofar dt { color: var(--ink-2); } .sofar dd { margin: 0; }
+.sofar summary { cursor: pointer; color: var(--pine); margin-top: 8px; }
+.sofar details ul { margin: 6px 0 0; padding-left: 16px; }
+.torn { filter: var(--shadow); }
+.torn > div { --t: 6px; background: var(--paper); padding: 20px 20px 28px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--t)) 100%; }
+.roll { font: 12.5px/1.45 var(--mono); }
+.roll header { text-align: center; } .roll header b { font-size: 14px; letter-spacing: .04em; }
+.roll .none { text-align: center; }
+.cut { border: 0; border-top: 1px dashed #b9c2bc; margin: 12px 0; }
+.line { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px; gap: 6px; padding: 6px 0; overflow-wrap: anywhere; animation: print .32s steps(6); }
+.line small { display: block; font-size: 11.5px; color: var(--ink-2); }
+.line .got { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.line .tag { font-weight: 700; }
+.line .n { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.total { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; font-weight: 700; font-size: 14px; }
+.total .pulse { display: inline-block; }
+@keyframes print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .sofar > li, .line { animation: none; } .meter i { transition: none; } }
+
+@media (max-width: 900px) { .case { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) {
   #top { gap: 16px; }
@@ -76,4 +119,5 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
   #top, .wrap { padding-left: 16px; padding-right: 16px; }
   .sheet { padding: 24px 20px 28px; }
   .narrow { margin: 24px auto; }
+  .meters { grid-template-columns: 1fr; gap: 12px; }
 }

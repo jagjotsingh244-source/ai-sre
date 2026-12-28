@@ -23,4 +23,5 @@ COPY --from=page /page/dist ./aisre/dashboard/dist
 # Not as root: whoever breaks in can't change the app
 RUN useradd app
 USER app
-CMD ["sh", "-c", "exec .venv/bin/uvicorn --factory aisre.foundation.app:create_app --host 0.0.0.0 --port ${PORT:-8080}"]
+# A page that watches a case keeps its connection open. After 5 seconds the server stops anyway
+CMD ["sh", "-c", "exec .venv/bin/uvicorn --factory aisre.foundation.app:create_app --host 0.0.0.0 --port ${PORT:-8080} --timeout-graceful-shutdown 5"]

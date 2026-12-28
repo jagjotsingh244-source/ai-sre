@@ -1,14 +1,16 @@
 """One API for all: the page and the terminal ask these same addresses, so they can't say different things."""
 
 import json
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import StreamingResponse
 
 from aisre.dashboard.doors import needs_passcode, read_up_to
 from aisre.foundation.forms import Case
 from aisre.foundation.privacy import hide
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.timeline.live import live
 
 LONGEST_ALARM = 1_000_000  # bytes
 
@@ -52,6 +54,14 @@ def read_a_case(request: Request, case: Case = Depends(known_case)) -> dict:
     store = request.app.state.store
     return {"case": case, "steps": store.steps(case.number), "receipts": store.receipts(case.number),
             "causes": store.causes(case.number), "reports": store.reports(case.number)}
+
+
+@router.get("/cases/{number}/live")
+def watch_a_case(request: Request, case: Case = Depends(known_case), after: Annotated[int, Query(ge=0)] = 0) -> StreamingResponse:
+    """after: the last step the page already has. It gets the missed ones first, then the live ones."""
+    # no-transform and the second one: nobody on the way may collect the steps and send them in one go
+    return StreamingResponse(live(request.app.state.store, case.number, after), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
 
 @router.post("/cases/{number}/start", status_code=202, dependencies=[Depends(needs_passcode)])

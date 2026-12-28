@@ -21,6 +21,10 @@ create table if not exists steps (
     primary key (case_number, number)
 );
 
+-- Step 3: what a step says, and which receipt it made. Steps from before that stay empty here.
+alter table steps add column if not exists text text;
+alter table steps add column if not exists receipt int;
+
 -- Receipts, causes and reports, each as its filled-in form.
 create table if not exists papers (
     case_number  bigint not null references cases,

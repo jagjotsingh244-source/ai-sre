@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,22 +11,23 @@ from fastapi.staticfiles import StaticFiles
 
 from aisre.dashboard import doors
 from aisre.foundation import api
+from aisre.foundation.cases import work_on
 from aisre.foundation.settings import Settings, load_settings
 from aisre.intake.check import AlarmRefused
-from aisre.intake.worker import Work, Worker, only_open
+from aisre.intake.worker import Work, Worker
 from aisre.timeline.store import DatabaseDown, Store
 
 PAGE = Path(__file__).parents[1] / "dashboard" / "dist"
 
 
-def create_app(settings: Settings | None = None, work: Work = only_open, database_wait: float = 8) -> FastAPI:
+def create_app(settings: Settings | None = None, work: Work | None = None, database_wait: float = 8) -> FastAPI:
     settings = settings or load_settings()
 
     @asynccontextmanager
     async def running(app: FastAPI) -> AsyncIterator[None]:
         with Store(settings.database_url.get_secret_value(), database_wait) as store:
             app.state.store = store
-            app.state.worker = Worker(store, work)
+            app.state.worker = Worker(store, work or partial(work_on, settings=settings))
             app.state.worker.start()
             yield
             app.state.worker.close()
