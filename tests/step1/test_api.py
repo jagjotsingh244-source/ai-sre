@@ -24,7 +24,7 @@ def test_send_list_and_read(signed_in):
     until(lambda: stopped(signed_in, 1))
     signed_in.cookies.clear()  # reading is for everybody
     one = signed_in.get("/api/cases/1").json()
-    assert set(one) == {"case", "steps", "receipts", "causes", "reports", "hidden", "fix", "lab"}
+    assert set(one) == {"case", "steps", "receipts", "causes", "reports", "hidden", "fix", "lab", "approval"}
     assert signed_in.get("/api/cases").json() == [one["case"]]
     assert one["case"]["alarm"]["alerts"][0]["service"] == "checkout"
 
