@@ -16,6 +16,9 @@ from aisre.foundation.settings import Settings, load_settings
 from aisre.gateway.door import Send
 from aisre.intake.check import AlarmRefused
 from aisre.intake.worker import Work, Worker
+from aisre.lab.lab import Room
+from aisre.lab.room import in_a_room
+from aisre.lab.worker import Lab
 from aisre.shop.watch import Watch
 from aisre.timeline.saved import Saved
 from aisre.timeline.store import DatabaseDown, Store
@@ -31,8 +34,8 @@ def _way(store: Store, settings: Settings, send: Send | None) -> Worker:
     return Worker(store, Temporal(store, settings, send).work_on, settings.cases_at_once, settings.restarts_per_case)
 
 
-def create_app(settings: Settings | None = None, work: Work | None = None, database_wait: float = 8, send: Send | None = None) -> FastAPI:
-    """work: what happens with a case, for tests. send: another way to the AI, such as a fake one."""
+def create_app(settings: Settings | None = None, work: Work | None = None, database_wait: float = 8, send: Send | None = None, room: Room = in_a_room) -> FastAPI:
+    """work: what happens with a case, for tests. send: another way to the AI, such as a fake one. room: another place for the fix lab, for tests."""
     settings = settings or load_settings()
 
     @asynccontextmanager
@@ -42,9 +45,12 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.worker = Worker(store, work, settings.cases_at_once) if work else _way(store, settings, send)
             app.state.worker.start()
             app.state.watch = Watch(store, app.state.worker, settings)
+            app.state.lab = Lab(store, settings, room)
             if settings.practice_shop is not None:
                 app.state.watch.start()
+                app.state.lab.start()
             yield
+            app.state.lab.close()
             app.state.watch.close()
             app.state.worker.close()
 

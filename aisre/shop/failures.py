@@ -6,7 +6,7 @@ They stand in the practice shop's own history, so the tools find and read them l
 from pathlib import Path
 from typing import NamedTuple
 
-from aisre.changes.undo import Workshop
+from aisre.lab.undo import Workshop
 
 GOOD = "926948bfd2446bcec8f82d5554e37dae3079f6de"
 WHEN = "2026-12-01T09:00:00+00:00"  # always the same, so the same failure is always the same version. Dates prove nothing anyway

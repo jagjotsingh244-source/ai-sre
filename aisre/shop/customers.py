@@ -45,7 +45,7 @@ class Customer:
         if what == "paid" and status == 201 and answer.get("charged_cents") != self._to_pay:
             wrong = "charged a wrong amount"
         self._note({"at": datetime.now(UTC).isoformat(), "service": path.split("/")[1].partition("?")[0], "what": what, "status": status, "wrong": wrong,
-                    "ms": round((time.monotonic() - began) * 1000), "request": name})
+                    "ms": round((time.monotonic() - began) * 1000), "request": name, "order": answer.get("order_id")})
         return answer if 200 <= status < 300 else None
 
     def fills_a_cart(self, looks_around: bool = True) -> bool:

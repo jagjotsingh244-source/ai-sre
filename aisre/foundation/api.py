@@ -15,6 +15,7 @@ from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.lab.words import in_words
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
 from aisre.shop import client as practice_shop
@@ -75,9 +76,12 @@ def list_the_cases(request: Request) -> list[Case]:
 
 
 @router.get("/cases/{name}")
-def read_a_case(name: str, found: Found = Depends(known)) -> dict:
+def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> dict:
     case, shelf = found
-    return {**whole(shelf, case.number), **({"recorded": shelf.recorded(name)} if isinstance(shelf, Saved) else {})}
+    if isinstance(shelf, Saved):
+        return {**whole(shelf, case.number), "recorded": shelf.recorded(name)}
+    tried = shelf.fix(case.number)
+    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case)}
 
 
 @router.get("/saved")

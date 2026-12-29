@@ -2,7 +2,7 @@
 
 import pytest
 
-from aisre.changes.undo import Workshop
+from aisre.lab.undo import Workshop
 from aisre.foundation.refused import Refused
 from tests.step2.practice import SETTINGS, frozen
 
