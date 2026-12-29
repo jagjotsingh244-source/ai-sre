@@ -77,6 +77,8 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     limits = [f"{took(sum(step['seconds'] for step in steps[since:]))} of 3 min", f"{picked} of 10 picked tests", f"{case['ai_calls']} of 15 AI calls", ""]
     if went_on := [step["text"] for step in steps if step["kind"] == "went on"]:
         lines += [went_on[-1], ""]
+    if hint := [step["text"] for step in steps if step["kind"] == "hint"]:
+        lines += [f"{hint[-1]}.", ""]
     if state == "waiting for the AI":
         return [*lines, f"Waiting for the AI. {steps[-1]['text']}.", "", alert["symptom"], "", *limits]
     if not body["reports"]:

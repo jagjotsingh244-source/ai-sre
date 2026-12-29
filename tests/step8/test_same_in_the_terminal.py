@@ -109,6 +109,9 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     for name, minutes in {"counting": [0, 0], "fixed": [0] * 5, "not fixed": [57] * 10, "too few": [None] * 10}.items():
         cases[name] = cases["a fix"] | {"recovery": helped(judge(seen(row(*minutes)), CHANGED, GOOD, after(len(minutes))))}
     cases["an undo"] = cases["a fix"] | {"fix": in_words(tried(fix.model_copy(update={"kind": "undo the fix", "undoes": "1-1-aaaaaaaa", "before": fix.after, "after": fix.before})))}
+    # Step 13: a case that started with a hint
+    hint = cases["INC-010"]["steps"][5] | {"number": 99, "kind": "hint", "receipt": None, "text": "A hint, not proof: case 4 began in the same way. If that doesn't fit, it goes on as always"}
+    cases["a hint"] = cases["INC-010"] | {"steps": [*cases["INC-010"]["steps"], hint]}
     assert fixed["fix"] and cases["no fix"]["fix"]["fix"] is None
     assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]

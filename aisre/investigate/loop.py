@@ -6,6 +6,7 @@ so a case that was stopped goes on exactly where it was.
 """
 
 import time
+from collections.abc import Iterable
 from itertools import pairwise
 
 from aisre.foundation.forms import Case, Step
@@ -46,7 +47,8 @@ def _says(answer: Round) -> str:
 class Investigation:
     """One piece at a time: a question to the AI, or one of the tests it picked. Each piece starts from what's saved, never from memory."""
 
-    def __init__(self, case: Case, desk: Receipts, store: Store, settings: Settings, door: Door, ends: float) -> None:
+    def __init__(self, case: Case, desk: Receipts, store: Store, settings: Settings, door: Door, ends: float, hint: Iterable[str] = ()) -> None:
+        self._hint = list(hint)
         self._case, self._desk, self._store, self._settings, self._door, self._ends = case, desk, store, settings, door, ends
 
     def next(self) -> None:
@@ -111,7 +113,7 @@ class Investigation:
     def _ask(self) -> Round:
         steps, limits = self._steps(), self._settings
         text = desk_text(self._case.alarm, self._desk, self._store.receipts(self._case.number), [step for step in steps if step.kind in WHAT_IT_DID],
-                         limits.known_services, limits.picked_tests_per_case - picked(steps), self._left())
+                         limits.known_services, limits.picked_tests_per_case - picked(steps), self._left(), self._hint)
         return self._door.ask(JOB, INSTRUCTIONS, text, Round, _says, self._left())
 
     def _run(self, pick: Pick, since: list[Step]) -> bool:

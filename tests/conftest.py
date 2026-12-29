@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import psycopg
@@ -8,6 +9,7 @@ from aisre.foundation.app import create_app
 from aisre.foundation.settings import Settings
 from aisre.gateway import gemini
 from aisre.gateway.door import NoAnswer
+from aisre.proof.fingerprint import fingerprint
 from aisre.proof.throwaway import throwaway_postgres
 
 PASSCODE = "a-long-test-passcode"
@@ -32,8 +34,16 @@ def no_real_ai(monkeypatch, request):
 
 
 @pytest.fixture
-def client(settings):
-    with TestClient(create_app(settings), base_url="https://testserver") as client:
+def passes(settings, tmp_path):
+    """Today's version, as if it had passed the locked test set. Which one really passed isn't these tests' business: that's tests/step13/test_locked_set.py."""
+    file = tmp_path / "passes.jsonl"
+    file.write_text(json.dumps({"fingerprint": fingerprint(settings), "real": True, "finished": True, "passed": True}))
+    return file
+
+
+@pytest.fixture
+def client(settings, passes):
+    with TestClient(create_app(settings, passes=passes), base_url="https://testserver") as client:
         yield client
 
 

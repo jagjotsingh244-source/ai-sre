@@ -74,8 +74,8 @@ def test_an_incident_without_records_says_so(signed_in):
     assert one["receipts"] == [] and "There are no records for INC-899" in one["steps"][-1]["text"]
 
 
-def test_the_live_server_measures(settings):
-    with TestClient(create_app(settings), base_url="https://testserver") as client:
+def test_the_live_server_measures(settings, passes):
+    with TestClient(create_app(settings, passes=passes), base_url="https://testserver") as client:
         client.post("/api/passcode", content=PASSCODE)
         client.post("/api/cases", json=alarm("INC-010").model_dump(mode="json"))
         until(lambda: client.get("/api/cases/1").json()["case"]["state"] == "stopped", seconds=15)

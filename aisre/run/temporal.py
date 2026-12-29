@@ -98,6 +98,7 @@ class Temporal:
             raise  # Temporal tries this piece again in a moment
         except Exception as error:  # only the kind: its text could hold a customer's data
             logging.getLogger(__name__).error("Case %s stopped: %s", number, type(error).__name__)
+            self._store.stop_for_a_fault(number, error)
             return "stopped"
         finally:
             done.set()

@@ -34,7 +34,7 @@ Watch it on the live page, or in the terminal with `uv run aisre watch INC-010`.
 
 ## What it promises
 
-Each promise is a test. The first ten also run against the live page. 11 to 16 run on the owner's Mac, because the practice shop is there.
+Each promise is a test. The first ten also run against the live page. 11 to 19 run on the owner's Mac, because the practice shop is there.
 
 1. It never blames an innocent change.
 2. If it can't know, it says "can't tell".
@@ -52,10 +52,13 @@ Each promise is a test. The first ten also run against the live page. 11 to 16 r
 14. It only offers a fix that failed first and then worked, on a copy.
 15. Nothing changes without a person's two yeses for this exact fix, and then only our practice shop, once.
 16. It says "fixed" only after real checkouts worked for 5 minutes in a row.
+17. A case belongs to the server that took it. Another one that starts leaves it alone.
+18. A new model or prompt works on a case only after it passed the locked test set.
+19. An old case changes where it looks first, never what it says.
 
 ## What's been built so far
 
-The first version is done, in eight steps. Steps 9 to 12 belong to the second version. Each one is a pull request with its tests.
+The first version is done, in eight steps. Steps 9 to 12 belong to the second version, and step 13 begins the third. Each one is a pull request with its tests.
 
 | Step | What it added | Where to look |
 |---|---|---|
@@ -71,6 +74,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 | [10. Break the shop, try a fix](https://github.com/jagjotsingh244-source/ai-sre/pull/12) | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
 | [11. Two yeses, one change](https://github.com/jagjotsingh244-source/ai-sre/pull/13) | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
 | [12. Did it help?](https://github.com/jagjotsingh244-source/ai-sre/pull/14) | After a change it counts real checkouts for 5 to 10 minutes, and says "fixed", "not fixed" or "too few customers to tell". A fix can be undone, with two new yeses. One real repair plays online for everybody. The ways that broke version 1 were tried again on version 2 | `aisre/recovery`, `aisre/proof` |
+| [13. Learn from past cases](https://github.com/jagjotsingh244-source/ai-sre/pull/15) | You say if an answer was right. Then a case that begins in the same way starts with a hint, and the hint is never proof. A new model or prompt first has to pass four locked incidents. Three faults are repaired | `aisre/memory`, `aisre/proof` |
 
 **What it can't do yet**
 
@@ -81,6 +85,8 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 - It writes no new code. It can go back a version, undo one change or switch something off.
 - The sealed exam has no score yet, because the answer key is missing.
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
+- It only learns from what you confirm, and an old case is only found if the same part broke first with the same kind of error.
+- The live page still runs the second version. Learning works on your own computer until the third one is online.
 - 20 test lines are few. The gate got none of its traps wrong in our own tests, but that doesn't mean that nothing ever gets through.
 
 ## Results
@@ -292,5 +298,46 @@ Its key opens our practice shop and no other door, and it's made fresh each time
 - **Too few customers to tell:** under 300 checkouts, or nobody knows what's normal. So it isn't called "fixed".
 
 "Undo the fix" makes a new fix, with its own number and its own code. The old yeses don't count for it, so it needs two new ones.
+
+## Let it learn
+
+An experienced mechanic knows where to look first, but still measures. At the end of a finished case stands "Was it right?". Only the owner can answer, with the passcode:
+
+- **Yes:** it remembers which part broke first, the kind of error, the cause and the tests that found it.
+- **No:** it asks for the real cause, and remembers that one instead.
+- **You can change your mind.** The newest answer counts, and the older ones stay in the list.
+
+The next case is alike if the same part broke first, and at least two thirds of the errors of both are of the same kind. Plain code decides that, not an AI. Then the case starts with a yellow note, after its first five measurements: which old case it is, and what to measure first.
+
+**A hint can't spoil an answer.** It has no receipt number, and the judge and the checks never see it. Only what you confirmed before the new alarm counts. No text from old log lines is in it, because an outsider could have written that. The four locked incidents and the exam teach it nothing.
+
+**So far the hint saves nothing.** The same failure twice on a throwaway copy of the shop, with the real AI:
+
+| Run | Picked tests | AI calls | Seconds | Cost | The answer |
+|---|---|---|---|---|---|
+| The first time, no memory | 3 | 5 | 179 | $0.18 | right, proven |
+| Again, without the hint | 3 | 4 | 70 | $0.11 | right, proven |
+| Again, with the hint | 3 | 4 | 175 | $0.19 | right, proven |
+| Again, with the hint | 3 | 4 | 176 | $0.15 | right, proven |
+| Again, with a wrong old case | 3 | 3 | 52 | $0.07 | right, proven |
+
+Each time it needed 3 tests, with or without a hint. This failure is easy, so there was little to save. The wrong old case didn't change the answer. Five runs are few, and the AI's own speed changes the seconds a lot, so they prove nothing about the hint. A harder failure that comes back wasn't tried. The runs are in `aisre/proof/hints.jsonl`, and this repeats them for about $0.70:
+
+```bash
+uv run python -m aisre.proof.hint_real
+```
+
+### A new model or prompt has to pass first
+
+Four practice incidents are locked: INC-003, 004, 007 and 013. The model and all prompts together have one short name, and one changed letter gives another name. The app only works on a case if that name has passed: 4 of 4 right and nothing wrong but sure. It stops at the first wrong one. Every try is kept in `aisre/proof/locked_set.jsonl`.
+
+```bash
+uv run python -m aisre.proof.locked_set
+uv run python -m aisre.proof.locked_set --real
+```
+
+The first one costs nothing and shows what has passed. The second one runs the four, for about $0.50. The agent was built with these four, so passing shows that a change makes nothing worse, not that the agent is good.
+
+## The tests that need more
 
 The tests with real containers and a whole minute of customers: `uv run pytest -q -m real`. One of them asks the small AI, which costs about a cent.

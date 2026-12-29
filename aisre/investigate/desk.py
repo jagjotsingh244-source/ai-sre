@@ -104,8 +104,9 @@ def receipt_text(receipt: Receipt) -> str:
                   "looked_in": receipt.sources, "from": f"{receipt.data_from:%Y-%m-%d %H:%M}", "to": f"{receipt.data_to:%Y-%m-%d %H:%M}", "found": receipt.notes})
 
 
-def desk_text(alarm: Alarm, desk: Receipts, receipts: Iterable[Receipt], so_far: Iterable[Step], services: Iterable[str], tests_left: int, seconds_left: float) -> str:
-    """What stays the same comes first, because repeated text costs less."""
+def desk_text(alarm: Alarm, desk: Receipts, receipts: Iterable[Receipt], so_far: Iterable[Step], services: Iterable[str], tests_left: int, seconds_left: float,
+              hint: Iterable[str] = ()) -> str:
+    """What stays the same comes first, because repeated text costs less. hint: from a past case. It stands apart from the receipts."""
     alerts = [alert.model_dump(mode="json", exclude_none=True, exclude={"runbook", "dashboard"}) for alert in alarm.alerts]
     parts = ["THE ALARM", *map(_line, alerts), "", f"Known services: {', '.join(sorted(services))}"]
     try:
@@ -113,7 +114,7 @@ def desk_text(alarm: Alarm, desk: Receipts, receipts: Iterable[Receipt], so_far:
     except Refused as no:
         parts.append(str(no))
     parts.append(f"Team guides you can read: {', '.join(desk.guides()) or 'none'}")
-    parts += ["", "THE RECEIPTS", *map(receipt_text, receipts), "", "WHAT YOU DID SO FAR", *(_line({step.kind: step.text}) for step in so_far),
+    parts += ["", *hint, "THE RECEIPTS", *map(receipt_text, receipts), "", "WHAT YOU DID SO FAR", *(_line({step.kind: step.text}) for step in so_far),
               "", f"You have {tests_left} tests and {seconds_left:.0f} seconds left. What's next?"]
     return "\n".join(parts)
 

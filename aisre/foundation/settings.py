@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENVIRONMENT = Path(__file__).parents[2] / "environment"
 PRACTICE_SHOP = Path(__file__).parents[3] / "pinecart-live"  # the only system that may ever be changed or broken
+ON_THE_MAC, ONLINE = "the owner's Mac", "the live server"  # two servers that share one database
 LIVE_LINK = "https://ai-sre-736055374166.asia-south1.run.app"
 
 
@@ -73,6 +74,7 @@ class Settings(BaseSettings):
     ai_less_thinking: str = "low"  # for the judge of a storm, and after an answer that was cut off. On INC-008 medium used up all 8,000 tokens and wrote nothing
     ai_models: dict[str, str] = {"gate": "gemini-3.5-flash-lite"}  # another model for one job, such as {"judge": "..."}. It needs a price below
     k_service: str | None = None  # Cloud Run sets this. So it's there on the live server, and nowhere else
+    server_name: str | None = None  # only needed if a second Mac ever shares the database
 
     # One case
     case_seconds: int = 180
@@ -106,10 +108,19 @@ class Settings(BaseSettings):
     usd_per_case: float = 0.25
     usd_for_project: float = 20
     usd_already_spent: float = 4.12  # chat A, before there were any saved steps
-    usd_spent_outside: float = 12.89  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines. Step 10: three failures of our own shop, one case each. Step 12: all nine once, five alarms of the storm alone, the planted lie twice, the 20 lines, one repair on a copy, and what was cut off because of a broken network and an AI that hung
+    usd_spent_outside: float = 14.07  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines. Step 10: three failures of our own shop, one case each. Step 12: all nine once, five alarms of the storm alone, the planted lie twice, the 20 lines, one repair on a copy, and what was cut off because of a broken network and an AI that hung. Step 13: the four locked incidents once, and five cases of our own shop with and without a hint
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
-    usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 2.5)}
+    usd_per_million_tokens: dict[str, tuple[float, float, float]] = Field({"gemini-4-hydrogen": (1.5, 0.075, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 2.5)}, validate_default=True)
+
+    @field_validator("usd_per_million_tokens")
+    @classmethod
+    def _a_price_for_each_model(cls, prices: dict[str, tuple[float, float, float]], others: ValidationInfo) -> dict[str, tuple[float, float, float]]:
+        """Without one nobody can count what a case costs, so every case would stop."""
+        used = [others.data.get("ai_model"), *(others.data.get("ai_models") or {}).values()]
+        if missing := [one for one in dict.fromkeys(used) if one and one not in prices]:
+            raise ValueError(f"there's no price for {' and '.join(missing)}")
+        return prices
 
     # What an alarm may name: the six parts of the shop, the database, the load balancer and the machines
     known_services: frozenset[str] = frozenset({
@@ -120,6 +131,11 @@ class Settings(BaseSettings):
     # One answer from a tool
     minutes_before: int = 30
     lines_per_answer: int = 30
+
+    @property
+    def server(self) -> str:
+        """Whose cases these are. The live page and the Mac share one database."""
+        return self.server_name or (ONLINE if self.k_service else ON_THE_MAC)
 
     @property
     def name_of_practice_shop(self) -> str | None:
