@@ -62,12 +62,12 @@ def test_an_earlier_run_is_shown_and_does_not_count_twice(scored):
 def test_only_a_run_on_the_live_link_counts_for_the_promises(monkeypatch, tmp_path):
     file = tmp_path / "promises.jsonl"
     monkeypatch.setattr(promises, "RESULTS", file)
-    assert [one["kept"] for one in scores.scores()["promises"]["all"]] == [None] * 16
+    assert [one["kept"] for one in scores.scores()["promises"]["all"]] == [None] * 20
     row = {"at": "2026-12-30T10:00:00+00:00", "link": promises.LIVE_LINK, "cases": "saved", "promises": [{"number": n, "text": "x", "problems": ["no"] if n == 3 else []} for n in range(1, 11)]}
     file.write_text(json.dumps(row) + "\n")
     said = scores.scores()["promises"]
     assert [one["kept"] for one in said["all"]].count(True) == 9 and said["all"][2]["kept"] is False and said["at"] == row["at"]
-    assert [one["kept"] for one in said["all"][10:]] == [None] * 6 and [one["number"] for one in said["all"] if one["mac"]] == list(range(11, 17))  # that run was older than they are
+    assert [one["kept"] for one in said["all"][10:]] == [None] * 10 and [one["number"] for one in said["all"] if one["mac"]] == list(range(11, 21))  # that run was older than they are
 
 
 def test_the_page_gets_it_without_a_passcode_and_without_the_database(client, monkeypatch):
@@ -80,8 +80,8 @@ def test_the_page_gets_it_without_a_passcode_and_without_the_database(client, mo
 def test_the_readme_says_what_the_saved_runs_say():
     """If this fails: uv run python -m aisre.proof.scores"""
     assert scores.between(Path("README.md").read_text()) == scores.as_text()
-    if Path("docs/v2/results.md").exists():  # it stays on the owner's Mac. Version 1's stays as it was
-        assert scores.between(Path("docs/v2/results.md").read_text()) == scores.as_text()
+    if Path("docs/v3/results.md").exists():  # it stays on the owner's Mac. Those of version 1 and 2 stay as they were
+        assert scores.between(Path("docs/v3/results.md").read_text()) == scores.as_text()
 
 
 def test_the_command_writes_it_between_the_two_marks_only(tmp_path):

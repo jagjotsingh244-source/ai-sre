@@ -9,6 +9,7 @@ import pytest
 from aisre.gateway.door import Reply
 from aisre.proof import exam
 from aisre.proof.fake_ai import FakeAI, good
+from aisre.timeline.store import Store
 from tests.step2.practice import folder
 
 NAMES = {"INC-801": "INC-010", "INC-802": "INC-003", "INC-803": "INC-010", "INC-804": "INC-010"}
@@ -92,6 +93,15 @@ def test_a_run_that_was_broken_off_goes_on_with_what_is_missing(made_up, monkeyp
     whole = file.read_text().splitlines(keepends=True)
     file.write_text("".join(whole[:5]))
     assert run(made_up, monkeypatch) == 0 and len(file.read_text().splitlines()) == 8
+
+
+def test_no_exam_alarm_gets_help_from_an_old_case(made_up, monkeypatch):
+    """Three of the four are the same failure, so a memory would show. But the exam has an empty database of its own, and nobody confirms anything in it."""
+    found, real = [], Store.past_cases
+    monkeypatch.setattr(Store, "past_cases", lambda self, before: found.append(real(self, before)) or found[-1])
+    monkeypatch.setattr(Store, "add_hint", lambda *_: pytest.fail("an exam alarm got a hint"))
+    assert run(made_up, monkeypatch) == 0
+    assert found and not any(found)
 
 
 def key(made_up, text=None):

@@ -60,6 +60,11 @@ def _claims(claims: list[dict]) -> str:
     return " ".join(f"{claim['text']} [{_chips(claim['receipts'])}]" for claim in claims)
 
 
+def _urgency(alarm: dict[str, Any]) -> str:
+    """Of the most urgent alarm in it, as in the waiting line."""
+    return min(one["severity"] for one in alarm["alerts"])
+
+
 def step_lines(step: dict, receipt: dict | None) -> list[str]:
     """What was asked or done, and under it what came back."""
     if receipt is None:
@@ -74,7 +79,7 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     alarm, alert, state = case["alarm"], case["alarm"]["alerts"][0], case["state"]
     since = max((place for place, step in enumerate(steps) if step["kind"] == "started again"), default=0)
     picked = sum(step["kind"] in ("picked", "tries to sink it") for step in steps)
-    lines = [f"{alarm['incident']}   {alert['severity']}   {alert['service']}   {_when(alarm)} UTC   {STATES[state]}", ""]
+    lines = [f"{alarm['incident']}   {_urgency(alarm)}   {alert['service']}   {_when(alarm)} UTC   {STATES[state]}", ""]
     limits = [f"{took(sum(step['seconds'] for step in steps[since:]))} of 3 min", f"{picked} of 10 picked tests", f"{case['ai_calls']} of 15 AI calls", ""]
     if went_on := [step["text"] for step in steps if step["kind"] == "went on"]:
         lines += [went_on[-1], ""]
@@ -327,7 +332,7 @@ def watch(server: Server, name: str) -> int:
         _print(body["detail"] if isinstance(body, dict) and isinstance(body.get("detail"), str) else NO_ANSWER, red=True)
         return 1
     alarm = body["case"]["alarm"]
-    _print(f"{alarm['incident']}   {alarm['alerts'][0]['severity']}   {alarm['alerts'][0]['service']}   {_when(alarm)} UTC")
+    _print(f"{alarm['incident']}   {_urgency(alarm)}   {alarm['alerts'][0]['service']}   {_when(alarm)} UTC")
     _print(alarm["alerts"][0]["symptom"])
     if recorded := body.get("recorded"):
         _print(f"A replay of a real run on {recorded['at'][:10]}. It's faster, but the seconds and the costs are the real ones.")

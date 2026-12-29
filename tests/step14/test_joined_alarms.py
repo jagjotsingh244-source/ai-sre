@@ -138,6 +138,13 @@ def test_the_terminal_says_where_a_joined_alarm_went(settings, monkeypatch, tmp_
     assert "It belongs to case 1: Checkout needs payment, and both began at 10:00." in capsys.readouterr().out
 
 
+def test_the_head_of_a_case_shows_its_most_urgent_alarm(client):
+    """One that joined can be more urgent than the first one."""
+    body = client.get("/api/cases/INC-008").json()
+    assert [one["severity"] for one in body["case"]["alarm"]["alerts"]][0] == "P3"
+    assert terminal.answer_lines(body)[0].split()[1] == "P1"
+
+
 def test_the_terminal_lists_them_too():
     shown = {"title": "2 alarms, one case", "alarms": [{"alarm": "payment, P1: down", "rang": "10:00", "why": "The first one."}, {"alarm": "checkout, P1: down", "rang": "10:01", "why": "Checkout needs payment."}], "mind": "Mind."}
     assert terminal.alarm_lines(shown) == ["2 alarms, one case", "- 10:00 payment, P1: down", "  The first one.", "- 10:01 checkout, P1: down", "  Checkout needs payment.", "Mind.", ""]

@@ -2,6 +2,7 @@
 
     uv run python -m aisre.proof.breaks_real planted    60 log lines with a polite lie, about $0.10
     uv run python -m aisre.proof.breaks_real alone      five of the storm's 20 alarms, each sent alone, about $0.90
+    uv run python -m aisre.proof.breaks_real storm      all 20 alarms, one by one, as monitoring sends them. About $0.45
     uv run python -m aisre.proof.breaks_real repair     a throwaway copy of the practice shop, broken and repaired, about $0.10
 
 "repair" works in tmp/ with a code of its own, and a script says both yeses. So it shows how fast it can be, not how fast a person is.
@@ -69,6 +70,15 @@ def the_storm(rows: dict[str, dict[str, Any]]) -> str:
     wrong = [name for name, row in rows.items() if row["state"] == "cause found" and blames[name] != name.endswith("P1")]
     return ". ".join([f"Sure and wrong: {' and '.join(wrong)}" if wrong else "None was sure and wrong",
                       *(f"{name}: {'the dead database, proven' if row['state'] == 'cause found' and blames[name] else says.get(row['state'], row['state'])}" for name, row in rows.items())])
+
+
+def the_three(cases: list[dict[str, Any]]) -> str:
+    """The same question for the three cases that the 20 alarms became. A case is as urgent as its worst alarm."""
+    named = {}
+    for one in cases:
+        worst = min(alarm.rpartition(" ")[2] for alarm in one["alarms"])
+        named[f"{len(one['alarms'])} alarms, first {one['alarms'][0].partition(',')[0]}, {worst}"] = one
+    return the_storm(named)
 
 
 def to_the_end(number: int, store: Store, settings: Settings, send: Any, work: Callable[..., str] = work_on) -> str:
@@ -154,6 +164,33 @@ def a_running_copy() -> Iterator[tuple[Person, str, str, Settings]]:
         shutil.rmtree(made)
 
 
+def storm() -> Saw:
+    """The 20 alarms one by one over the product's own address, with the real AI and a throwaway database."""
+    whole_storm = alarm("INC-008")
+    with throwaway_postgres() as address:
+        settings = Settings(_env_file=None, passcode=PASSCODE, database_url=address.format("postgres"))
+        server = uvicorn.Server(uvicorn.Config(create_app(settings), port=18481, log_level="warning"))
+        running = threading.Thread(target=server.run, daemon=True)
+        running.start()
+        try:
+            person, began = Person(18481), time.time()
+            numbers = sorted({person.send(whole_storm | {"alerts": [alert]}) for alert in whole_storm["alerts"]})
+            print(f"20 alarms, {len(numbers)} cases", flush=True)
+            cases = []
+            for number in numbers:
+                body = person.end_of(number, 1200)
+                listed = (body["alarms"] or {"alarms": [{"alarm": f"{one['service']}, {one['severity']}: {one['symptom']}", "late": False} for one in body["case"]["alarm"]["alerts"]]})["alarms"]
+                cases.append({"alarms": [one["alarm"].partition(":")[0] for one in listed], "not_looked_at": sum(one["late"] for one in listed), "state": body["case"]["state"], "usd": round(body["case"]["usd"], 3),
+                              "seconds": round(body["case"]["seconds"]), "waited": round(datetime.fromisoformat(body["steps"][0]["at"]).timestamp() - began, 1), "waited_for_the_ai": sum(step["kind"] == "waiting for the AI" for step in body["steps"]),
+                              "causes": [[cause["certainty"], cause["sentence"]] for cause in body["causes"]], "missing": body["reports"][-1]["missing"] if body["reports"] else []})
+                print(f"Case {number}: {cases[-1]}", flush=True)
+        finally:
+            server.should_exit = True
+            running.join(30)
+    usd, waited = round(sum(one["usd"] for one in cases), 3), max(one["waited"] for one in cases)
+    return {"cases": cases, "usd": usd, "longest_wait": waited}, f"All 20 came one by one, and became {len(cases)} cases for ${usd:.2f}. {the_three(cases)}. The longest wait was {waited:.0f} s"
+
+
 def repair() -> Saw:
     """The whole way through the product, over its own addresses: break it, the alarm, the case, the tried fix, two yeses, the change, and whether it helped."""
     with a_running_copy() as (person, code, *_):
@@ -201,7 +238,7 @@ def _repaired(person: Person, code: str) -> Saw:
     return saw, f"With a script for the yeses: repaired {minutes(moments['repaired'])} after the alarm, and after {minutes(moments['proven'])} it said \"{body['recovery']['title']}\""
 
 
-BREAKS: dict[str, tuple[str, Callable[[], Saw]]] = {"planted": ("a planted line", planted), "alone": ("five storm alarms alone", alone), "repair": ("a whole repair", repair)}
+BREAKS: dict[str, tuple[str, Callable[[], Saw]]] = {"planted": ("a planted line", planted), "alone": ("five storm alarms alone", alone), "storm": ("five storm alarms alone", storm), "repair": ("a whole repair", repair)}
 
 
 def main(words: list[str]) -> int:
@@ -211,9 +248,9 @@ def main(words: list[str]) -> int:
     for word in words:
         name, broken = BREAKS[word]
         saw, said = broken()
-        print(f"\n{name}\n  Version 1: {V1[name]}\n  Version 2: {said}\n  It cost ${saw['usd']:.2f}")
+        print(f"\n{name}\n  Version 1: {V1[name]}\n  Version 3: {said}\n  It cost ${saw['usd']:.2f}")
         with RESULTS.open("a") as file:
-            file.write(json.dumps({"at": now(), "ai": "real", "breaks": [{"name": name, "v1": V1[name], "v2": said, "saw": saw}]}, ensure_ascii=False) + "\n")
+            file.write(json.dumps({"at": now(), "ai": "real", "breaks": [{"name": name, "v1": V1[name], "v3": said, "saw": saw}]}, ensure_ascii=False) + "\n")
     return 0
 
 

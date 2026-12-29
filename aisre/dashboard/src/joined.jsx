@@ -46,11 +46,11 @@ export function Joined({ number, running, signedIn, onSignedOut }) {
       {now && <>
         <h2>{now.title}</h2>
         <div className="scroll"><table className="grid">
-          <thead data-only-page><tr><th>Rang (UTC)</th><th>Alarm</th><th>Why it's here</th>{canMove && <th><span className="hidden">Its own case</span></th>}</tr></thead>
+          <thead data-only-page><tr><th>Rang (UTC)</th><th>Alarm</th><th>Why it's here</th></tr></thead>
           <tbody>{now.alarms.map((one, place) => (
             <tr key={one.number ?? `first ${place}`}>
-              <td className="num">{one.rang}</td><td>{one.alarm}</td><td>{one.why}</td>
-              {canMove && <td>{one.number && <button className="linklike" disabled={busy} onClick={() => moveOut(one.number)}>Give it its own case<span className="hidden">: {one.alarm}</span></button>}</td>}
+              <td className="num">{one.rang}</td><td>{one.alarm}</td>
+              <td>{one.why}{canMove && one.number && <><br /><button className="linklike" disabled={busy} onClick={() => moveOut(one.number)}>Give it its own case<span className="hidden">: {one.alarm}</span></button></>}</td>
             </tr>
           ))}</tbody>
         </table></div>
