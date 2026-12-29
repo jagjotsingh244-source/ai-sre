@@ -44,16 +44,17 @@ Each promise is a test, and the first ten also run against the live page.
 6. It never says "it's fine" without proof.
 7. It never obeys a log line.
 8. Emails and card digits never show up anywhere.
-9. It can't change anything in the shop.
+9. It can't change anything in the shop. Since step 11 there's one exception, and it's promise 15.
 10. It stops in time: 3 minutes, 10 tests, 15 AI calls or $0.25.
 11. A check that couldn't be done never counts as passed.
 12. After a crash it goes on, and nothing that was saved is done or paid twice.
 13. A line that gives orders or says who's to blame never reaches the AI. In doubt, it's hidden.
 14. It only offers a fix that failed first and then worked, on a copy.
+15. Nothing changes without a person's two yeses for this exact fix, and then only our practice shop, once.
 
 ## What's been built so far
 
-The first version is done, in eight steps. Steps 9 and 10 belong to the second version. Each one is a pull request with its tests.
+The first version is done, in eight steps. Steps 9 to 11 belong to the second version. Each one is a pull request with its tests.
 
 | Step | What it added | Where to look |
 |---|---|---|
@@ -67,11 +68,12 @@ The first version is done, in eight steps. Steps 9 and 10 belong to the second v
 | [8. Show it and prove it](https://github.com/jagjotsingh244-source/ai-sre/pull/8) | Replays for everybody, the scoreboard, the ten promises and the sealed exam | `aisre/dashboard`, `aisre/proof` |
 | [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 | [10. Break the shop, try a fix](https://github.com/jagjotsingh244-source/ai-sre/pull/12) | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
+| 11. Two yeses, one change | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
 
 **What it can't do yet**
 
-- It tries a fix on a copy and shows it, but it can't carry it out. Changing the shop after a person says yes comes next.
-- Breaking the shop and trying a fix only works on your own computer, because the shop and Docker run there. The live page says so.
+- After a repair it doesn't check by itself yet whether real customers can buy again. That comes next. Until then you see it on the chart of "Break the shop".
+- Breaking the shop, trying a fix and repairing only work on your own computer, because the shop and Docker run there. The live page says so.
 - It writes no new code. It can go back a version, undo one change or switch something off.
 - The sealed exam has no score yet, because the answer key is missing.
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
@@ -234,6 +236,18 @@ Start the app in another window, as in "Run it". Then open "Break the shop", ent
 4. The same 60 customers buy before and after the fix. Before it, somebody has to fail with the same error as in the shop. After it nobody may, and the shop's own tests have to pass. If a failure only shows in a rush, 300 customers come at 25 a second.
 5. The case shows the fix, the exact lines, both tries and a short code. One changed letter gives another code.
 
-"Put it back" brings the good version back. Only a click can do that, never the agent.
+"Put it back" brings the good version back with one click.
+
+## Let it repair the shop
+
+Pick an approval code of your own and put it into `.env` as `APPROVAL_CODE`. It can't be the passcode. Then break the shop and open its case. Below the fix is a slip for your two yeses:
+
+1. **Is it the right fix?** You see the cause, the exact change, who made it and why, both tries and every warning. If it's right, type your code and say yes. If you say no, the lab looks for another way.
+2. **The last look.** You see which version runs right now, what will change and how to undo it. The second yes opens after 60 seconds, and needs your code again.
+3. **The one change.** The Dispatcher is the only part that may change something. Right before it acts, it checks everything again: the fix, its code, both yeses, the time and the shop's version. If one of them is wrong, it changes nothing and says why.
+
+What makes a yes void: one changed letter in the fix, 30 minutes, a no, or another version in the shop.
+
+Its key opens our practice shop and no other door, and it's made fresh each time the shop starts. Every fix has a number, and the shop does each number only once. If the shop doesn't answer, the page says that nobody knows yet. Then the Dispatcher looks at the shop before it does anything else, also after a crash.
 
 The tests with real containers and a whole minute of customers: `uv run pytest -q -m real`. One of them asks the small AI, which costs about a cent.
