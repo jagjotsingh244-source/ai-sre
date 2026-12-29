@@ -7,6 +7,7 @@ from itertools import count
 from typing import Any
 
 from aisre.gate.lines import INSTRUCTIONS as AT_THE_GATE
+from aisre.judge.weigh import INSTRUCTIONS as AS_THE_JUDGE
 from aisre.gateway.door import NoAnswer, Question, Reply
 from aisre.gateway.gemini import problem
 
@@ -50,6 +51,19 @@ def endless(tests: int = 3, **more: Any) -> Iterator[Reply]:
         yield good({"favourite": "The next test will show it", "done": False, "tests": [
             {"tool": "search_logs", "service": "checkout", "words": f"word{number * tests + one}", "could_show": "Something, at last"}
             for one in range(tests)]}, **more)
+
+
+class Remembers:
+    """A fake AI that sees in the question how far the case is. So it also fits after a restart, and for two cases at once. It plays back one saved case."""
+
+    def __init__(self, answers: list[Reply], thinks: float = 0, gate: Callable[[str], Answer] | None = None) -> None:
+        self._answers, self._thinks, self._gate = answers, thinks, FakeAI([], gate)
+
+    def __call__(self, question: Question, seconds: float) -> Reply:
+        if question.instructions == AT_THE_GATE:
+            return self._gate(question, seconds)
+        time.sleep(self._thinks)
+        return self._answers[-1 if question.instructions == AS_THE_JUDGE else question.text.count('{"asked the AI": ')]
 
 
 class FakeAI:

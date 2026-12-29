@@ -26,6 +26,7 @@ dev = [
     "httpx",
     "pytest",
     "pytest-xdist>=3.9.0",
+    "temporalio>=1.38.0",
 ]
 
 [tool.pytest.ini_options]
