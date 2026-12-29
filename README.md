@@ -68,7 +68,7 @@ The first version is done, in eight steps. Steps 9 to 11 belong to the second ve
 | [8. Show it and prove it](https://github.com/jagjotsingh244-source/ai-sre/pull/8) | Replays for everybody, the scoreboard, the ten promises and the sealed exam | `aisre/dashboard`, `aisre/proof` |
 | [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 | [10. Break the shop, try a fix](https://github.com/jagjotsingh244-source/ai-sre/pull/12) | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
-| 11. Two yeses, one change | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
+| [11. Two yeses, one change](https://github.com/jagjotsingh244-source/ai-sre/pull/13) | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
 
 **What it can't do yet**
 
