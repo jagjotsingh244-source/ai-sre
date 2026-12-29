@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Sign } from './cases.jsx'
 
+const VERSIONS = { v1: 'Our agent, version 1', v2: 'Our agent, version 2', rival: 'One simple prompt' }
 const WHO = { agent: 'Our agent', rival: 'One simple prompt' }
 const SIGN = { right: 'yes', 'wrong, but sure': 'no', 'no answer': 'no' }
 const day = time => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -9,12 +10,12 @@ const upper = text => text[0].toUpperCase() + text.slice(1)
 const Mark = ({ mark, times }) => <span className="result"><Sign sign={SIGN[mark] ?? 'ask'} />{upper(mark)}{times > 1 && ` ${times}×`}</span>
 const Marks = ({ marks }) => [...new Set(marks)].map(mark => <Mark key={mark} mark={mark} times={marks.filter(one => one === mark).length} />)
 
-function Totals({ of }) {
+function Totals({ of, names = WHO }) {
   return (
     <div className="scroll"><table className="grid totals">
       <thead><tr><th></th><th>Right</th><th>Wrong, but sure</th><th>Middle time</th><th>Middle cost</th></tr></thead>
-      <tbody>{Object.keys(WHO).map(who => (
-        <tr key={who}><td>{WHO[who]}</td><td><b>{of[who].right} of {of[who].runs}</b></td><td className="num">{of[who].wrong}</td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
+      <tbody>{Object.keys(names).filter(who => of[who]).map(who => (
+        <tr key={who}><td>{names[who]}</td><td><b>{of[who].right} of {of[who].runs}</b></td><td className="num">{of[who].wrong}</td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
       ))}</tbody>
     </table></div>
   )
@@ -57,7 +58,7 @@ export function Scoreboard() {
             <section>
               <h2>The 9 practice incidents</h2>
               <p className="small">Every real run counts. These incidents helped to build the agent, so they prove less than the exam.</p>
-              <Totals of={said.practice} />
+              <Totals of={said.practice} names={VERSIONS} />
               <div className="scroll"><table className="grid">
                 <thead><tr><th>Incident</th><th>What makes it hard</th><th>One simple prompt</th><th>Our agent</th></tr></thead>
                 <tbody>{said.incidents.map(one => (
@@ -66,10 +67,18 @@ export function Scoreboard() {
               </table></div>
               <p className="small">The simple prompt gets everything in one text and answers once. The agent measures step by step, and leaves a receipt for every claim.</p>
             </section>
+            {said.breaks?.length > 0 && <section>
+              <h2>Broken on purpose, before and after</h2>
+              <p className="small">We broke version 1 in these ways, wrote down what happened, and built version 2. Then we did the same again. The AI was a stand-in, except where it says so.</p>
+              <div className="scroll"><table className="grid">
+                <thead><tr><th>Break</th><th>Version 1</th><th>Version 2</th></tr></thead>
+                <tbody>{said.breaks.map(one => <tr key={one.name}><td><b>{upper(one.name)}</b>{one.ai === 'real' && <><br /><span className="small">with the real AI</span></>}</td><td>{one.v1}</td><td>{one.v2}</td></tr>)}</tbody>
+              </table></div>
+            </section>}
             <section>
-              <h2>10 promises, each one a test</h2>
-              <p className="small">{said.promises.at ? `Checked on this link on ${day(said.promises.at)}, on all 9 practice incidents.` : 'Not checked on the live link yet. The everyday tests check them after every change.'}</p>
-              <ol className="promises">{said.promises.all.map(one => <li key={one.number}>{one.text} {one.kept !== null && <span className="result"><Sign sign={one.kept ? 'yes' : 'no'} />{one.kept ? 'Kept' : 'Broken'}</span>}</li>)}</ol>
+              <h2>{said.promises.all.length} promises, each one a test</h2>
+              <p className="small">{said.promises.at ? `Checked on this link on ${day(said.promises.at)}, on all 9 practice incidents. The ones marked "on the Mac" count only on the owner's computer, because the practice shop runs there.` : 'Not checked on the live link yet. The everyday tests check them after every change.'}</p>
+              <ol className="promises">{said.promises.all.map(one => <li key={one.number}>{one.text} {one.mac && <span className="small">On the Mac. </span>}{one.kept !== null && <span className="result"><Sign sign={one.kept ? 'yes' : 'no'} />{one.kept ? 'Kept' : 'Broken'}</span>}</li>)}</ol>
             </section>
           </>}
       </div>

@@ -80,8 +80,8 @@ def test_the_page_gets_it_without_a_passcode_and_without_the_database(client, mo
 def test_the_readme_says_what_the_saved_runs_say():
     """If this fails: uv run python -m aisre.proof.scores"""
     assert scores.between(Path("README.md").read_text()) == scores.as_text()
-    if Path("docs/v1/results.md").exists():  # it stays on the owner's Mac
-        assert scores.between(Path("docs/v1/results.md").read_text()) == scores.as_text()
+    if Path("docs/v2/results.md").exists():  # it stays on the owner's Mac. Version 1's stays as it was
+        assert scores.between(Path("docs/v2/results.md").read_text()) == scores.as_text()
 
 
 def test_the_command_writes_it_between_the_two_marks_only(tmp_path):

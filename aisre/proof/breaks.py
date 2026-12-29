@@ -36,11 +36,11 @@ from aisre.gateway.gemini import problem
 from aisre.judge.weigh import INSTRUCTIONS as AS_THE_JUDGE
 from aisre.proof.fake_ai import FakeAI
 from aisre.proof.run_all import now
+from aisre.proof.scores import BREAKS as RESULTS
 from aisre.proof.throwaway import throwaway_postgres
 from aisre.proof.try_it import PASSCODE, saved
 from aisre.receipts import make
 
-RESULTS = Path(__file__).with_name("breaks.jsonl")
 TOOK = (12.1, 28.3, 20.3)  # seconds the real AI needed for the three questions of INC-010
 PLAIN = (26, 38)  # a normal case of the storm: the investigation and the judge
 BUSY = ("waiting", "working", "waiting for the AI")

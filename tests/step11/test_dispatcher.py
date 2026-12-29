@@ -111,12 +111,13 @@ def test_a_missing_yes_is_refused(broken, store, clock):
     _refused(keeper, store, number, dispatcher, "no second yes")
 
 
-def test_a_yes_that_is_31_minutes_old_is_refused(broken, store, clock):
-    """The Dispatcher and the approvals count the same 30 minutes."""
+@pytest.mark.parametrize("minutes", [29.5, 30], ids=["only-the-first-yes-ran-out", "both-ran-out"])
+def test_a_yes_that_is_31_minutes_old_is_refused(broken, store, clock, minutes):
+    """The Dispatcher and the approvals count the same 30 minutes. The second yes came a minute after the first."""
     keeper, settings = broken
     number, fix, approvals, dispatcher = _ready(keeper, settings, store, clock)
     two_yeses(approvals, number, fix, clock)
-    clock.later(minutes=30)
+    clock.later(minutes=minutes)
     _refused(keeper, store, number, dispatcher, "ran out")
     assert approvals.standing(number).first is None and approvals.status(number)["ask"] == 1
 
