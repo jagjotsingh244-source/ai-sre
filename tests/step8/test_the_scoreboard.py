@@ -62,11 +62,12 @@ def test_an_earlier_run_is_shown_and_does_not_count_twice(scored):
 def test_only_a_run_on_the_live_link_counts_for_the_promises(monkeypatch, tmp_path):
     file = tmp_path / "promises.jsonl"
     monkeypatch.setattr(promises, "RESULTS", file)
-    assert [one["kept"] for one in scores.scores()["promises"]["all"]] == [None] * 10
+    assert [one["kept"] for one in scores.scores()["promises"]["all"]] == [None] * 16
     row = {"at": "2026-12-30T10:00:00+00:00", "link": promises.LIVE_LINK, "cases": "saved", "promises": [{"number": n, "text": "x", "problems": ["no"] if n == 3 else []} for n in range(1, 11)]}
     file.write_text(json.dumps(row) + "\n")
     said = scores.scores()["promises"]
     assert [one["kept"] for one in said["all"]].count(True) == 9 and said["all"][2]["kept"] is False and said["at"] == row["at"]
+    assert [one["kept"] for one in said["all"][10:]] == [None] * 6 and [one["number"] for one in said["all"] if one["mac"]] == list(range(11, 17))  # that run was older than they are
 
 
 def test_the_page_gets_it_without_a_passcode_and_without_the_database(client, monkeypatch):

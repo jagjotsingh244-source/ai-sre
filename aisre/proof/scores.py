@@ -50,6 +50,7 @@ def scores() -> dict[str, Any]:
              for who in WHO for row in in_exam[who] if row["mark"] not in ("right", "not marked")]
     totals = {who: _total(rows) | ({} if scored else {"right": None, "wrong": None}) for who, rows in in_exam.items()} if sealed else {}
     last = next((row for row in reversed(_rows(promises.RESULTS)) if row["link"] == promises.LIVE_LINK), None)
+    checked = {one["number"] for one in last["promises"]} if last else set()
     broken = {one["number"] for one in last["promises"] if one["problems"]} if last else set()
     return {
         "exam": {"scored": scored, "at": sealed[0]["at"], "expected": sealed[0]["expected"], "before": before, **totals} if sealed else None,
@@ -57,7 +58,8 @@ def scores() -> dict[str, Any]:
         "practice": {who: _total(rows) for who, rows in runs.items()},
         "incidents": [{"incident": name, "hard": HARD[name], **{who: [row["mark"] for row in rows if row["incident"] == name] for who, rows in runs.items()}} for name in INCIDENTS],
         "promises": {"at": last and last["at"], "cases": last and last["cases"],
-                     "all": [{"number": number, "text": text, "kept": number not in broken if last else None} for number, (text, _) in enumerate(promises.PROMISES, 1)]},
+                     "all": [{"number": number, "text": text, "kept": number not in broken if number in checked else None, "mac": number in promises.ON_THIS_MAC}
+                             for number, text in [*enumerate((text for text, _ in promises.PROMISES), 1), *promises.ON_THIS_MAC.items()]]},
     }
 
 

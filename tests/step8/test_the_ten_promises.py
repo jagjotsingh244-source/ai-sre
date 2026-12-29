@@ -78,6 +78,7 @@ def test_a_case_that_is_not_there_keeps_no_promise(client):
 
 def test_the_command_says_it_and_keeps_only_runs_on_the_live_link(client, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(promises, "over", lambda link: asker(client))
+    monkeypatch.setattr(promises, "on_this_mac", lambda: [])  # step 12 has its own test for them
     monkeypatch.setattr(promises, "RESULTS", tmp_path / "promises.jsonl")
     assert main(["--at", "http://localhost:1"]) == 0 and not promises.RESULTS.exists()
     assert "10 of 10 kept" in capsys.readouterr().out
