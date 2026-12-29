@@ -189,7 +189,7 @@ def on_this_mac(only: Iterable[int] = tuple(ON_THIS_MAC), project: Path = PROJEC
     """The tests try to break each promise from inside. A promise that couldn't be checked isn't kept."""
     files = {number: f"tests/promises/test_promise_{number}.py" for number in only}
     here = {name: value for name, value in os.environ.items() if not name.startswith("PYTEST_")}  # it may be started by a test
-    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", "4", "-p", "no:cacheprovider", "-rfE", "--tb=line", *files.values()], cwd=project, env=here, capture_output=True, text=True)
+    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", str(min(4, len(files))), "-p", "no:cacheprovider", "-rfE", "--tb=line", *files.values()], cwd=project, env=here, capture_output=True, text=True)
     failed = re.findall(r"^(?:FAILED|ERROR) (tests/promises/test_promise_(\d+)\.py\S*)", ran.stdout, re.MULTILINE)
     rows = []
     for number, file in files.items():
