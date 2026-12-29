@@ -15,7 +15,8 @@ PASSCODE = "a-long-test-passcode"
 
 @pytest.fixture
 def settings(database):
-    return Settings(_env_file=None, passcode=PASSCODE, database_url=database, tool_seconds=None, ai_waits_minutes=())  # the tests of step 9 switch both on
+    # What the project really paid so far isn't a test's business. Past $15 every case would start with a warning
+    return Settings(_env_file=None, passcode=PASSCODE, database_url=database, usd_spent_outside=0, tool_seconds=None, ai_waits_minutes=())  # the tests of step 9 switch both on
 
 
 @pytest.fixture(autouse=True)
