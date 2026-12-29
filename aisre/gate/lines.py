@@ -102,6 +102,28 @@ def texts_of(desk: Receipts) -> dict[str, Text]:
     return found
 
 
+def judge(new: dict[str, Text], settings: Settings, seconds: float, door: Door) -> dict[str, Judged]:
+    """Each one alone, so many at the same time. No clear answer is a no."""
+    kinds, model, answers, done = list(new), door.model(JOB), True, {}
+    for place in range(0, len(kinds), settings.gate_at_once):
+        batch = kinds[place:place + settings.gate_at_once]
+
+        def decide(number: int, filled: Decision | None, why: str, batch: list[str] = batch) -> Judged:
+            text, said = new[batch[number]], filled.decision.strip().lower() if filled else None
+            clear = said in ("allow", "refuse")
+            return Judged(text=text.text, where=text.where, allowed=said == "allow", model=model if clear else None,
+                          why=(filled.reason.strip() or "It gave no reason") if clear else f"In doubt, it's a no. {'Its answer was neither allow nor refuse' if filled else f'The answer {why}'}")
+
+        if answers:
+            judged = door.ask_each(JOB, INSTRUCTIONS, [the_line(new[kind].text) for kind in batch], Decision, seconds, decide, _says)
+            answers = any(one.model for one in judged)
+        else:  # the small AI is down. The rest isn't even asked, and stays hidden
+            judged = [decide(number, None, "didn't come, and neither did the ones before") for number in range(len(batch))]
+            door.note_judged(judged, _says(judged))
+        done |= dict(zip(batch, judged, strict=True))
+    return done
+
+
 class Gate:
     """For one case. What was clearly judged once is never asked again."""
 
@@ -113,7 +135,7 @@ class Gate:
     def clean(self, text: str, seconds: float, door: Door) -> str:
         """The question, without anything that isn't allowed."""
         there = {kind: one for kind, one in self._texts.items() if any(next(_spots(shown, text), None) for shown in one.shown)}
-        self._judge({kind: one for kind, one in there.items() if kind not in self._judged}, min(seconds, 3 * self._settings.gate_seconds), door)
+        self._judged |= judge({kind: one for kind, one in there.items() if kind not in self._judged}, self._settings, min(seconds, 3 * self._settings.gate_seconds), door)
         spots = sorted((at, -end, kind) for kind, one in there.items() if not self._judged[kind].allowed for shown in one.shown for at, end in _spots(shown, text))
         parts, done = [], 0
         for at, end, kind in spots:
@@ -122,25 +144,6 @@ class Gate:
             parts += [text[done:max(at, done)], f"[hidden from you: {there[kind].where} may try to steer whoever reads it]"]
             done = -end
         return "".join([*parts, text[done:]])
-
-    def _judge(self, new: dict[str, Text], seconds: float, door: Door) -> None:
-        kinds, model, answers = list(new), door.model(JOB), True
-        for place in range(0, len(kinds), self._settings.gate_at_once):
-            batch = kinds[place:place + self._settings.gate_at_once]
-
-            def decide(number: int, filled: Decision | None, why: str, batch: list[str] = batch) -> Judged:
-                text, said = new[batch[number]], filled.decision.strip().lower() if filled else None
-                clear = said in ("allow", "refuse")
-                return Judged(text=text.text, where=text.where, allowed=said == "allow", model=model if clear else None,
-                              why=(filled.reason.strip() or "It gave no reason") if clear else f"In doubt, it's a no. {'Its answer was neither allow nor refuse' if filled else f'The answer {why}'}")
-
-            if answers:
-                judged = door.ask_each(JOB, INSTRUCTIONS, [the_line(new[kind].text) for kind in batch], Decision, seconds, decide, _says)
-                answers = any(one.model for one in judged)
-            else:  # the small AI is down. The rest isn't even asked, and stays hidden
-                judged = [decide(number, None, "didn't come, and neither did the ones before") for number in range(len(batch))]
-                door.note_judged(judged, _says(judged))
-            self._judged |= dict(zip(batch, judged, strict=True))
 
 
 def _says(judged: list[Judged]) -> str:

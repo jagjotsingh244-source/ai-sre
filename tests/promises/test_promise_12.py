@@ -3,6 +3,7 @@
 A real server is really killed (kill -9) after step 3, and another one is started. Temporal and the database stay.
 """
 
+import os
 import signal
 import subprocess
 import sys
@@ -21,9 +22,9 @@ def temporal():
     code = ("import asyncio; from temporalio.testing import WorkflowEnvironment\n"
             "async def run():\n async with await WorkflowEnvironment.start_local(ui=False, dev_server_download_version='default') as one:\n"
             "  print(one.client.service_client.config.target_host, flush=True); await asyncio.Event().wait()\nasyncio.run(run())")
-    process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, start_new_session=True)
     yield process.stdout.readline().strip()
-    process.send_signal(signal.SIGINT)  # so it takes its own Temporal down with it
+    os.killpg(process.pid, signal.SIGKILL)  # it and the Temporal it started. Nothing in there is needed any more
     process.wait(10)
 
 

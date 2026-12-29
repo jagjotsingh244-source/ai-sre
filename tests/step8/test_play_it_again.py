@@ -83,10 +83,9 @@ def test_it_is_faster_than_it_ran_but_every_step_can_be_read(monkeypatch):
         assert min(waited) >= 0.2 and sum(waited) < min(case.seconds, 40), name
 
 
-def test_a_case_of_the_database_plays_again_too(client, settings, quick):
-    store = client.app.state.store
-    run(store, settings, verdict())
-    played = events(client, "/api/cases/1/live?replay=true")
+def test_a_case_of_the_database_plays_again_too(store, settings, quick, request):
+    run(store, settings, verdict())  # before the server starts, or its worker could take this case
+    played = events(request.getfixturevalue("client"), "/api/cases/1/live?replay=true")
     assert [data["step"]["number"] for name, data in played if name == "step"] == [one.number for one in store.steps(1)]
 
 

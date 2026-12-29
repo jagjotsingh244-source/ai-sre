@@ -27,10 +27,11 @@ WIDE = 78
 TRY_AGAIN_AFTER, TRIES = 2, 5
 NO_ANSWER = "The server doesn't answer."
 
-STATES = {"waiting": "Waiting", "working": "Working", "cause found": "Cause found", "can't tell": "Can't tell", "checks failed": "Checks failed", "stopped": "Stopped"}
+STATES = {"waiting": "Waiting", "working": "Working", "cause found": "Cause found", "can't tell": "Can't tell", "checks failed": "Checks failed", "stopped": "Stopped", "waiting for the AI": "Waiting for the AI"}
 STORY = {"happened": "What happened", "how_bad": "How bad", "how_we_know": "How we know", "not_the_cause": "What it's not"}
 ACTIONS = {"go back": "Go back to", "undo one change": "Undo only", "switch off": "Switch off", "wait for the vendor": "Wait for", "call someone": "Call"}
 SURE = {"proven": "Proven", "not enough proof": "Not enough proof", "ruled out": "Ruled out"}
+ENDINGS = {"passed": "Passed", "failed": "Failed", "couldn't be done": "Couldn't be done", "doesn't fit this case": "Doesn't fit this case"}
 WAYS = {"can reach": "It can reach what fails. That alone proves nothing.", "no path": "It can't reach what fails.", "can't follow": "Code can't follow it, so it isn't cleared."}
 
 
@@ -74,6 +75,10 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     picked = sum(step["kind"] in ("picked", "tries to sink it") for step in steps)
     lines = [f"{alarm['incident']}   {alert['severity']}   {alert['service']}   {_when(alarm)} UTC   {STATES[state]}", ""]
     limits = [f"{took(sum(step['seconds'] for step in steps[since:]))} of 3 min", f"{picked} of 10 picked tests", f"{case['ai_calls']} of 15 AI calls", ""]
+    if went_on := [step["text"] for step in steps if step["kind"] == "went on"]:
+        lines += [went_on[-1], ""]
+    if state == "waiting for the AI":
+        return [*lines, f"Waiting for the AI. {steps[-1]['text']}.", "", alert["symptom"], "", *limits]
     if not body["reports"]:
         why = steps[-1]["text"] if steps and steps[-1]["kind"] == "stopped" else "This case was cut off before it was done. What's measured is saved."
         return [*lines, "The case stopped.", why, "", alert["symptom"], "", *limits]
@@ -90,6 +95,9 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     lines.append("")
     if report["warnings"]:
         lines += ["Mind this", *(f"- {one}" for one in report["warnings"]), ""]
+    if hidden := len(body.get("hidden", [])):
+        lines += ["Hidden from the AI", f"{hidden} kind{'s' * (hidden != 1)} of text from the records {'was' if hidden == 1 else 'were'}n't shown to the AI. "
+                  "Such a text may give orders or say who's to blame, or nobody could judge it.", ""]
     for part, title in STORY.items():
         if report[part]:
             lines += [title, _claims(report[part]), ""]
@@ -126,6 +134,8 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
             lines += [f"- Change {row['change'][:8]} by {row['author']}", f"  {row['what']}", f"  {row['touched']} [{_chips(row['receipts'][:1])}]",
                       f"  The errors: {row['errors']}", f"  {WAYS.get(row['way'], row['way'])} [{_chips(row['receipts'][1:])}]"]
         lines.append("")
+    if report["checks"]:
+        lines += ["Every check of this answer", *(f"- {ENDINGS[one['ending']]}: {one['name']}{' ' + one['why'] + '.' if one['why'] else ''}" for one in report["checks"]), ""]
     if report["not_checked"]:
         lines += ["What we couldn't check", *(f"- {one}" for one in report["not_checked"]), ""]
     return [*lines, *limits]
@@ -148,7 +158,7 @@ def fold(line: str) -> list[str]:
 
 
 def print_answer(body: dict[str, Any]) -> None:
-    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check"}
+    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check", "Hidden from the AI", "Every check of this answer"}
     for line in answer_lines(body):
         for part in [line.upper()] if line in titles else fold(line):
             _print(part, red=line.startswith(("Checks failed.", "The case stopped.")))

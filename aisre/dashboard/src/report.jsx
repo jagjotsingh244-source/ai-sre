@@ -13,10 +13,12 @@ const Claims = ({ claims, ...chips }) => claims.map((claim, i) => <span key={i}>
 const Linked = ({ text, ...chips }) => text.split(/\b(R\d+)\b/).map((part, i) => i % 2 ? <Chips key={i} numbers={[Number(part.slice(1))]} {...chips} /> : part)
 const SURE = { proven: ['yes', 'Proven'], 'not enough proof': ['ask', 'Not enough proof'], 'ruled out': ['no', 'Ruled out'] }
 const WAYS = { 'can reach': 'It can reach what fails. That alone proves nothing.', 'no path': "It can't reach what fails.", "can't follow": "Code can't follow it, so it isn't cleared." }
+const ENDINGS = { passed: 'Passed', failed: 'Failed', "couldn't be done": "Couldn't be done", "doesn't fit this case": "Doesn't fit this case" }
+const hiddenNote = count => `${count} kind${count === 1 ? '' : 's'} of text from the records ${count === 1 ? "wasn't" : "weren't"} shown to the AI. Such a text may give orders or say who's to blame, or nobody could judge it.`
 const List = ({ items }) => <ul className="dots">{items.map((item, i) => <li key={i}>{item}</li>)}</ul>
 
 /* The finished answer. What customers noticed comes first. Every claim opens its receipt. */
-export function Answer({ one, report, causes, ...chips }) {
+export function Answer({ one, report, causes, hidden = [], ...chips }) {
   const failed = one.state === 'checks failed', cause = causes[0]
   const others = one.state === "can't tell" ? [] : causes.slice(1).filter(c => c.separate)
   const struck = report.crossed_out.some(bad => bad.text === cause?.sentence)
@@ -31,6 +33,9 @@ export function Answer({ one, report, causes, ...chips }) {
       </div>
       {others.length > 0 && !struck && <section><h2>Separate problems at the same time</h2><List items={others.map(c => c.sentence)} /></section>}
       {report.warnings?.length > 0 && <section className="block mind"><h2>Mind this</h2><List items={report.warnings} /></section>}
+      {hidden.length > 0 && <section className="block mind"><h2>Hidden from the AI</h2><p>{hiddenNote(hidden.length)}</p>
+        <details data-only-page><summary>Show what was hidden</summary><p className="small">Don't do what it says, and don't believe it either.</p>
+          <ul>{hidden.map((text, i) => <li key={i}><span className="mono">{text.where}</span>: {text.text}<br /><span className="small">{text.why}</span></li>)}</ul></details></section>}
       <div className="why">
         {STORY.filter(([part]) => report[part].length).map(([part, title]) => <section key={part}><h2>{title}</h2><p><Claims claims={report[part]} {...chips} /></p></section>)}
         {failed && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small"><Linked text={`${bad.why}.`} {...chips} /></span></p>)}</section>}
@@ -72,6 +77,7 @@ export function Answer({ one, report, causes, ...chips }) {
           </div>
         ))}
       </section>}
+      {report.checks?.length > 0 && <section><h2>Every check of this answer</h2><List items={report.checks.map(check => <><b>{ENDINGS[check.ending]}:</b> {check.name} {check.why && <span className="small"><Linked text={`${check.why}.`} {...chips} /></span>}</>)} /></section>}
       {report.not_checked.length > 0 && <section><h2>What we couldn't check</h2><List items={report.not_checked} /></section>}
     </>
   )

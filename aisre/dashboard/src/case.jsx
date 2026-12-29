@@ -63,7 +63,10 @@ function SoFar({ steps, ...chips }) {
   )
 }
 
-function Roll({ one, name, steps, running, ...chips }) {
+/* The first sentence says what happened, the rest explains it */
+const Yellow = ({ text }) => { const at = text.indexOf('. ') + 1; return <div className="banner amber" role="status"><b>{text.slice(0, at)}</b>{text.slice(at)}</div> }
+
+function Roll({ one, name, steps, running, asleep, ...chips }) {
   return (
     <div className="torn"><div className="roll">
       <header><b>AI SRE</b><br />{one.alarm.incident}, {isSaved(name) ? 'a saved case' : `case ${name}`}<br />Alarm at {fired(one)}</header>
@@ -76,7 +79,7 @@ function Roll({ one, name, steps, running, ...chips }) {
         </div>
       )) : <p className="none">Waiting for the first step</p>}
       <hr className="cut" />
-      <div className="total"><span>{running ? <><span className="pulse" /> Working</> : 'TOTAL'}</span><span>{took(sum(steps, 'seconds'))}</span><span>{usd(sum(steps, 'usd'))}</span></div>
+      <div className="total"><span>{running ? <><span className="pulse" /> {asleep ? 'Waiting for the AI' : 'Working'}</> : 'TOTAL'}</span><span>{took(sum(steps, 'seconds'))}</span><span>{usd(sum(steps, 'usd'))}</span></div>
     </div></div>
   )
 }
@@ -94,7 +97,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
   useEffect(() => {
     if (!['cause found', "can't tell", 'checks failed'].includes(state)) return
     let gone = false, timer
-    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes, recorded: body.recorded }))
+    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded }))
       .catch(() => { if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER) })
     get()
     return () => { gone = true; clearTimeout(timer) }
@@ -119,7 +122,8 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
   if (missing) return <div className="wrap">{back}<div className="sheet"><h1>{missing}</h1></div></div>
   if (!one) return <div className="wrap">{back}<div className="sheet">{lostNote || <div className="empty" role="status">Loading</div>}</div></div>
 
-  const running = one.state === 'waiting' || one.state === 'working'
+  const asleep = one.state === 'waiting for the AI'
+  const running = one.state === 'waiting' || one.state === 'working' || asleep
   const alert = one.alarm.alerts[0]
   const unchecked = steps.filter(({ step }) => step.kind === 'not checked')
   const kinds = steps.map(({ step }) => step.kind)
@@ -127,7 +131,8 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
   const seconds = sum(steps.slice(Math.max(0, kinds.lastIndexOf('started again'))), 'seconds')  // each start has its own 3 minutes
   const broke = !running && kinds.at(-1) === 'stopped' && steps.at(-1).step.text
   const thinks = steps.findLast(({ step }) => step.kind === 'asked the AI')?.step.text
-  const said = broke ? null : running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : thinks ?? 'First the same five measurements as always. No AI yet.')
+  const wentOn = steps.findLast(({ step }) => step.kind === 'went on')?.step.text
+  const said = broke || asleep ? null : running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : thinks ?? 'First the same five measurements as always. No AI yet.')
     : steps.at(-1)?.step.text ?? (one.state === 'stopped' ? "This case was cut off before it was done. What's measured is saved." : null)
   const chips = { open, onOpen: setOpen }
   const slip = steps.find(({ receipt }) => receipt?.number === open)?.receipt
@@ -142,6 +147,8 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {replay && running && <p className="replay" data-only-page><span className="pulse" /> <b>A replay of a real case.</b> It plays faster than it ran. The seconds and the costs are the real ones. <a href={`#/cases/${number}`}>Go to the answer</a></p>}
           {!running && one.state !== 'stopped' && <p className="replay" data-only-page>{date && <>From a real run on {date}. </>}<button className="linklike" onClick={onWatchAgain}>{replay ? 'Watch it again' : 'Watch how it found this'}</button></p>}
           {lostNote}
+          {wentOn && <Yellow text={wentOn} />}
+          {asleep && <Yellow text={`Waiting for the AI. ${steps.findLast(({ step }) => step.kind === 'waiting for the AI')?.step.text ?? ''}.`} />}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
           <div className="meters">
@@ -155,7 +162,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </article>
-        {slip ? <Slip key={slip.number} number={number} r={slip} onClose={() => setOpen(null)} /> : <Roll {...{ one, name: number, steps, running, ...chips }} />}
+        {slip ? <Slip key={slip.number} number={number} r={slip} onClose={() => setOpen(null)} /> : <Roll {...{ one, name: number, steps, running, asleep, ...chips }} />}
       </div>
     </div>
   )

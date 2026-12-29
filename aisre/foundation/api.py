@@ -18,7 +18,7 @@ from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
 from aisre.timeline.live import GOING_ON, Shelf, live
 from aisre.timeline.live import replay as play_again
-from aisre.timeline.saved import Saved
+from aisre.timeline.saved import Saved, whole
 
 LONGEST_ALARM = 1_000_000  # bytes
 NUMBER = re.compile(r"[0-9]{1,18}")  # what fits into the database
@@ -74,9 +74,7 @@ def list_the_cases(request: Request) -> list[Case]:
 @router.get("/cases/{name}")
 def read_a_case(name: str, found: Found = Depends(known)) -> dict:
     case, shelf = found
-    return {"case": case, "steps": shelf.steps(case.number), "receipts": shelf.receipts(case.number),
-            "causes": shelf.causes(case.number), "reports": shelf.reports(case.number),
-            **({"recorded": shelf.recorded(name)} if isinstance(shelf, Saved) else {})}
+    return {**whole(shelf, case.number), **({"recorded": shelf.recorded(name)} if isinstance(shelf, Saved) else {})}
 
 
 @router.get("/saved")
