@@ -46,7 +46,13 @@ def standing(decisions: Iterable[Decision], number: str, fingerprint: str, now: 
     return Standing(first, second, why)
 
 
-def must_be_tested(fix: Fix) -> None:
+def must_be_tested(fix: Fix, decisions: Iterable[Decision] = ()) -> None:
+    """Undoing a fix brings the old failure back, so it can't pass a test. It's allowed only for a change that was really made, back to exactly where it came from."""
+    if fix.kind == "undo the fix" or fix.undoes:
+        made = [one for one in decisions if one.fix == fix.undoes and one.target == fix.shop]
+        if not (fix.kind == "undo the fix" and any(one.what in ENDED and one.version == fix.for_version for one in made) and any(one.what == "second yes" and one.version == fix.target for one in made)):
+            raise Refused("No change with this number was made, so there's nothing to undo")
+        return
     if not fix.before.failed:
         raise Refused("Without this fix the copy never failed, so nobody knows whether it helps")
     if fix.after.failed or not fix.after.tests or not fix.after.tests_passed:

@@ -211,3 +211,5 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 .button.stop { background: #fff; color: var(--bad-ink); box-shadow: inset 0 0 0 1px #d8a5a5; } .button.stop:hover { background: var(--bad-bg); } .button.stop:disabled { color: #6d7772; box-shadow: none; }
 .signed { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 2px 14px; font: italic 600 21px/1.4 "Snell Roundhand", "Segoe Script", cursive; border-bottom: 1px solid var(--ink); }
 .signed small { font: 12px var(--mono); } .signed.void { text-decoration: line-through; color: var(--bad-ink); }
+.helped > * + * { margin-top: 12px; } .five { display: flex; gap: 6px; } .five i { width: 44px; height: 10px; border-radius: 2px; background: #dfe5e1; } .five i.on { background: var(--pine); }
+.home .repair { margin: 0 0 40px; } .home .repair > * + * { margin-top: 10px; } .home .repair .lead { color: var(--ink); }

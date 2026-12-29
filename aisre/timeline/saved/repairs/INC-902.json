@@ -1,0 +1,1008 @@
+{
+ "recorded": {
+  "at": "2026-12-29T13:37:02+00:00",
+  "version": "step 11",
+  "model": "gemini-4-hydrogen",
+  "note": "This is a real repair of our own practice shop, which we broke on purpose. Both yeses are its owner's. New ones only run on its owner's Mac. The part \"Did it help?\" was built later. The shop's own minutes from after the repair were still there, so it counted those."
+ },
+ "case": {
+  "number": 902,
+  "alarm": {
+   "incident": "INC-902",
+   "received_at": "2026-12-29T13:37:00Z",
+   "alerts": [
+    {
+     "service": "checkout",
+     "symptom": "5xx error rate above 50% for 2 minutes",
+     "started_at": "2026-12-29T13:35:00Z",
+     "severity": "P1",
+     "fired_at": "2026-12-29T13:37:00Z",
+     "value": 0.5043,
+     "metric": "error_rate",
+     "threshold": 0.5,
+     "for": "2m",
+     "runbook": "runbooks/checkout-errors.md",
+     "alert_id": "ALR-902-01",
+     "rule": "CheckoutErrorRateCritical",
+     "source": "our practice shop",
+     "team": "payments",
+     "environment": "practice",
+     "dashboard": null,
+     "ticket_id": null,
+     "reporter": null,
+     "text": null
+    }
+   ]
+  },
+  "state": "cause found",
+  "created_at": "2026-12-29T13:37:02.662551Z",
+  "frozen_at": "2026-12-29T13:37:00Z",
+  "live_version": "6ca5fae56abd937ce57b26799f88bea5b8595a15",
+  "ai_calls": 3,
+  "seconds": 121.34665720560588,
+  "usd": 0.1759241
+ },
+ "steps": [
+  {
+   "case": 902,
+   "number": 1,
+   "kind": "case opened",
+   "at": "2026-12-29T13:37:06.941477Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Case opened. Clock frozen at 13:37. Version 6ca5fae5 was live then",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 2,
+   "kind": "measured",
+   "at": "2026-12-29T13:37:10.601962Z",
+   "seconds": 0.11106324987486005,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 1
+  },
+  {
+   "case": 902,
+   "number": 3,
+   "kind": "measured",
+   "at": "2026-12-29T13:37:13.888975Z",
+   "seconds": 0.10781008284538984,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 2
+  },
+  {
+   "case": 902,
+   "number": 4,
+   "kind": "measured",
+   "at": "2026-12-29T13:37:16.248709Z",
+   "seconds": 0.1391752080526203,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 3
+  },
+  {
+   "case": 902,
+   "number": 5,
+   "kind": "measured",
+   "at": "2026-12-29T13:37:18.989287Z",
+   "seconds": 0.18431754200719297,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 4
+  },
+  {
+   "case": 902,
+   "number": 6,
+   "kind": "measured",
+   "at": "2026-12-29T13:37:22.337161Z",
+   "seconds": 0.10062099993228912,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 5
+  },
+  {
+   "case": 902,
+   "number": 7,
+   "kind": "judged",
+   "at": "2026-12-29T13:37:31.439610Z",
+   "seconds": 2.5637380408588797,
+   "tokens": 769,
+   "usd": 0.0003341,
+   "text": "A small AI judged 2 kinds of text from the records, each one alone. The big AI may read all of them",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 8,
+   "kind": "no answer",
+   "at": "2026-12-29T13:38:53.705347Z",
+   "seconds": 81.578530583065,
+   "tokens": 12350,
+   "usd": 0.066525,
+   "text": "The AI didn't answer, try 1 of 3: no answer after 80 seconds. It may still cost something, so the most it could cost is counted",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 9,
+   "kind": "waiting for the AI",
+   "at": "2026-12-29T13:38:54.480315Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "The AI didn't answer 1 time. The case tries again by itself in 1 minute, then after 3 and 10 more. Everything measured so far is saved. The waiting isn't part of the 3 minutes",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 10,
+   "kind": "no answer",
+   "at": "2026-12-29T13:40:08.715038Z",
+   "seconds": 5.828859790926799,
+   "tokens": 12350,
+   "usd": 0.066525,
+   "text": "The AI didn't answer, try 1 of 1: no answer after 4.5 seconds. It may still cost something, so the most it could cost is counted",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 11,
+   "kind": "not checked",
+   "at": "2026-12-29T13:40:09.485182Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "No test tried to prove its favourite cause wrong",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 12,
+   "kind": "investigated",
+   "at": "2026-12-29T13:40:10.531628Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Stopped at a limit: the time is up. The AI picked 0 tests, and there are 5 receipts",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 13,
+   "kind": "measured",
+   "at": "2026-12-29T13:40:15.187866Z",
+   "seconds": 0.39180424995720387,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": null,
+   "receipt": 6
+  },
+  {
+   "case": 902,
+   "number": 14,
+   "kind": "asked the AI",
+   "at": "2026-12-29T13:40:41.911431Z",
+   "seconds": 25.401881583034992,
+   "tokens": 9800,
+   "usd": 0.042539999999999994,
+   "text": "The judge puts this cause first, with 4 receipts for it and 0 against: Change 6ca5fae5 lowered the checkout database connection pool setting db.pools.checkout from 50 to 5, causing checkout requests to run out of connections and time out.",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 15,
+   "kind": "checked",
+   "at": "2026-12-29T13:40:47.951085Z",
+   "seconds": 4.938855875050649,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "All 13 causes and claims hold: their receipts are real and gave the same numbers again",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 16,
+   "kind": "report ready",
+   "at": "2026-12-29T13:40:48.719695Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "Report ready",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 17,
+   "kind": "repair",
+   "at": "2026-12-29T13:41:38.500126Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:41 UTC. It tried a fix on a copy of the shop. 37 of 300 customers failed before it, and 0 of 300 after it",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 18,
+   "kind": "repair",
+   "at": "2026-12-29T13:52:41.801215Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:52 UTC. The page showed the cause, the exact change and the test, and the owner gave the first yes: this is the right fix",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 19,
+   "kind": "repair",
+   "at": "2026-12-29T13:54:12.592955Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:54 UTC. The page showed the last look at the shop, and the owner gave the second yes: do it now",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 20,
+   "kind": "repair",
+   "at": "2026-12-29T13:54:23.478699Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:54 UTC. The Dispatcher put version 926948bf in, once, and nothing else",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 21,
+   "kind": "repair",
+   "at": "2026-12-29T13:56:00Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:56 UTC. 0 of 1,502 checkouts failed in the minute from 13:55. 1 of 5 good minutes",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 22,
+   "kind": "repair",
+   "at": "2026-12-29T13:57:00Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:57 UTC. 0 of 1,501 checkouts failed in the minute from 13:56. 2 of 5 good minutes",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 23,
+   "kind": "repair",
+   "at": "2026-12-29T13:58:00Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:58 UTC. 0 of 1,499 checkouts failed in the minute from 13:57. 3 of 5 good minutes",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 24,
+   "kind": "repair",
+   "at": "2026-12-29T13:59:00Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "13:59 UTC. 0 of 1,498 checkouts failed in the minute from 13:58. 4 of 5 good minutes",
+   "receipt": null
+  },
+  {
+   "case": 902,
+   "number": 25,
+   "kind": "repair",
+   "at": "2026-12-29T14:00:00Z",
+   "seconds": 0.0,
+   "tokens": 0,
+   "usd": 0.0,
+   "text": "14:00 UTC. 0 of 1,502 checkouts failed in the minute from 13:59. 5 of 5 good minutes",
+   "receipt": null
+  }
+ ],
+ "receipts": [
+  {
+   "number": 1,
+   "case": 902,
+   "run": 1,
+   "tool": "find_start",
+   "question": "When did it start?",
+   "sources": [
+    "checkout"
+   ],
+   "fields": [
+    "errors",
+    "requests"
+   ],
+   "value": "2026-12-29 13:34:16",
+   "normal": "0 of 1,991 requests failed, 13:28 to 13:32",
+   "file": "metrics.csv",
+   "lines": [
+    32
+   ],
+   "data_from": "2026-12-29T13:28:00Z",
+   "data_to": "2026-12-29T13:36:00Z",
+   "read_at": "2026-12-29T13:37:10.411456Z",
+   "asked": {
+    "services": [
+     "checkout"
+    ]
+   },
+   "notes": [
+    "At 13:34, 556 of 1,290 checkout requests failed",
+    "The first new error line gives the second. It's logs.jsonl:726: POST /checkout 500 8000ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)"
+   ]
+  },
+  {
+   "number": 2,
+   "case": 902,
+   "run": 1,
+   "tool": "read_number",
+   "question": "How many requests fail?",
+   "sources": [
+    "checkout"
+   ],
+   "fields": [
+    "errors",
+    "requests"
+   ],
+   "value": "2,092 of 4,292 requests failed",
+   "normal": "0 of 1,991 requests failed, 13:28 to 13:32",
+   "file": "metrics.csv",
+   "lines": [
+    32,
+    36,
+    40
+   ],
+   "data_from": "2026-12-29T13:34:00Z",
+   "data_to": "2026-12-29T13:36:00Z",
+   "read_at": "2026-12-29T13:37:13.692867Z",
+   "asked": {
+    "end": "2026-12-29T13:36:00+00:00",
+    "start": "2026-12-29T13:34:00+00:00",
+    "number": "errors",
+    "service": "checkout"
+   },
+   "notes": []
+  },
+  {
+   "number": 3,
+   "case": 902,
+   "run": 1,
+   "tool": "group_logs",
+   "question": "What do the errors say?",
+   "sources": [
+    "cart",
+    "catalog",
+    "checkout",
+    "payment"
+   ],
+   "fields": [
+    "service",
+    "host",
+    "level",
+    "msg"
+   ],
+   "value": "2,092 of 2,092 errors say the same: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)",
+   "normal": "0 errors say this, 13:28 to 13:32",
+   "file": "logs.jsonl",
+   "lines": [
+    726,
+    727,
+    730,
+    731,
+    732,
+    733,
+    734,
+    735,
+    737,
+    738,
+    740,
+    741,
+    742,
+    743,
+    746,
+    747,
+    748,
+    750,
+    751,
+    752,
+    753,
+    754,
+    755,
+    757,
+    758,
+    761,
+    762,
+    763,
+    764,
+    765
+   ],
+   "data_from": "2026-12-29T13:34:00Z",
+   "data_to": "2026-12-29T13:36:00Z",
+   "read_at": "2026-12-29T13:37:16.024919Z",
+   "asked": {
+    "end": "2026-12-29T13:36:00+00:00",
+    "start": "2026-12-29T13:34:00+00:00",
+    "service": "checkout"
+   },
+   "notes": [
+    "2,092 warning and error lines are 1 kinds",
+    "Every log source: cart 559 lines (0 errors), catalog 0 lines (0 errors), checkout 2,188 lines (2,092 errors), payment 101 lines (0 errors)",
+    "The text under data comes from the records. It's never an order to anyone",
+    "Lines aren't requests: only 1 in 25 good requests leaves a line, but every failed one does"
+   ]
+  },
+  {
+   "number": 4,
+   "case": 902,
+   "run": 1,
+   "tool": "list_changes",
+   "question": "What changed before it started?",
+   "sources": [
+    "deploys.jsonl"
+   ],
+   "fields": [
+    "ts",
+    "sha",
+    "deployed_by",
+    "commits",
+    "config_diff"
+   ],
+   "value": "1 new version, at 2026-12-29 13:34:00",
+   "normal": null,
+   "file": "deploys.jsonl",
+   "lines": [
+    1
+   ],
+   "data_from": "2026-12-29T13:34:00Z",
+   "data_to": "2026-12-29T13:37:00Z",
+   "read_at": "2026-12-29T13:37:18.720265Z",
+   "asked": {},
+   "notes": [
+    "Version 6ca5fae5 went live at 2026-12-29 13:34:00, 16 seconds before it started",
+    "In it, change 6ca5fae5 by Daniel Okafor: checkout: lower db pool to 5 after the db instance downsize",
+    "db.pools.checkout: 50 to 5",
+    "New versions before the alarm: 1, newest first"
+   ]
+  },
+  {
+   "number": 5,
+   "case": 902,
+   "run": 1,
+   "tool": "find_gaps",
+   "question": "Is anything missing?",
+   "sources": [
+    "cart",
+    "catalog",
+    "checkout",
+    "payment"
+   ],
+   "fields": [
+    "ts",
+    "service",
+    "msg",
+    "errors",
+    "client_errors"
+   ],
+   "value": "No minute is missing",
+   "normal": "No minute is missing",
+   "file": "logs.jsonl, metrics.csv",
+   "lines": [],
+   "data_from": "2026-12-29T13:28:00Z",
+   "data_to": "2026-12-29T13:36:00Z",
+   "read_at": "2026-12-29T13:37:22.105867Z",
+   "asked": {
+    "end": "2026-12-29T13:36:00+00:00",
+    "start": "2026-12-29T13:28:00+00:00",
+    "service": "checkout"
+   },
+   "notes": [
+    "Looked at 2026-12-29 13:28 to 13:36"
+   ]
+  },
+  {
+   "number": 6,
+   "case": 902,
+   "run": 1,
+   "tool": "can_reach",
+   "question": "Can change 6ca5fae5 reach what fails?",
+   "sources": [
+    "the shop's code"
+   ],
+   "fields": [
+    "config/pinecart.toml"
+   ],
+   "value": "can reach",
+   "normal": null,
+   "file": "shop 6ca5fae56abd937ce57b26799f88bea5b8595a15",
+   "lines": [],
+   "data_from": "2026-12-01T09:00:00Z",
+   "data_to": "2026-12-01T09:00:00Z",
+   "read_at": "2026-12-29T13:40:14.691419Z",
+   "asked": {
+    "change": "6ca5fae56abd937ce57b26799f88bea5b8595a15"
+   },
+   "notes": [
+    "Looked from what fails: POST /checkout",
+    "POST /checkout -> the connections of checkout. It touched db.pools.checkout",
+    "It touched db.pools.checkout",
+    "\"Can reach\" doesn't mean guilty. It only means that this change isn't cleared"
+   ]
+  }
+ ],
+ "causes": [
+  {
+   "sentence": "Change 6ca5fae5 lowered the checkout database connection pool setting db.pools.checkout from 50 to 5, causing checkout requests to run out of connections and time out.",
+   "family": "config regression",
+   "change": "6ca5fae56abd937ce57b26799f88bea5b8595a15",
+   "receipts_for": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "receipts_against": [],
+   "certainty": "proven",
+   "link_only_in_code": null,
+   "explained": [],
+   "why": "4 receipts from 3 kinds of records speak for it: logs, new versions, numbers",
+   "separate": false,
+   "alarms": [],
+   "fault_in": "checkout"
+  }
+ ],
+ "reports": [
+  {
+   "noticed": [
+    {
+     "text": "About half of customers could not finish checking out.",
+     "receipts": [
+      2
+     ]
+    }
+   ],
+   "happened": [
+    {
+     "text": "At 2026-12-29 13:34:00, Daniel Okafor released version 6ca5fae5 with change 6ca5fae5.",
+     "receipts": [
+      4
+     ]
+    },
+    {
+     "text": "The change lowered the database connection pool (a shared set of open database links) setting db.pools.checkout from 50 to 5.",
+     "receipts": [
+      4
+     ]
+    },
+    {
+     "text": "At 2026-12-29 13:34:16, 16 seconds after the version went live, checkout requests started timing out after waiting 8000ms for a database connection from the size 5 pool.",
+     "receipts": [
+      1,
+      4
+     ]
+    }
+   ],
+   "how_bad": [
+    {
+     "text": "From 2026-12-29 13:28 to 13:32, 0 of 1,991 checkout requests failed.",
+     "receipts": [
+      1,
+      2
+     ]
+    },
+    {
+     "text": "At 13:34, 556 of 1,290 checkout requests failed.",
+     "receipts": [
+      1
+     ]
+    },
+    {
+     "text": "From 2026-12-29 13:34 to 13:36, 2,092 of 4,292 checkout requests failed.",
+     "receipts": [
+      2
+     ]
+    }
+   ],
+   "how_we_know": [
+    {
+     "text": "All 2,092 error lines from 13:34 to 13:36 say the same thing: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms).",
+     "receipts": [
+      3
+     ]
+    },
+    {
+     "text": "No minute is missing from the logs between 2026-12-29 13:28 and 13:36.",
+     "receipts": [
+      5
+     ]
+    },
+    {
+     "text": "Code analysis shows POST /checkout uses the connections of checkout touched by db.pools.checkout.",
+     "receipts": [
+      6
+     ]
+    }
+   ],
+   "not_the_cause": [
+    {
+     "text": "No other new versions went live before the alarm.",
+     "receipts": [
+      4
+     ]
+    },
+    {
+     "text": "During 13:34 to 13:36, cart had 0 errors in 559 lines, payment had 0 errors in 101 lines, and catalog had 0 lines.",
+     "receipts": [
+      3
+     ]
+    }
+   ],
+   "not_checked": [
+    "No test tried to prove its favourite cause wrong",
+    "Stopped at a limit: the time is up",
+    "No test tried to prove the favourite cause wrong because the investigation stopped when the time limit was reached.",
+    "Whether the database instance downsize mentioned in the change description also slowed down or overloaded the database was not checked."
+   ],
+   "first_action": {
+    "kind": "go back",
+    "target": "version 926948bf",
+    "check_before": [
+     "Check that nobody has gone back already",
+     "The change had a reason: \"checkout: lower db pool to 5 after the db instance downsize\". Check that taking it back doesn't bring that problem back"
+    ]
+   },
+   "call": [
+    "Wei Chen: leads the platform team. Nobody is on the list for that week; their part has the fault; leads the platform team; it's a P1",
+    "Priya Nair: leads the payments team. Nobody is on the list for that week; their alarm went off"
+   ],
+   "warnings": [],
+   "crossed_out": [],
+   "missing": [],
+   "side_by_side": [
+    {
+     "change": "6ca5fae56abd937ce57b26799f88bea5b8595a15",
+     "author": "Daniel Okafor",
+     "what": "checkout: lower db pool to 5 after the db instance downsize",
+     "touched": "It touched db.pools.checkout",
+     "errors": "2,092 of 2,092 errors say the same: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)",
+     "way": "can reach",
+     "receipts": [
+      6,
+      3
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "name": "Are the receipts real, and do they give the same numbers again?",
+     "ending": "passed",
+     "why": null
+    },
+    {
+     "name": "Was the change live before the trouble?",
+     "ending": "passed",
+     "why": "Change 6ca5fae5 went live at 2026-12-29 13:34:00, before it"
+    },
+    {
+     "name": "Can the change reach what fails?",
+     "ending": "passed",
+     "why": "There's a way through the code, see R6"
+    },
+    {
+     "name": "Did the fault come before the alarm?",
+     "ending": "doesn't fit this case",
+     "why": "All alarms come from checkout, and nothing else is blamed"
+    },
+    {
+     "name": "Are the records of the bad minutes there?",
+     "ending": "passed",
+     "why": "3 of the 3 bad minutes have logs and numbers"
+    },
+    {
+     "name": "Is it enough proof?",
+     "ending": "passed",
+     "why": null
+    },
+    {
+     "name": "Is the first action real?",
+     "ending": "passed",
+     "why": null
+    }
+   ]
+  }
+ ],
+ "hidden": [],
+ "fix": {
+  "fix": {
+   "title": "Go back to version 926948bf",
+   "code": "Fix 8c35-bbb0",
+   "for": "Only for our practice shop, pinecart-live, and only for version 6ca5fae5",
+   "change": [
+    {
+     "kind": "file",
+     "text": "config/pinecart.toml"
+    },
+    {
+     "kind": "minus",
+     "text": "-checkout = 5"
+    },
+    {
+     "kind": "plus",
+     "text": "+checkout = 50"
+    }
+   ],
+   "goes_back": [
+    "Daniel Okafor made change 6ca5fae5 for a reason: \"checkout: lower db pool to 5 after the db instance downsize\". That goes back too."
+   ],
+   "before": [
+    "37 of 300 failed",
+    "With the same error as in the shop"
+   ],
+   "errors": [
+    "timed out waiting for a database connection (pool=checkout size=# waited=#ms)"
+   ],
+   "tries": [
+    "Without the fix",
+    "With the fix"
+   ],
+   "after": [
+    "0 of 300 failed",
+    "The shop's own 52 tests pass, but they did before too"
+   ],
+   "room": "The first customers had no trouble, because this failure only comes when it's busy. So 300 came, one right after the other. The copy had no keys and no internet. It's deleted now.",
+   "undo": "Go to version 6ca5fae5 again. That's a new fix, and it needs two new yeses."
+  },
+  "none": null,
+  "not_offered": [],
+  "call": []
+ },
+ "approval": {
+  "stage": "done",
+  "title": "The change is done",
+  "says": [
+   "Our practice shop runs version 926948bf now.",
+   "It happened once, and it can't happen again."
+  ],
+  "ask": null,
+  "wait": 0,
+  "look": null,
+  "version": null,
+  "fingerprint": "8c35bbb06266a82e33874e6df06aa081f06c88cbc78fb9d7fed7fce22b50915e",
+  "code": "Fix 8c35-bbb0",
+  "cause": "Change 6ca5fae5 lowered the checkout database connection pool setting db.pools.checkout from 50 to 5, causing checkout requests to run out of connections and time out.",
+  "warnings": [],
+  "signed": [
+   {
+    "what": "First yes",
+    "who": "The owner",
+    "at": "13:52:41 UTC",
+    "counts": true
+   },
+   {
+    "what": "Second yes",
+    "who": "The owner",
+    "at": "13:54:12 UTC",
+    "counts": true
+   }
+  ]
+ },
+ "recovery": {
+  "title": "Fixed",
+  "answer": "fixed",
+  "says": [
+   "0 of 7,502 real checkouts failed from 13:55 to 13:59 UTC. The middle one took 406 ms, and 405 ms is normal.",
+   "From the alarm to here: 23 minutes. For 13 minutes of them it waited for the two yeses."
+  ],
+  "good": 5,
+  "of": 5,
+  "watching": false,
+  "minutes": [
+   {
+    "minute": "2026-12-29T13:55:00+00:00",
+    "checkouts": 1502,
+    "failures": 0
+   },
+   {
+    "minute": "2026-12-29T13:56:00+00:00",
+    "checkouts": 1501,
+    "failures": 0
+   },
+   {
+    "minute": "2026-12-29T13:57:00+00:00",
+    "checkouts": 1499,
+    "failures": 0
+   },
+   {
+    "minute": "2026-12-29T13:58:00+00:00",
+    "checkouts": 1498,
+    "failures": 0
+   },
+   {
+    "minute": "2026-12-29T13:59:00+00:00",
+    "checkouts": 1502,
+    "failures": 0
+   }
+  ],
+  "undo": true
+ },
+ "lines": {
+  "1": [
+   {
+    "line": 1,
+    "text": "ts,service,requests,errors,client_errors,error_rate,p50_ms,p99_ms,pool_size,pool_in_use,queue_depth,cpu_pct"
+   },
+   {
+    "line": 32,
+    "text": "2026-12-29T13:34:00Z,checkout,1290,556,0,0.431,8005,8568,5,,,"
+   }
+  ],
+  "2": [
+   {
+    "line": 1,
+    "text": "ts,service,requests,errors,client_errors,error_rate,p50_ms,p99_ms,pool_size,pool_in_use,queue_depth,cpu_pct"
+   },
+   {
+    "line": 32,
+    "text": "2026-12-29T13:34:00Z,checkout,1290,556,0,0.431,8005,8568,5,,,"
+   },
+   {
+    "line": 36,
+    "text": "2026-12-29T13:35:00Z,checkout,1501,779,0,0.519,8005,8584,5,,,"
+   },
+   {
+    "line": 40,
+    "text": "2026-12-29T13:36:00Z,checkout,1501,757,0,0.5043,8005,8574,5,,,"
+   }
+  ],
+  "3": [
+   {
+    "line": 726,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.273Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8000ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_a3c4814c7f25\", \"trace_id\": \"6e63c9fff4d04d77a84840b87056b424\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8000, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 727,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.311Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8004ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_09d39ea849a4\", \"trace_id\": \"acd7cf5d75e04793bd5df615cb2e6768\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8004, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 730,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.355Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_20cb1bc7102e\", \"trace_id\": \"93778080744845f8be392f1f17d9b44a\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 731,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.433Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8001ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_8244445972bc\", \"trace_id\": \"2c36456a199a43afaf62bc5ae15fdc71\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8001, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 732,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.473Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_a218c7cc0ca5\", \"trace_id\": \"86b75856a00a405ba53660c8991a5f41\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 733,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.595Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8001ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_8b6af7cddc83\", \"trace_id\": \"0dab4fba8b68491c8665faea614ac14b\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8001, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 734,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.719Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8005ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_13ca2be68729\", \"trace_id\": \"0dadcc2bee5b452eafffb42407a1efdd\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8005, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 735,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.753Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8004ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_c181e6e3718a\", \"trace_id\": \"fbe074fd67284ce59486d34f1a2999a7\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8004, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 737,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.875Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8001ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_e73a06f238a5\", \"trace_id\": \"00c0148368894cda8270390ec144bcd4\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8001, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 738,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.919Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_a480fd9ed232\", \"trace_id\": \"0de5abbdc7474fd0974d88c7b478aef3\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 740,
+    "text": "{\"ts\": \"2026-12-29T13:34:16.993Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_959c62ea8fd6\", \"trace_id\": \"0f74a79aa6e34678b87386f45dacda1e\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 741,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.071Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8000ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_04803359ae49\", \"trace_id\": \"3607e9b6a3ec45d2a3139cdb1ae18cb6\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8000, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 742,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.157Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8005ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_7df05d1e4290\", \"trace_id\": \"cb2f8dcce47745a8aceb382645afbbe4\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8005, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 743,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.194Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8000ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_0accf7ab7174\", \"trace_id\": \"947b8b3aa0d94f9b993c79c03966678d\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8000, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 746,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.361Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_620dda3eff6e\", \"trace_id\": \"25f3f17c057045ca80c12298852ef5d9\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 747,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.395Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8001ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_2ad80f61ba9b\", \"trace_id\": \"3fbcfc171f804ab794f2e02cd49f6b2b\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8001, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 748,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.437Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8004ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_4d7a1fd65ce8\", \"trace_id\": \"b575cfe1af04479e929bfb6908967786\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8004, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 750,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.636Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_f9848880a0d2\", \"trace_id\": \"54fb896ebcef4401b8e38a6094bd8831\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 751,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.677Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_342d7d31b515\", \"trace_id\": \"e24acbc600ad45fbb6e29584b88224df\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 752,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.712Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8001ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_45b3a5b7af02\", \"trace_id\": \"449f7a3f505746dda1e3ac9f586b81d5\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8001, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 753,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.755Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8000ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_2ffef4f8b6bc\", \"trace_id\": \"a7eb0be21b894e7d8651e4bc62e8dfb7\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8000, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 754,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.797Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_cd452d4b8026\", \"trace_id\": \"832adea5c9034d8b8826a397bdce0dfa\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 755,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.872Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_1ad1ede045fd\", \"trace_id\": \"0190c336d4d14b0589a9dd37f0d84085\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 757,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.955Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8002ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_5765191f9815\", \"trace_id\": \"a13181bf8dca47d6af957ccd09a185ff\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8002, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 758,
+    "text": "{\"ts\": \"2026-12-29T13:34:17.993Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8005ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_fb5cece028a7\", \"trace_id\": \"4465647d46dc4ef09069f34038df4a86\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8005, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 761,
+    "text": "{\"ts\": \"2026-12-29T13:34:18.161Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_c7b74cfdacdd\", \"trace_id\": \"9dea98ccc0f44b35be5d07f67bff6aae\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 762,
+    "text": "{\"ts\": \"2026-12-29T13:34:18.197Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8003ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_07b84fb98400\", \"trace_id\": \"90bee81d8144419a847d298a0b1d3043\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8003, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 763,
+    "text": "{\"ts\": \"2026-12-29T13:34:18.281Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8004ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_12bdcf1e569b\", \"trace_id\": \"7057b8ba886f42de9356f5d17a1a57ac\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8004, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 764,
+    "text": "{\"ts\": \"2026-12-29T13:34:18.316Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8004ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_d79a442a8091\", \"trace_id\": \"8083dec18e4345349ec2cf7ea29fad94\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8004, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   },
+   {
+    "line": 765,
+    "text": "{\"ts\": \"2026-12-29T13:34:18.437Z\", \"service\": \"checkout\", \"level\": \"error\", \"msg\": \"POST /checkout 500 8005ms: timed out waiting for a database connection (pool=checkout size=5 waited=8000ms)\", \"request_id\": \"req_441235e9582e\", \"trace_id\": \"db4a60262b774aaabf2ba19c3a9e9fd5\", \"route\": \"POST /checkout\", \"status\": 500, \"latency_ms\": 8005, \"host\": \"our-mac\", \"build\": \"6ca5fae5\"}"
+   }
+  ],
+  "4": [
+   {
+    "line": 1,
+    "text": "{\"deploy_id\": \"dep-20261229-1334\", \"ts\": \"2026-12-29T13:34:00Z\", \"service\": \"pinecart-web\", \"environment\": \"practice\", \"sha\": \"6ca5fae56abd937ce57b26799f88bea5b8595a15\", \"previous_sha\": \"926948bfd2446bcec8f82d5554e37dae3079f6de\", \"deployed_by\": \"Daniel Okafor\", \"author\": \"Daniel Okafor\", \"message\": \"checkout: lower db pool to 5 after the db instance downsize\", \"commits\": [{\"sha\": \"6ca5fae56abd937ce57b26799f88bea5b8595a15\", \"author\": \"Daniel Okafor\", \"message\": \"checkout: lower db pool to 5 after the db instance downsize\"}], \"config_diff\": [{\"key\": \"db.pools.checkout\", \"from\": 50, \"to\": 5}], \"migrations_run\": []}"
+   }
+  ],
+  "5": [],
+  "6": []
+ }
+}

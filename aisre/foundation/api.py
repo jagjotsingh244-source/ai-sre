@@ -17,6 +17,7 @@ from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.lab.undoing import undo
 from aisre.lab.words import in_words
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
@@ -81,16 +82,27 @@ def list_the_cases(request: Request) -> list[Case]:
 def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> dict:
     case, shelf = found
     if isinstance(shelf, Saved):
-        return {**whole(shelf, case.number), "recorded": shelf.recorded(name)}
+        return {**whole(shelf, case.number), "recorded": shelf.recorded(name), **shelf.repair(name)}
     tried = shelf.fix(case.number)
-    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case)}
+    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case), "recovery": request.app.state.recoveries.status(case.number)}
 
 
 @router.get("/saved")
 def the_saved_cases(request: Request) -> list[dict]:
     """The nine practice incidents of one real run. Anybody can watch them again."""
     saved = request.app.state.saved
-    return [{"name": name, "case": saved.case(saved.number(name)), "recorded": saved.recorded(name)} for name in saved.names()]
+    return [_about(saved, name) for name in saved.names()]
+
+
+@router.get("/repairs")
+def the_saved_repairs(request: Request) -> list[dict]:
+    """A real repair of the practice shop, with both yeses. Anybody can watch it. New ones only run on the owner's Mac."""
+    saved = request.app.state.saved
+    return [_about(saved, name) for name in saved.repairs()]
+
+
+def _about(saved: Saved, name: str) -> dict:
+    return {"name": name, "case": saved.case(saved.number(name)), "recorded": saved.recorded(name)}
 
 
 @router.get("/scores")
@@ -106,16 +118,21 @@ def known_receipt(receipt: int, found: Found = Depends(known)) -> Receipt:
     raise HTTPException(404, f"There's no receipt {receipt} in case {case.number}")
 
 
-def desk_of(request: Request, case: Case = Depends(known_case)) -> Receipts:
+def desk_of(request: Request, found: Found = Depends(known)) -> Receipts:
+    if isinstance(found.shelf, Saved) and found.shelf.lines(found.case.number, 1) is not None:
+        raise HTTPException(409, "The records of this repair are only on its owner's Mac. So it can't be measured again here")
     try:
-        return open_desk(case, request.app.state.settings)
+        return open_desk(found.case, request.app.state.settings)
     except Refused as no:
         raise HTTPException(409, str(no)) from None
 
 
 @router.get("/cases/{name}/receipts/{receipt}")
-def open_a_receipt(one: Receipt = Depends(known_receipt), desk: Receipts = Depends(desk_of)) -> dict:
+def open_a_receipt(request: Request, one: Receipt = Depends(known_receipt), found: Found = Depends(known)) -> dict:
     """The receipt with the real lines it points to."""
+    if isinstance(found.shelf, Saved) and (kept := found.shelf.lines(found.case.number, one.number)) is not None:
+        return {"receipt": one, "lines": kept}
+    desk = desk_of(request, found)
     try:
         return {"receipt": one, "lines": desk.lines(one)}
     except Refused as no:
@@ -203,6 +220,17 @@ def _read[F: Form](form: type[F], sent: bytes) -> F:
 @router.get("/cases/{name}/approval")
 def how_the_yeses_stand(request: Request, case: Case = Depends(own_case)) -> dict | None:
     return _approval(request, case)
+
+
+@router.get("/cases/{name}/recovery")
+def did_it_help(request: Request, case: Case = Depends(own_case)) -> dict | None:
+    return request.app.state.recoveries.status(case.number)
+
+
+@router.post("/cases/{name}/undo", dependencies=[Depends(needs_passcode)])
+def ask_for_an_undo(request: Request, case: Case = Depends(own_case)) -> dict:
+    """It changes nothing. It's a new fix, and that one needs two new yeses."""
+    return _clicked(lambda: undo(request.app.state.store, request.app.state.settings, case.number))
 
 
 @router.post("/cases/{name}/yes", dependencies=[Depends(needs_passcode)])

@@ -11,9 +11,11 @@ def _result(tested: Tested) -> dict[str, Any]:
     return tested.model_dump(mode="json", exclude={"seconds"})  # how long it took says nothing about the fix
 
 
-def fingerprint(kind: str, diff: str, for_version: str, shop: str, before: Tested, after: Tested) -> str:
+def fingerprint(kind: str, diff: str, for_version: str, shop: str, before: Tested, after: Tested, undoes: str | None = None) -> str:
     """diff: the exact change from git, before anything is hidden or shortened for the page."""
     parts = {"kind": kind, "change": diff, "version": for_version, "shop": shop, "before": _result(before), "after": _result(after)}
+    if undoes:
+        parts["undoes"] = undoes
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 

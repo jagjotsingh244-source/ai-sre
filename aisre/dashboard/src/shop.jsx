@@ -82,7 +82,7 @@ export function ShopPage({ signedIn, onSignedOut }) {
     <div className="wrap">{head}
       <div className={on ? 'columns' : ''}>
         <div className="sheet">
-          {!on && <div className="banner amber" role="status"><b>Nothing can be broken right now.</b>{shop.off}</div>}
+          {!on && <div className="banner amber" role="status"><b>Nothing can be broken right now.</b><span>{shop.off}<br /><a href="#/cases/INC-902/watch">Watch a saved repair</a></span></div>}
           {shop.trouble && <div className="banner" role="alert"><b>The practice shop has a problem.</b>{shop.trouble}</div>}
           <section><h2>Pick a failure</h2>
             <ul className="choices">{shop.failures.map(one => (

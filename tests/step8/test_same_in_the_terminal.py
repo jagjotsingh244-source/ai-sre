@@ -66,8 +66,8 @@ def alarm(tmp_path):
 def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, tmp_path):
     """All nine saved cases, one whose checks failed and one that stopped. The page's own test compares both ways."""
     shelf, cases = Saved(), {}
-    for name in shelf.names():
-        cases[name] = whole(shelf, shelf.number(name))
+    for name in [*shelf.names(), *shelf.repairs()]:
+        cases[name] = whole(shelf, shelf.number(name)) | shelf.repair(name)
     try_bad("can it be to blame", store, settings, tmp_path)
     cases["checks failed"] = whole(store, 1)
     run(store, settings, name="INC-010")  # the judge doesn't answer
@@ -90,7 +90,7 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     cases["no fix"] = cases["INC-002"] | {"fix": in_words(_try("INC-002", "9667caa", Room("INC-002", _never, tests=False)))}
     cases["trying a fix"] = cases["INC-002"] | {"fix": None, "lab": TRYING}
     # Step 11: the yeses, before the first one, in the last look, with one that ran out, and when it's done
-    from tests.step11.practice import CODE, Clock, a_case, a_fix, desk, say
+    from tests.step11.practice import CODE, Clock, a_case, a_fix, desk, say, tried
     ours, clock, fix = settings.model_copy(update={"approval_code": CODE, "practice_shop": tmp_path / "pinecart-live"}), Clock(), a_fix()
     number, yeses = a_case(store, fix), desk(store, ours, clock)
     slip = lambda name: cases.update({name: cases["a fix"] | {"approval": yeses.status(number)}})
@@ -102,6 +102,13 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     assert [cases[name]["approval"]["ask"] for name in ("first yes", "last look", "ran out")] == [1, 2, 1]
     yeses.no(number, fix.fingerprint)
     slip("a no")
+    # Step 12: did it help? While it counts, and with each of the three answers. And an undo
+    from aisre.recovery.count import judge
+    from aisre.recovery.watch import in_words as helped
+    from tests.step12.practice import CHANGED, GOOD, after, row, seen
+    for name, minutes in {"counting": [0, 0], "fixed": [0] * 5, "not fixed": [57] * 10, "too few": [None] * 10}.items():
+        cases[name] = cases["a fix"] | {"recovery": helped(judge(seen(row(*minutes)), CHANGED, GOOD, after(len(minutes))))}
+    cases["an undo"] = cases["a fix"] | {"fix": in_words(tried(fix.model_copy(update={"kind": "undo the fix", "undoes": "1-1-aaaaaaaa", "before": fix.after, "after": fix.before})))}
     assert fixed["fix"] and cases["no fix"]["fix"]["fix"] is None
     assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]

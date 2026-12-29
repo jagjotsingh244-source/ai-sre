@@ -19,6 +19,7 @@ GOING_ON = ("waiting", "working", "waiting for the AI")
 LOOK_EVERY = 0.1  # seconds. It only looks at a number in memory, not into the database
 FASTER = 7  # a replay. What took the AI 14 seconds takes 2
 SHORTEST, LONGEST = 0.25, 3.0  # seconds for one step of a replay, so everybody can read it and nobody waits long
+REPAIR = 1.5  # seconds for each moment of a repair. In real life there were minutes between them, and the text says when it was
 SIGN_OF_LIFE = 15  # seconds. Without one, somebody on the way may close a quiet connection
 
 
@@ -77,7 +78,7 @@ async def replay(store: Shelf, number: int, after: int = 0) -> AsyncIterator[str
         yield _event("case", case.model_copy(update={
             "state": "working", "ai_calls": sum(one.tokens > 0 and one.kind != JUDGED for one in so_far),
             "seconds": sum(one.seconds for one in so_far), "usd": sum(one.usd for one in so_far)}).model_dump(mode="json"))
-        await asyncio.sleep(min(LONGEST, max(SHORTEST, step.seconds / FASTER)))
+        await asyncio.sleep(min(LONGEST, REPAIR if step.kind == "repair" else max(SHORTEST, step.seconds / FASTER)))
         yield _step(step, receipts)
     yield _event("case", case.model_dump(mode="json"))
     yield _event("end", None)

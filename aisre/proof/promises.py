@@ -1,15 +1,19 @@
-"""The ten promises, checked from outside on all nine practice incidents: what the page and everybody else can see.
+"""All sixteen promises with one command. Version 1's ten are checked from outside, on all nine practice incidents: what the page and everybody else can see.
+Version 2's six run as tests on this Mac, because only it has the practice shop, its keys and the crash-proof run.
 
     uv run python -m aisre.proof.promises                              on the live link
     uv run python -m aisre.proof.promises --at http://localhost:8080   on another server
     uv run python -m aisre.proof.promises --live                       on the newest live case of each incident, if there is one
 
-It needs no passcode and costs nothing. A run on the live link is one more line in aisre/proof/promises.jsonl.
+It needs no passcode, asks no real AI and costs nothing. A run on the live link is one more line in aisre/proof/promises.jsonl.
 The everyday tests in tests/promises try to break each promise from inside, with an AI that lies or never stops.
 """
 
 import argparse
 import json
+import os
+import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -165,6 +169,33 @@ PROMISES: tuple[tuple[str, Callable[[Seen], Iterator[str]]], ...] = (
 )
 
 
+# Version 2. Each one is tests/promises/test_promise_<number>.py
+ON_THIS_MAC = {
+    11: "A check that couldn't be done never counts as passed.",
+    12: "After a crash it goes on, and nothing that was saved is done or paid twice.",
+    13: "A line that gives orders or says who's to blame never reaches the AI. In doubt it's hidden.",
+    14: "It only offers a fix that failed first and then worked, on a copy.",
+    15: "Nothing changes without two yeses for this exact fix, and then only our practice shop, once.",
+    16: "It says \"fixed\" only after real checkouts worked for 5 minutes in a row.",
+}
+PROJECT = Path(__file__).parents[2]
+
+
+def on_this_mac(only: Iterable[int] = tuple(ON_THIS_MAC), project: Path = PROJECT) -> list[dict[str, Any]]:
+    """The tests try to break each promise from inside. A promise that couldn't be checked isn't kept."""
+    files = {number: f"tests/promises/test_promise_{number}.py" for number in only}
+    here = {name: value for name, value in os.environ.items() if not name.startswith("PYTEST_")}  # it may be started by a test
+    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", "4", "-p", "no:cacheprovider", "-rfE", "--tb=line", *files.values()], cwd=project, env=here, capture_output=True, text=True)
+    failed = re.findall(r"^(?:FAILED|ERROR) (tests/promises/test_promise_(\d+)\.py\S*)", ran.stdout, re.MULTILINE)
+    rows = []
+    for number, file in files.items():
+        problems = [test.partition("::")[2] or test for test, of in failed if int(of) == number]
+        if ran.returncode not in (0, 1) and not problems or not (project / file).is_file():
+            problems = ["It couldn't be checked: its test didn't run"]
+        rows.append({"number": number, "text": ON_THIS_MAC[number], "problems": problems, "mac": True})
+    return rows
+
+
 def check(ask: Ask, only: Iterable[int] = range(1, 11), live: bool = False) -> list[dict[str, Any]]:
     names = {incident: incident for incident in INCIDENTS}
     if live:  # the newest finished one of each incident. The list starts with the newest
@@ -193,24 +224,26 @@ def over(link: str) -> Ask:
 
 
 def main(words: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="promises", description="Checks the ten promises on a running server.")
+    parser = argparse.ArgumentParser(prog="promises", description="Checks all sixteen promises: ten on a running server, and six on this Mac.")
     parser.add_argument("--at", default=LIVE_LINK, metavar="LINK")
     parser.add_argument("--live", action="store_true", help="the newest live case of each incident instead of the saved one")
     asked = parser.parse_args(words)
     try:
-        rows = check(over(asked.at), live=asked.live)
+        there = check(over(asked.at), live=asked.live)
     except (OSError, ValueError):
         print(f"The server doesn't answer: {asked.at}. Nothing was checked")
         return 1
+    here = on_this_mac()
+    rows = [*there, *here]
     for row in rows:
         print(f"{row['number']:2}  {'broken' if row['problems'] else 'kept  '}  {row['text']}", *(f"\n      {problem}" for problem in row["problems"]))
-    kept = sum(not row["problems"] for row in rows)
-    print(f"\n{kept} of {len(rows)} kept, on {asked.at}")
+    kept = lambda some: sum(not row["problems"] for row in some)
+    print(f"\n{kept(there)} of {len(there)} kept, on {asked.at}\n{kept(here)} of {len(here)} kept, on this Mac")
     if asked.at == LIVE_LINK:
         with RESULTS.open("a") as file:
             file.write(json.dumps({"at": now(), "link": asked.at, "cases": "live" if asked.live else "saved", "promises": rows}, ensure_ascii=False) + "\n")
         print(f"Kept in {RESULTS}")
-    return 0 if kept == len(rows) else 1
+    return 0 if kept(rows) == len(rows) else 1
 
 
 if __name__ == "__main__":

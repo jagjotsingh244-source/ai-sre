@@ -48,7 +48,8 @@ def _clock(at: datetime) -> str:
 
 
 def _after(fix: Fix) -> str:
-    return {"go back": f"It goes to version {fix.target[:8]}", "undo one change": f"It gets a new version without change {fix.target[:8]}", "switch off": f"It gets a new version with {fix.target} switched off"}[fix.kind]
+    return {"go back": f"It goes to version {fix.target[:8]}", "undo one change": f"It gets a new version without change {fix.target[:8]}", "switch off": f"It gets a new version with {fix.target} switched off",
+            "undo the fix": f"It goes back to version {fix.target[:8]}, as it was before the fix"}[fix.kind]
 
 
 class Approvals:
@@ -57,14 +58,14 @@ class Approvals:
         self._store, self._settings, self._live_version, self._clock = store, settings, live_version, clock
         self._one_at_a_time = threading.Lock()
 
-    def _possible(self, fix: Fix) -> None:
+    def _possible(self, fix: Fix, decisions: list[Decision]) -> None:
         if self._settings.practice_shop is None:
             raise Refused(NOT_HERE)
         if self._settings.approval_code is None:
             raise Refused(NO_CODE)
         if fix.shop != self._settings.name_of_practice_shop:
             raise Refused("This fix is for another shop")
-        must_be_tested(fix)
+        must_be_tested(fix, decisions)
 
     def _open(self, case: int, fingerprint: str) -> Open:
         found = newest(self._store, case)
@@ -88,7 +89,7 @@ class Approvals:
         with self._one_at_a_time:
             found = self._open(case, fingerprint)
             fix = found.fix
-            self._possible(fix)
+            self._possible(fix, found.decisions)
             if not hmac.compare_digest(code.encode(), self._settings.approval_code.get_secret_value().encode()):
                 raise WrongCode
             now, live = self._clock(), self._live_version()
@@ -140,7 +141,7 @@ class Approvals:
         last, live, look, says, ask = own[-1] if own else None, None, None, [], None
         stopped = [f"{last.why}. Both yeses are gone."] if last and last.what == "refused" else []
         if last and last.what == "no":
-            stage, title, says = "no", "You said no", ["The lab looks for another way. Nothing was changed."]
+            stage, title, says = ("kept", "You said no", ["The fix stays. Nothing was changed."]) if fix.undoes else ("no", "You said no", ["The lab looks for another way. Nothing was changed."])
         elif last and last.what in ENDED:
             stage, title, says = "done", "The change is done", [last.why or f"Our practice shop runs version {(last.version or '')[:8]} now.", "It happened once, and it can't happen again."]
         elif last and last.what == "unknown":
@@ -149,7 +150,7 @@ class Approvals:
             stage, title, says = "sent", "Both yeses are there", ["The Dispatcher checks everything again, and then it makes the one change."]
         else:
             try:
-                self._possible(fix)
+                self._possible(fix, found.decisions)
                 live = self._live_version()
             except Refused as no:
                 stage, title, says = "closed", "Nobody can say yes right now", [*stopped, f"{no}."]
@@ -161,11 +162,11 @@ class Approvals:
                     look = [f"Our practice shop runs version {live[:8]} right now.", f"{_after(fix)}. Nothing else changes.", f"To undo it: {fix.how_to_undo}"]
                     says = [f"The first yes runs out at {_clock(stands.first.until)} UTC."]
                 else:
-                    stage, title, ask = "first", "1. Is it the right fix?", 1
+                    stage, title, ask = "first", "1. Undo the fix?" if fix.undoes else "1. Is it the right fix?", 1
                     says = [f"A yes counts for this exact fix only, and lasts {self._settings.yes_minutes} minutes."]
                     if stopped:
                         title, says = "The Dispatcher stopped", [*stopped, *says]
-                    elif found.decisions and not own and found.decisions[-1].what != "no":
+                    elif not fix.undoes and found.decisions and not own and found.decisions[-1].what != "no":
                         title = "The fix changed, so the old yeses don't count any more"
                     elif last:
                         title = "The yes ran out. Is it still the right fix?"
@@ -173,7 +174,7 @@ class Approvals:
         done = stage in ("done", "sent", "unknown")
         return {
             "stage": stage, "title": title, "says": says, "ask": ask, "wait": self._wait(stands.first, now) if ask == 2 else 0, "look": look, "version": live,
-            "fingerprint": fix.fingerprint, "code": f"Fix {short(fix.fingerprint)}", "cause": next((one.sentence for one in self._store.causes(case)), None),
-            "warnings": next((one.warnings for one in reversed(self._store.reports(case))), []),
+            "fingerprint": fix.fingerprint, "code": f"Fix {short(fix.fingerprint)}", "cause": None if fix.undoes else next((one.sentence for one in self._store.causes(case)), None),
+            "warnings": [] if fix.undoes else next((one.warnings for one in reversed(self._store.reports(case))), []),
             "signed": [{"what": one.what.capitalize(), "who": one.who, "at": f"{_clock(one.at)} UTC", "counts": done or one in counted} for one in found.decisions if one.what.endswith("yes")],
         }

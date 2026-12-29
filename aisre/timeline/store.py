@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Decision, Form, Judged, Receipt, Report, State, Step, Tried
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Decision, Form, Judged, Receipt, Recovery, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
@@ -326,6 +326,21 @@ class Store:
         """Every yes and no, and what the Dispatcher did, in their order."""
         return self._papers(case, "decision", Decision)
 
+    def add_recovery(self, case: int, said: Recovery) -> None:
+        with self._changing() as db:
+            self._add_paper(db, case, "recovery", said)
+
+    def recoveries(self, case: int) -> list[Recovery]:
+        """Whether each change helped. Only the ones with an answer."""
+        return self._papers(case, "recovery", Recovery)
+
+    def not_judged_yet(self) -> list[int]:
+        """Cases with a change that nobody knows yet whether it helped."""
+        with self._database() as db:
+            rows = db.execute("""select distinct case_number from papers p where kind = 'decision' and form->>'what' in ('done', 'was done already')
+                                 and not exists (select from papers r where r.case_number = p.case_number and r.kind = 'recovery' and r.form->>'fix' = p.form->>'fix') order by 1""")
+            return [row["case_number"] for row in rows]
+
     def with_something_to_do(self) -> list[int]:
         """Cases whose last word is a second yes, or a change that nobody knows the end of. Also from before a restart."""
         with self._database() as db:
@@ -339,8 +354,9 @@ class Store:
             rows = db.execute(CASE.format("""where c.state = 'cause found' and c.alarm->>'incident' >= 'INC-900'
                                              and not exists (select from papers p where case_number = c.number and kind = 'fix'
                                                              and number = (select max(number) from papers where case_number = c.number and kind = 'fix')
-                                                             and not exists (select from papers where case_number = c.number and kind = 'decision' and form->>'what' = 'no'
-                                                                             and form->>'fingerprint' = p.form->'fix'->>'fingerprint'))"""))
+                                                             and (p.form->'fix'->>'undoes' is not null
+                                                                  or not exists (select from papers where case_number = c.number and kind = 'decision' and form->>'what' = 'no'
+                                                                                 and form->>'fingerprint' = p.form->'fix'->>'fingerprint')))"""))
             return [Case.model_validate(row) for row in rows]
 
     def judged(self, case: int) -> list[Judged]:

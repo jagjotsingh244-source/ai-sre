@@ -80,6 +80,14 @@ class Workshop:
             raise Refused(f"Version {target[:8]} isn't in the history of {live[:8]}") from None
         return target
 
+    def _before_or_after(self, live: str, target: str) -> str:
+        """Undoing a "go back" goes forward again."""
+        try:
+            return self._in_history(live, target)
+        except Refused:
+            self._in_history(target, live)
+            return target
+
     def fixed(self, live: str, kind: str, target: str) -> str:
         """The files after a fix, put together fresh from its kind and its target."""
         if kind == "go back":
@@ -88,6 +96,8 @@ class Workshop:
             return self.undo(live, self._in_history(live, target))
         if kind == "switch off":
             return self.switch_off(live, target)
+        if kind == "undo the fix":
+            return self.files_of(self._before_or_after(live, target))
         raise Refused("There's no such kind of fix")
 
     def diff(self, live: str, files: str) -> str:
