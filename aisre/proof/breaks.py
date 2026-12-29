@@ -1,6 +1,6 @@
-"""The breaks that nearly broke version 1, once more on version 2. Real servers, a real kill, a throwaway database. The AI is a stand-in, so it costs nothing.
+"""The breaks that nearly broke version 1, once more on version 3. Real servers, a real kill, a throwaway database. The AI is a stand-in, so it costs nothing.
 
-    uv run python -m aisre.proof.breaks            at real speed, as with version 1. The storm takes about 20 minutes
+    uv run python -m aisre.proof.breaks            at real speed, as with version 1. It takes about 6 minutes
     uv run python -m aisre.proof.breaks --quick    the AI thinks 20 times faster. It shows that everything holds, and keeps no numbers
 
 They run next to each other, each with a server of its own. The other two breaks need the real AI: see aisre/proof/breaks_real.py.
@@ -235,19 +235,24 @@ def _killed(until_when: Callable[[dict[str, Any]], bool]) -> Callable[[Place], t
 
 
 def _storm(place: Place) -> tuple[dict[str, Any], str]:
+    """The 20 alarms one by one, as monitoring sends them. The ones that belong together share a case."""
     person, whole, began, rank = place.start("plain"), alarm("INC-008"), time.time(), {}
     for alert in whole["alerts"]:
-        rank[person.send(whole | {"alerts": [alert]})] = alert["severity"]
+        number = person.send(whole | {"alerts": [alert]})
+        rank[number] = min(alert["severity"], rank.get(number, "P9"))
     until(lambda: all(one["state"] not in BUSY for one in person.ask("GET", "/api/cases")), 2400)
-    started = {number: datetime.fromisoformat(person.case(number)["steps"][0]["at"]).timestamp() - began for number in rank}
-    ended = [one for one in person.ask("GET", "/api/cases") if one["state"] not in BUSY]
+    bodies = {number: person.case(number) for number in rank}
+    started = {number: datetime.fromisoformat(body["steps"][0]["at"]).timestamp() - began for number, body in bodies.items()}
+    states = [body["case"]["state"] for body in bodies.values()]
+    listed = [one for body in bodies.values() for one in (body["alarms"] or {"alarms": [{"late": False}]})["alarms"]]
     urgent = [number for number in rank if rank[number] == "P1"]
-    first, last = min(started[number] for number in urgent), max(started[number] for number in urgent)
-    between = sum(first < at < last for number, at in started.items() if number not in urgent)
-    saw = {"cases": len(rank), "ended": len(ended), "first_p1_waited": round(first, 1), "last_p1_waited": round(last, 1), "small_between": between, "last_waited": round(max(started.values()), 1),
-           "started_before_first_p1": sum(at < first for number, at in started.items() if number not in urgent), "p1": len(urgent), "states": sorted({one["state"] for one in ended})}
-    return saw, (f"The first P1 waited {first:.0f} s. The last of the {len(urgent)} waited {last:.0f} s, and {between} small ones got in between. "
-                 f"The last alarm of all waited {saw['last_waited']:,.0f} s. {saw['ended']} of 20 ended")
+    first = min(started[number] for number in urgent)
+    small = [at for number, at in started.items() if number not in urgent]
+    saw = {"cases": len(rank), "ended": sum(state not in BUSY for state in states), "alarms": len(listed), "not_looked_at": sum(one["late"] for one in listed), "first_p1_waited": round(first, 1),
+           "small_between": sum(first < at < max(started[number] for number in urgent) for at in small), "last_waited": round(max(started.values()), 1),
+           "started_before_first_p1": sum(at < first for at in small), "p1": len(urgent), "states": sorted(set(states))}
+    return saw, (f"{saw['alarms']} alarms, {saw['cases']} cases. The P1 waited {first:.0f} s, and the last case {saw['last_waited']:.0f} s. {saw['ended']} of {saw['cases']} ended. "
+                 f"{saw['not_looked_at']} alarms came after the work on their case had begun, so they are only listed")
 
 
 def _tool(how: str) -> Callable[[Place], tuple[dict[str, Any], str]]:
@@ -299,7 +304,7 @@ def run(pace: float, only: str | None = None) -> list[dict[str, Any]]:
                 saw, said = {"state": "not finished"}, f"It didn't finish. {no}"
             finally:
                 place.close()
-            return {"name": name, "v1": V1[name], "v2": said, "saw": saw}
+            return {"name": name, "v1": V1[name], "v3": said, "saw": saw}
         names = [name for name in BREAKS if only in (None, name)]
         with ThreadPoolExecutor(len(names)) as together:
             return list(together.map(one, names))
@@ -309,7 +314,7 @@ def main(words: list[str]) -> int:
     if words[:1] == ["server"]:
         server(*words[1:])
         return 0
-    parser = argparse.ArgumentParser(prog="breaks", description="Breaks version 2 the way version 1 was broken.")
+    parser = argparse.ArgumentParser(prog="breaks", description="Breaks version 3 the way version 1 was broken.")
     parser.add_argument("--quick", action="store_true", help="the AI thinks 20 times faster, and nothing is kept")
     parser.add_argument("--only", choices=BREAKS, help="one break alone. Nothing is kept")
     asked = parser.parse_args(words)
@@ -317,7 +322,7 @@ def main(words: list[str]) -> int:
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so the servers and the database are closed too, whoever ends this
     rows = run(0.05 if asked.quick else 1, asked.only)
     for row in rows:
-        print(f"{row['name']}\n  Version 1: {row['v1']}\n  Version 2: {row['v2']}\n")
+        print(f"{row['name']}\n  Version 1: {row['v1']}\n  Version 3: {row['v3']}\n")
     if not asked.quick and not asked.only:
         with RESULTS.open("a") as file:
             file.write(json.dumps({"at": now(), "ai": "stand-in", "breaks": rows}, ensure_ascii=False) + "\n")

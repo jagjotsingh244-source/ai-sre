@@ -61,7 +61,7 @@ def test_the_number_comes_at_once_and_the_second_case_waits(client, work):
     first = client.post("/api/cases", json=alarm()).json()["number"]
     until(lambda: states(client)[first] == "working")
     before = time.monotonic()
-    second = client.post("/api/cases", json=alarm("cart")).json()["number"]
+    second = client.post("/api/cases", json=alarm("notifications")).json()["number"]  # Cart would join: Checkout needs it
     assert time.monotonic() - before < 1
     time.sleep(0.2)
     assert states(client) == {first: "working", second: "waiting"}
@@ -85,7 +85,7 @@ def test_work_that_breaks_stops_its_case_but_not_the_next(settings):
 
     with TestClient(create_app(settings, work), base_url="https://testserver") as client:
         client.post("/api/passcode", content=PASSCODE)
-        for service in ("checkout", "cart"):
+        for service in ("checkout", "notifications"):
             client.post("/api/cases", json=alarm(service))
         until(lambda: set(states(client).values()) == {"stopped", "can't tell"})
 

@@ -7,7 +7,7 @@ Steps, receipts, causes and reports can only be added. The database itself refus
 import hashlib
 import json
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, AboutACase, Alarm, Case, Cause, Decision, Form, Hint, Judged, PastCase, Receipt, Recovery, Report, State, Step, Tried
+from aisre.foundation.forms import LONGEST_TEXT, AboutACase, Alarm, Alert, Case, Cause, Decision, Form, Hint, Joined, Judged, PastCase, Receipt, Recovery, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
 from aisre.foundation.settings import ON_THE_MAC
 
@@ -46,6 +46,18 @@ class Answered(NamedTuple):
     """What the AI filled in, and the step that saved it."""
     step: int
     form: dict[str, Any]
+
+
+class Taken(NamedTuple):
+    """Where an alarm went. why: it joined this case just now. late: the work there had begun already."""
+    case: Case
+    new: bool
+    why: str | None = None
+    late: bool = False
+
+
+MOST_ALERTS = 100  # what the form of an alarm allows. A case with more couldn't be read any more
+Fits = Callable[[Alert, Sequence[Alert]], Any]  # why an alarm belongs to a case: the smaller, the better, with a text. None: it doesn't
 
 
 class DatabaseDown(Exception):
@@ -113,15 +125,81 @@ class Store:
 
     def add_case(self, alarm: Alarm) -> tuple[Case, bool]:
         """Opens a case, or gives back the one this alarm already has, and says if it's new. The database decides."""
-        mark = fingerprint(alarm)
         with self._database() as db:
-            added = db.execute(
-                """insert into cases (fingerprint, alarm, server) select %(mark)s, %(alarm)s, %(server)s
-                   where not exists (select from cases where fingerprint = %(mark)s)  -- so no case number is wasted
-                   on conflict (fingerprint) do nothing""",  # and this holds when two arrive together
-                {"mark": mark, "alarm": _form(alarm), "server": self._server}).rowcount
-            row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
-        return Case.model_validate(row), added == 1
+            return self._open(db, alarm)
+
+    def _open(self, db: psycopg.Connection, alarm: Alarm) -> tuple[Case, bool]:
+        mark = fingerprint(alarm)
+        added = db.execute(
+            """insert into cases (fingerprint, alarm, server) select %(mark)s, %(alarm)s, %(server)s
+               where not exists (select from cases where fingerprint = %(mark)s)  -- so no case number is wasted
+               on conflict (fingerprint) do nothing""",  # and this holds when two arrive together
+            {"mark": mark, "alarm": _form(alarm), "server": self._server}).rowcount
+        return Case.model_validate(db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()), added == 1
+
+    # Alarms that belong together
+
+    def take_alarm(self, alarm: Alarm, fits: Fits) -> Taken:
+        """The alarm joins a case of this server or opens one, before anything runs. Only one alarm of the same records at a time, whoever asks.
+        Several in one message were put together by whoever sent them, so they open one case as they are."""
+        mark = fingerprint(alarm)
+        with self._changing() as db:
+            db.execute("select pg_advisory_xact_lock(14, hashtext(%s))", [alarm.incident])
+            if there := db.execute(CASE.format("where c.fingerprint = %(mark)s or c.number = (select case_number from joined where fingerprint = %(mark)s and own_case is null)"), {"mark": mark}).fetchone():
+                return Taken(Case.model_validate(there), False)
+            if len(alarm.alerts) > 1:
+                return Taken(*self._open(db, alarm))
+            [alert], found = alarm.alerts, []
+            # Nobody can take one of these cases or finish it until this is saved
+            rows = db.execute("select number, alarm, state, frozen_at from cases where server = %s and alarm->>'incident' = %s order by number for no key update", [self._server, alarm.incident]).fetchall()
+            for row in rows:
+                looked_at = Alarm.model_validate(row["alarm"]).alerts
+                if any(fingerprint(alarm.model_copy(update={"alerts": [one]})) == mark for one in looked_at):  # it came in a message with others
+                    return Taken(self._case(db, row["number"]), False)
+                joined = db.execute("select alert, late, own_case from joined where case_number = %s", [row["number"]]).fetchall()
+                gone = [Alert.model_validate(one["alert"]) for one in joined if one["own_case"]]
+                belong = [one for one in looked_at if one not in gone] + [Alert.model_validate(one["alert"]) for one in joined if one["late"]]
+                if reason := fits(alert, belong):
+                    found.append((reason, row["number"], row["state"] != "waiting" or row["frozen_at"] is not None or len(looked_at) >= MOST_ALERTS))
+            if not found:
+                return Taken(*self._open(db, alarm))
+            reason, number, late = min(found, key=lambda one: one[:2])
+            db.execute("insert into joined (case_number, fingerprint, alert, why, late) values (%s, %s, %s, %s, %s)", [number, mark, _form(alert), hide(reason.text), late])
+            if not late:
+                db.execute("update cases set alarm = jsonb_set(alarm, '{alerts}', alarm->'alerts' || %s) where number = %s", [_form(alert), number])
+            return Taken(self._case(db, number), False, reason.text, late)
+
+    @staticmethod
+    def _case(db: psycopg.Connection, number: int) -> Case:
+        return Case.model_validate(db.execute(CASE.format("where c.number = %s"), [number]).fetchone())
+
+    def joined(self, case: int) -> list[Joined]:
+        with self._database() as db:
+            return [Joined.model_validate(row) for row in db.execute("select number, alert, why, late, own_case from joined where case_number = %s order by number", [case])]
+
+    def own_case(self, case: int, joined: int) -> Case | None:
+        """Gives a joined alarm its own case. None if it isn't one of this case, or has its own already.
+        If nobody looked at it yet, it moves out completely. Else the old case keeps it in its records: the answer there names its alarms by their number."""
+        with self._changing() as db:
+            incident = db.execute("select alarm->>'incident' as name from cases where number = %s", [case]).fetchone()
+            if incident is None:
+                return None
+            db.execute("select pg_advisory_xact_lock(14, hashtext(%s))", [incident["name"]])
+            old = db.execute("select alarm, state, frozen_at from cases where number = %s for no key update", [case]).fetchone()
+            one = db.execute("select alert, late from joined where number = %s and case_number = %s and own_case is null", [joined, case]).fetchone()
+            if one is None:
+                return None
+            whole = Alarm.model_validate(old["alarm"])
+            alert, before = Alert.model_validate(one["alert"]), list(whole.alerts)
+            own, _ = self._open(db, whole.model_copy(update={"alerts": [alert]}))
+            if one["late"] or old["state"] == "waiting" and old["frozen_at"] is None:
+                db.execute("delete from joined where number = %s", [joined])
+                if not one["late"]:
+                    before.remove(alert)
+                    db.execute("update cases set alarm = %s where number = %s", [_form(whole.model_copy(update={"alerts": before})), case])
+            else:
+                db.execute("update joined set own_case = %s where number = %s", [own.number, joined])
+            return own
 
     def case_of(self, alarm: Alarm) -> Case | None:
         """The case that this alarm opened."""

@@ -48,6 +48,12 @@ test('if the scores can not be loaded, it says that nothing is lost', async () =
   expect(text()).toContain('Nothing is lost. Try again in a minute.')
 })
 
+test('version 3 stands in the exam next to version 1', async () => {
+  const half = { runs: 4, named: 3, right: null, wrong: null, seconds: 66, usd: 0.12 }
+  await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: false, at: '2026-12-30T10:00:00Z', expected: 4, before: null, agent: half, v3: { ...half, at: '2026-12-31T10:00:00Z', expected: 3 }, rival: half } })))
+  for (const words of ['Our agent, version 1', 'Our agent, version 3', 'Version 3 took it on 31 December 2026. Expected before: 3 of 4 right.']) expect(text()).toContain(words)
+})
+
 test('an exam without a score says so, and shows only how many got a cause', async () => {
   const half = { ...total, runs: 4, right: null, wrong: null, named: 3 }
   await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: false, at: '2026-12-30T10:00:00Z', expected: 4, before: null, agent: half, rival: half } })))
@@ -57,10 +63,10 @@ test('an exam without a score says so, and shows only how many got a cause', asy
   expect(text()).not.toContain('null')
 })
 
-test('version 1 stands next to version 2, with the breaks of both', async () => {
-  const both = { ...said, practice: { ...said.practice, v1: { ...total, runs: 21 }, v2: { ...total, runs: 18, right: 18 } }, breaks: [{ name: 'a stuck tool', v1: 'Everything stood still', v2: 'Cut off after 10 s', ai: 'stand-in' }, { name: 'a planted line', v1: 'Nobody was warned', v2: 'It never reached the AI', ai: 'real' }],
+test('the versions stand next to each other, with the breaks of all', async () => {
+  const both = { ...said, practice: { ...said.practice, v1: { ...total, runs: 21 }, v2: { ...total, runs: 18, right: 18 }, v3: { ...total, runs: 4, right: 4 } }, breaks: [{ name: 'a stuck tool', v1: 'Everything stood still', v2: 'Cut off after 10 s', v3: 'Cut off again', ai: 'stand-in' }, { name: 'a planted line', v1: 'Nobody was warned', v2: 'It never reached the AI', v3: null, ai: 'real' }],
     promises: { at: '2026-12-29T16:00:00Z', all: [{ number: 1, text: 'One.', kept: true, mac: false }, { number: 16, text: 'Sixteen.', kept: true, mac: true }] } }
   await open(async () => new Response(JSON.stringify(both)))
-  for (const words of ['Our agent, version 1', '18 of 18', 'Everything stood still', 'Cut off after 10 s', 'with the real AI', '2 promises, each one a test', "count only on the owner's computer"]) expect(text()).toContain(words)
+  for (const words of ['Our agent, version 1', '18 of 18', 'Everything stood still', 'Cut off after 10 s', 'Cut off again', 'Not repeated', 'version 3, only the four locked ones', '4 of 4', 'with the real AI', '2 promises, each one a test', "count only on the owner's computer"]) expect(text()).toContain(words)
   expect([...document.querySelectorAll('.promises li')].map(one => one.textContent.includes('On the Mac'))).toEqual([false, true])
 })

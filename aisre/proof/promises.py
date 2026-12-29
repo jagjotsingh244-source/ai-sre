@@ -1,5 +1,5 @@
-"""All sixteen promises with one command. Version 1's ten are checked from outside, on all nine practice incidents: what the page and everybody else can see.
-Version 2's six run as tests on this Mac, because only it has the practice shop, its keys and the crash-proof run.
+"""All twenty promises with one command. Version 1's ten are checked from outside, on all nine practice incidents: what the page and everybody else can see.
+Version 2's six and version 3's four run as tests on this Mac, because only it has the practice shop, its keys and the crash-proof run.
 
     uv run python -m aisre.proof.promises                              on the live link
     uv run python -m aisre.proof.promises --at http://localhost:8080   on another server
@@ -169,7 +169,7 @@ PROMISES: tuple[tuple[str, Callable[[Seen], Iterator[str]]], ...] = (
 )
 
 
-# Version 2. Each one is tests/promises/test_promise_<number>.py
+# Version 2, and from 17 on version 3. Each one is tests/promises/test_promise_<number>.py
 ON_THIS_MAC = {
     11: "A check that couldn't be done never counts as passed.",
     12: "After a crash it goes on, and nothing that was saved is done or paid twice.",
@@ -177,6 +177,10 @@ ON_THIS_MAC = {
     14: "It only offers a fix that failed first and then worked, on a copy.",
     15: "Nothing changes without two yeses for this exact fix, and then only our practice shop, once.",
     16: "It says \"fixed\" only after real checkouts worked for 5 minutes in a row.",
+    17: "A case belongs to the server that took it. Another one that starts leaves it alone.",
+    18: "A new model or prompt works on a case only after it passed the locked test set.",
+    19: "An old case changes where it looks first, never what it says.",
+    20: "It never joins two alarms if neither part needs the other.",
 }
 PROJECT = Path(__file__).parents[2]
 
@@ -185,7 +189,7 @@ def on_this_mac(only: Iterable[int] = tuple(ON_THIS_MAC), project: Path = PROJEC
     """The tests try to break each promise from inside. A promise that couldn't be checked isn't kept."""
     files = {number: f"tests/promises/test_promise_{number}.py" for number in only}
     here = {name: value for name, value in os.environ.items() if not name.startswith("PYTEST_")}  # it may be started by a test
-    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", "4", "-p", "no:cacheprovider", "-rfE", "--tb=line", *files.values()], cwd=project, env=here, capture_output=True, text=True)
+    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", str(min(4, len(files))), "-p", "no:cacheprovider", "-rfE", "--tb=line", *files.values()], cwd=project, env=here, capture_output=True, text=True)
     failed = re.findall(r"^(?:FAILED|ERROR) (tests/promises/test_promise_(\d+)\.py\S*)", ran.stdout, re.MULTILINE)
     rows = []
     for number, file in files.items():
@@ -224,7 +228,7 @@ def over(link: str) -> Ask:
 
 
 def main(words: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="promises", description="Checks all sixteen promises: ten on a running server, and six on this Mac.")
+    parser = argparse.ArgumentParser(prog="promises", description="Checks all twenty promises: ten on a running server, and ten on this Mac.")
     parser.add_argument("--at", default=LIVE_LINK, metavar="LINK")
     parser.add_argument("--live", action="store_true", help="the newest live case of each incident instead of the saved one")
     asked = parser.parse_args(words)

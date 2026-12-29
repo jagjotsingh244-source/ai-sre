@@ -9,7 +9,7 @@ def test_the_breaks_of_the_first_version_do_not_break_this_one():
     """One test for all: each break starts real servers, and eight test processes would start all of them eight times."""
     ran = {one["name"]: one for one in breaks.run(0.05)}
     assert list(ran) == ["the AI is down", "the AI hangs", "the server dies", "it dies later", "20 alarms at once", "a slow tool", "a stuck tool"]
-    assert all(one["v1"] and one["v2"] for one in ran.values())
+    assert all(one["v1"] and one["v3"] for one in ran.values())
     saw = {name: one["saw"] for name, one in ran.items()}
 
     for name in ("the AI is down", "the AI hangs", "the server dies", "it dies later"):  # it goes on without a click, and measures nothing twice
@@ -19,7 +19,7 @@ def test_the_breaks_of_the_first_version_do_not_break_this_one():
         assert saw[name]["saved_steps_kept"] and saw[name]["went_on"] == 1 and saw[name]["asked"] == 4, (name, saw[name])
 
     storm = saw["20 alarms at once"]
-    assert storm["cases"] == storm["ended"] == 20
+    assert storm["cases"] == storm["ended"] == 3 and storm["alarms"] == 20 and storm["not_looked_at"] <= 5  # the emails and the disk began at once, and their other five came later
     assert storm["started_before_first_p1"] <= 2 and storm["small_between"] == 0, storm  # only the ones that were already running
 
     for name in ("a slow tool", "a stuck tool"):  # it blocks nobody
@@ -28,7 +28,7 @@ def test_the_breaks_of_the_first_version_do_not_break_this_one():
 
 
 def test_only_a_run_at_real_speed_is_kept(tmp_path, monkeypatch):
-    rows = [{"name": "a stuck tool", "v1": "one", "v2": "two", "saw": {"state": "can't tell"}}]
+    rows = [{"name": "a stuck tool", "v1": "one", "v3": "two", "saw": {"state": "can't tell"}}]
     monkeypatch.setattr(breaks, "RESULTS", tmp_path / "breaks.jsonl")
     monkeypatch.setattr(breaks, "run", lambda pace, only=None: rows)
     assert breaks.main(["--quick"]) == 0 and not breaks.RESULTS.exists()

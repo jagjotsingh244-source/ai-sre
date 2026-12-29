@@ -88,6 +88,15 @@ class Case(Form):
     usd: float = Field(0, ge=0)
 
 
+class Joined(Form):
+    """An alarm that belongs to a case another one had opened."""
+    number: Number
+    alert: Alert
+    why: Text  # the rule that joined it
+    late: bool  # the work had begun, so nobody looked at it there
+    own_case: Number | None = None  # it was looked at there, and got its own case afterwards
+
+
 class Answer(Form):
     """What a tool gives back: a few rows, the total, and where it looked. A receipt gets made from it."""
     tool: Text

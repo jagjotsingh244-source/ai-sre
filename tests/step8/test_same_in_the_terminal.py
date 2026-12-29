@@ -112,6 +112,14 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     # Step 13: a case that started with a hint
     hint = cases["INC-010"]["steps"][5] | {"number": 99, "kind": "hint", "receipt": None, "text": "A hint, not proof: case 4 began in the same way. If that doesn't fit, it goes on as always"}
     cases["a hint"] = cases["INC-010"] | {"steps": [*cases["INC-010"]["steps"], hint]}
+    # Step 14: a case that other alarms joined
+    from aisre.intake.storm import in_words as together
+    from tests.step14.practice import made_up, take
+    joined = take(store, made_up("payment", incident="INC-950")).case.number
+    take(store, made_up("checkout", 30, incident="INC-950"))
+    store.set_state(joined, "stopped")
+    take(store, made_up("payment", 600, incident="INC-950"))
+    cases["joined alarms"] = cases["INC-010"] | {"alarms": together(store.case(joined), store.joined(joined))}
     assert fixed["fix"] and cases["no fix"]["fix"]["fix"] is None
     assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]

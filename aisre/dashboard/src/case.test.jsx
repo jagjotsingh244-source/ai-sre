@@ -55,6 +55,12 @@ test('the alarm time is when it fired, not when the trouble started', async () =
   expect(document.querySelector('.facts').textContent).toContain('10:06')
 })
 
+test('the head shows the most urgent alarm, also if it joined later', async () => {
+  await open()
+  await last().get('case', { ...one, alarm: { ...alarm, alerts: [{ ...alarm.alerts[0], severity: 'P3' }, { ...alarm.alerts[0], severity: 'P1' }] } })
+  expect(document.querySelector('.facts').textContent).toContain('P1')
+})
+
 test('working: each step appears as it happens, with what came back, the seconds and the cost', async () => {
   await open()
   await last().get('case', { ...one, state: 'working' })

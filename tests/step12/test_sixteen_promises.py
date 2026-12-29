@@ -1,9 +1,10 @@
-"""All sixteen promises with one command. The first ten are asked over the link. The six new ones run as tests on this Mac, because only it has the practice shop.
+"""All promises with one command. The first ten are asked over the link. The others run as tests on this Mac, because only it has the practice shop.
 
-Each new one is broken on purpose once: one real line of the code is changed in a throwaway copy, and the command has to say which promise it was."""
+Each of version 2's six is broken on purpose once: one real line of the code is changed in a throwaway copy, and the command has to say which promise it was."""
 
 import json
 import shutil
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,14 +24,17 @@ BROKEN = {
 }
 
 
-def _copy(folder: Path, number: int) -> Path:
+def broken_copy(folder: Path, number: int, broken: dict[int, tuple[str, str, str]]) -> Path:
     """The code with one changed line. The practice records are only linked, never copied or changed."""
     there = folder / f"promise {number}"
     for part in ("aisre", "tests"):
         shutil.copytree(HERE / part, there / part, ignore=shutil.ignore_patterns("node_modules", "__pycache__", "dist"))
     shutil.copy(HERE / "pyproject.toml", there)
     (there / "environment").symlink_to(HERE / "environment")
-    file, old, new = BROKEN[number]
+    git = ["git", "-C", there, "-c", "user.name=test", "-c", "user.email=test@example.com"]  # some of them ask which version this is
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "a copy"], check=True)
+    file, old, new = broken[number]
     code = (there / "aisre" / file).read_text()
     assert code.count(old) == 1, f"{file} has changed: {old}"
     (there / "aisre" / file).write_text(code.replace(old, new))
@@ -39,11 +43,11 @@ def _copy(folder: Path, number: int) -> Path:
 
 def test_all_six_are_kept_and_each_broken_one_is_named(tmp_path):
     """One test, because it starts many. The neighbour next to the broken one still holds."""
-    assert list(ON_THIS_MAC) == list(range(11, 17))
-    assert [(row["number"], row["problems"], row["mac"]) for row in on_this_mac()] == [(number, [], True) for number in range(11, 17)]
+    assert list(ON_THIS_MAC)[:6] == list(range(11, 17))
+    assert [(row["number"], row["problems"], row["mac"]) for row in on_this_mac(range(11, 17))] == [(number, [], True) for number in range(11, 17)]
     beside = {11: 16, 12: 16, 13: 11, 14: 11, 15: 14, 16: 11}
     with ThreadPoolExecutor(3) as together:
-        ran = list(together.map(lambda number: on_this_mac([number, beside[number]], _copy(tmp_path, number)), BROKEN))
+        ran = list(together.map(lambda number: on_this_mac([number, beside[number]], broken_copy(tmp_path, number, BROKEN)), BROKEN))
     for number, rows in zip(BROKEN, ran):
         kept = {row["number"]: not row["problems"] for row in rows}
         assert kept == {number: False, beside[number]: True}, (number, rows)
@@ -59,15 +63,15 @@ def quiet(monkeypatch, tmp_path):
     good = lambda numbers, **more: [{"number": n, "text": "x", "problems": [], **more} for n in numbers]
     monkeypatch.setattr(promises, "RESULTS", tmp_path / "promises.jsonl")
     monkeypatch.setattr(promises, "check", lambda ask, live=False: good(range(1, 11)))
-    monkeypatch.setattr(promises, "on_this_mac", lambda: good(range(11, 17), mac=True))
+    monkeypatch.setattr(promises, "on_this_mac", lambda: good(range(11, 21), mac=True))
 
 
-def test_one_command_checks_all_sixteen(quiet, capsys):
+def test_one_command_checks_all_of_them(quiet, capsys):
     assert main([]) == 0
     said = capsys.readouterr().out
-    assert "10 of 10 kept, on https://" in said and "6 of 6 kept, on this Mac" in said
+    assert "10 of 10 kept, on https://" in said and "10 of 10 kept, on this Mac" in said
     [kept] = map(json.loads, promises.RESULTS.read_text().splitlines())
-    assert [row["number"] for row in kept["promises"]] == list(range(1, 17))
+    assert [row["number"] for row in kept["promises"]] == list(range(1, 21))
 
 
 def test_one_broken_new_promise_and_the_command_fails(quiet, capsys, monkeypatch):

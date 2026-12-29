@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import Path as PathNumber
 from fastapi.responses import StreamingResponse
 from pydantic import Field, ValidationError
 
@@ -16,6 +17,7 @@ from aisre.foundation.forms import Alarm, Case, Form, Receipt
 from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
+from aisre.intake import storm
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.lab.undoing import undo
 from aisre.lab.words import in_words
@@ -66,12 +68,12 @@ def known_case(found: Found = Depends(known)) -> Case:
 @router.post("/cases", status_code=201, dependencies=[Depends(needs_passcode)])
 def send_an_alarm(request: Request, response: Response, sent: Any = Depends(sent_alarm)) -> dict:
     state = request.app.state
-    case, is_new = state.store.add_case(check_alarm(sent, state.settings))
-    if is_new:
+    taken = state.store.take_alarm(check_alarm(sent, state.settings), storm.why_together)
+    if taken.new or taken.why and not taken.late:
         state.worker.ring()
-    else:
+    if not taken.new:
         response.status_code = 200
-    return {"number": case.number, "new": is_new}
+    return {"number": taken.case.number, "new": taken.new, **({"joined": {"why": taken.why, "late": taken.late}} if taken.why else {})}
 
 
 @router.get("/cases")
@@ -86,7 +88,14 @@ def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> d
         return {**whole(shelf, case.number), "recorded": shelf.recorded(name), **shelf.repair(name)}
     tried = shelf.fix(case.number)
     return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case), "recovery": request.app.state.recoveries.status(case.number),
-            "memory": right.status(shelf, case)}
+            "memory": right.status(shelf, case), "alarms": storm.in_words(case, shelf.joined(case.number))}
+
+
+@router.get("/cases/{name}/alarms")
+def the_joined_alarms(found: Found = Depends(known)) -> dict:
+    """Why each alarm belongs to this case. None if no alarm joined it."""
+    case, shelf = found
+    return {"alarms": None if isinstance(shelf, Saved) else storm.in_words(case, shelf.joined(case.number))}
 
 
 @router.get("/saved")
@@ -248,6 +257,15 @@ def say_yes(request: Request, case: Case = Depends(own_case), sent: bytes = Depe
 def say_no(request: Request, case: Case = Depends(own_case), sent: bytes = Depends(_sent)) -> dict:
     said = _read(SaidNo, sent)
     return _clicked(lambda: request.app.state.approvals.no(case.number, said.fingerprint))
+
+
+@router.post("/cases/{name}/alarms/{joined}/own", status_code=201, dependencies=[Depends(needs_passcode)])
+def give_an_alarm_its_own_case(joined: Annotated[int, PathNumber(ge=1, lt=10**18)], request: Request, case: Case = Depends(own_case)) -> dict:
+    own = request.app.state.store.own_case(case.number, joined)
+    if own is None:
+        raise HTTPException(409, "This alarm isn't in this case any more")
+    request.app.state.worker.ring()
+    return {"number": own.number}
 
 
 class SaidRight(Form):

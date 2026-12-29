@@ -1,5 +1,6 @@
 """The sealed exam's two commands, tried with a made-up exam: copies of practice incidents under names that don't exist."""
 
+import fcntl
 import json
 import shutil
 from pathlib import Path
@@ -7,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from aisre.gateway.door import Reply
-from aisre.proof import exam
+from aisre.proof import exam, scores
 from aisre.proof.fake_ai import FakeAI, good
+from aisre.timeline.store import Store
 from tests.step2.practice import folder
 
 NAMES = {"INC-801": "INC-010", "INC-802": "INC-003", "INC-803": "INC-010", "INC-804": "INC-010"}
@@ -45,6 +47,19 @@ def ai_for(name, rival):
 def run(place, monkeypatch, *words, more=()):
     types(monkeypatch, *(words or [exam.SENTENCE]))
     return exam.main(["run", str(place), "--code", str(place.parent / "code.bundle"), "--expect", "3", *more], ai_for)
+
+
+def was_run(place, monkeypatch, *more):
+    """For the tests about what comes after a run: one real run for all test processes, and then its answers again. A run takes seconds."""
+    results = place.parent / ("exam-results-v3" if more else "exam-results")
+    kept = next(one for one in place.parents if one.name.startswith("pytest-") and one.name[7:].isdigit()) / results.name
+    with kept.with_suffix(".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not kept.exists():
+            assert run(place, monkeypatch, more=more) == 0
+            shutil.copytree(results, kept)
+            return
+    shutil.copytree(kept, results)
 
 
 def test_it_refuses_without_a_folder(monkeypatch, tmp_path, capsys):
@@ -87,11 +102,20 @@ def test_one_run_finds_its_records_shows_no_cause_and_leaves_nothing_in_the_proj
 
 
 def test_a_run_that_was_broken_off_goes_on_with_what_is_missing(made_up, monkeypatch):
-    run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch)
     file = made_up.parent / "exam-results" / "answers.jsonl"
     whole = file.read_text().splitlines(keepends=True)
     file.write_text("".join(whole[:5]))
     assert run(made_up, monkeypatch) == 0 and len(file.read_text().splitlines()) == 8
+
+
+def test_no_exam_alarm_gets_help_from_an_old_case(made_up, monkeypatch):
+    """Three of the four are the same failure, so a memory would show. But the exam has an empty database of its own, and nobody confirms anything in it."""
+    found, real = [], Store.past_cases
+    monkeypatch.setattr(Store, "past_cases", lambda self, before: found.append(real(self, before)) or found[-1])
+    monkeypatch.setattr(Store, "add_hint", lambda *_: pytest.fail("an exam alarm got a hint"))
+    assert run(made_up, monkeypatch) == 0
+    assert found and not any(found)
 
 
 def key(made_up, text=None):
@@ -101,7 +125,7 @@ def key(made_up, text=None):
 
 
 def test_scoring_shows_the_key_next_to_each_answer_and_keeps_only_the_marks(made_up, monkeypatch, capsys):
-    run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch)
     capsys.readouterr()
     # agent and rival of each incident. INC-802 of the agent is "can't tell", so "wrong" isn't even offered there
     types(monkeypatch, "right", "right", "wrong", "right", "wrong", "partly", "wrong", "right", "wrong", "yes")
@@ -123,7 +147,7 @@ def test_cant_tell_never_counts_as_a_wrong_blame(state, offered):
 
 
 def test_the_key_stays_outside_too(made_up, monkeypatch, settings, capsys):
-    run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch)
     assert exam.main(["score", str(made_up), str(settings.team_file)]) == 1 and "outside" in capsys.readouterr().out
 
 
@@ -157,7 +181,7 @@ def test_the_code_stays_outside_and_is_gone_afterwards(made_up, monkeypatch, cap
 
 
 def test_a_second_run_needs_a_reason_and_both_runs_are_kept(made_up, monkeypatch, capsys):
-    run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch)
     first = (made_up.parent / "exam-results" / "answers.jsonl").read_text()
     assert run(made_up, monkeypatch, more=["--again", "the code was missing"]) == 0
     assert (made_up.parent / "exam-results" / "answers.jsonl").read_text() == first
@@ -172,9 +196,63 @@ def test_a_second_run_needs_a_reason_and_both_runs_are_kept(made_up, monkeypatch
 def test_without_a_key_the_run_is_kept_without_a_score_and_without_a_cause(made_up, monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(exam, "RUNS", tmp_path / "runs.jsonl")
     assert exam.main(["keep", str(made_up)]) == 1 and "Run the exam" in capsys.readouterr().out
-    run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch)
     assert exam.main(["keep", str(made_up)]) == 0
     text = exam.RUNS.read_text()
     rows = [json.loads(line) for line in text.splitlines()]
     assert len(rows) == 8 and {row["mark"] for row in rows} == {"not marked"} and not exam.SCORES.exists()
     assert "INC-" not in text and "cause of" not in text and "c6611ad" not in text
+
+
+# Step 14: version 3 takes it once too. The simple prompt hasn't changed, so nobody pays for it again
+
+def third(made_up, monkeypatch, *more):
+    return run(made_up, monkeypatch, more=["--version-3", *more])
+
+
+def test_version_3_takes_it_once_and_only_the_agent(made_up, monkeypatch, capsys):
+    was_run(made_up, monkeypatch)
+    before = (made_up.parent / "exam-results" / "answers.jsonl").read_text()
+    capsys.readouterr()
+    assert third(made_up, monkeypatch) == 0
+    assert "4 answers are left, for about $0.60" in capsys.readouterr().out
+    rows = [json.loads(line) for line in (made_up.parent / "exam-results-v3" / "answers.jsonl").read_text().splitlines()]
+    assert [row["who"] for row in rows] == ["v3"] * 4 and (made_up.parent / "exam-results" / "answers.jsonl").read_text() == before
+    assert third(made_up, monkeypatch) == 1 and "only once" in capsys.readouterr().out
+    assert third(made_up, monkeypatch, "--again", "once more") == 1
+
+
+def test_without_a_key_version_3_is_kept_next_to_the_first(made_up, monkeypatch, tmp_path):
+    monkeypatch.setattr(exam, "RUNS", tmp_path / "runs.jsonl")
+    was_run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch, "--version-3")
+    assert exam.main(["keep", str(made_up)]) == 0
+    rows = [json.loads(line) for line in exam.RUNS.read_text().splitlines()]
+    assert [(row["who"], row["run"]) for row in rows] == [("agent", 1)] * 4 + [("rival", 1)] * 4 + [("v3", 3)] * 4
+    monkeypatch.setattr(scores, "exam", exam)
+    said = scores.scores()["exam"]
+    assert not said["scored"] and said["v3"]["runs"] == 4 and said["v3"]["right"] is None and said["agent"]["runs"] == said["rival"]["runs"] == 4 and said["v3"]["expected"] == 3
+    assert "| Our agent, version 3 | 3 of 4 |" in scores.as_text() and "| Our agent, version 1 | 3 of 4 |" in scores.as_text()
+
+
+def test_all_three_are_scored_with_the_same_key(made_up, monkeypatch, capsys):
+    was_run(made_up, monkeypatch)
+    was_run(made_up, monkeypatch, "--version-3")
+    types(monkeypatch, *["right"] * 11, "wrong", "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    assert "v3: 3 of 4 right, 1 wrong but sure" in capsys.readouterr().out
+    said = scores.scores()
+    assert said["exam"]["v3"]["right"] == 3 and said["exam"]["agent"]["right"] == 4
+    assert ("agent", "Exam 4, version 3", "wrong, but sure") in [(one["who"], one["incident"], one["mark"]) for one in said["wrong"]]
+
+
+def test_version_3_can_be_scored_after_the_others(made_up, monkeypatch, capsys):
+    was_run(made_up, monkeypatch)
+    types(monkeypatch, *["right"] * 8, "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    before = exam.SCORES.read_text()
+    was_run(made_up, monkeypatch, "--version-3")
+    types(monkeypatch, *["right"] * 4, "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    assert exam.SCORES.read_text().startswith(before) and len(exam.SCORES.read_text().splitlines()) == 12
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 1 and "scored already" in capsys.readouterr().out
