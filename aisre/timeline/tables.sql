@@ -67,6 +67,17 @@ create table if not exists memory (
     past         jsonb  -- what's remembered because of this answer. Empty if it's nothing
 );
 
+-- Step 14: alarms that joined a case. One that the case looked at stands in its alarm too. The same alarm can be there only once.
+create table if not exists joined (
+    number       bigint generated always as identity primary key,
+    case_number  bigint not null references cases,
+    fingerprint  text not null unique,
+    alert        jsonb not null,
+    why          text not null,
+    late         boolean not null,
+    own_case     bigint references cases
+);
+
 create or replace function only_add() returns trigger language plpgsql as
 $$ begin raise exception 'Rows in % can only be added, never changed or deleted', tg_table_name; end $$;
 
