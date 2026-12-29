@@ -4,6 +4,24 @@ from pathlib import Path
 
 from aisre.foundation.forms import Alarm
 from aisre.foundation.refused import Refused
+from aisre.foundation.settings import Settings
+
+OUR_RECORDS = "var/records"  # inside our practice shop
+
+
+def _our_shop(settings: Settings) -> Path:
+    if settings.practice_shop is None:
+        raise Refused("This case is about our practice shop, and that only runs on the Mac")
+    return settings.practice_shop
+
+
+def records_of(alarm: Alarm, settings: Settings, asked: str | None = None) -> Path:
+    """A recorded incident, or our own running shop. The tools can't tell the difference."""
+    return find_records(alarm, _our_shop(settings) / OUR_RECORDS if alarm.of_our_shop else settings.incidents_folder, asked)
+
+
+def code_of(alarm: Alarm, settings: Settings) -> Path:
+    return _our_shop(settings) if alarm.of_our_shop else settings.shop_folder
 
 
 def find_records(alarm: Alarm, incidents: Path, asked: str | None = None) -> Path:

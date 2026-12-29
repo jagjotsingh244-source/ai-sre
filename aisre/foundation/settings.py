@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ENVIRONMENT = Path(__file__).parents[2] / "environment"
+PRACTICE_SHOP = Path(__file__).parents[3] / "pinecart-live"  # the only system that may ever be changed or broken
 LIVE_LINK = "https://ai-sre-736055374166.asia-south1.run.app"
 
 
@@ -32,6 +33,18 @@ class Settings(BaseSettings):
         "cardproc-outage.md", "checkout-errors.md", "database.md", "deploys-and-rollback.md",
         "escalation.md", "notifications.md", "observability.md",
     })
+
+    # Our own practice shop. It only runs on your Mac. None: this server has none, so nobody can break it here
+    practice_shop: Path | None = None
+    practice_shop_door: str = "http://127.0.0.1:8070"
+    look_at_shop_every: float = 2  # seconds
+
+    # The fix lab: a throwaway copy of the shop in a container
+    lab_image: str = "python:3.12-slim"
+    lab_seconds: int = 180  # for one version
+    lab_customers: int = 60
+    lab_rush_customers: int = 300  # only if the 60 didn't show the failure: some only come when it's busy
+    lab_rush_per_second: float = 25
 
     # The AI
     google_project: str = "pinecart-ai-sre"
@@ -91,7 +104,10 @@ class Settings(BaseSettings):
 
 def load_settings(env_file: str | None = ".env") -> Settings:
     try:
-        return Settings(_env_file=env_file)
+        settings = Settings(_env_file=env_file)
+        if settings.practice_shop is None and settings.k_service is None and (PRACTICE_SHOP / ".git").exists():
+            settings = settings.model_copy(update={"practice_shop": PRACTICE_SHOP})
+        return settings
     except ValidationError as error:
         # Only the names and the rule. The original error could show the values.
         problems = [f"{str(e['loc'][0]).upper()} ({e['msg']})" for e in error.errors(include_input=False)]

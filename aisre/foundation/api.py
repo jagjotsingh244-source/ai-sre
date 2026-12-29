@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from typing import Annotated, Any, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -9,16 +10,18 @@ from fastapi.responses import StreamingResponse
 
 from aisre.dashboard.doors import needs_passcode, read_up_to
 from aisre.foundation.cases import open_desk
-from aisre.foundation.forms import Case, Receipt
+from aisre.foundation.forms import Alarm, Case, Receipt
 from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
+from aisre.shop import client as practice_shop
 from aisre.timeline.live import GOING_ON, Shelf, live
 from aisre.timeline.live import replay as play_again
 from aisre.timeline.saved import Saved, whole
+from aisre.timeline.store import DatabaseDown
 
 LONGEST_ALARM = 1_000_000  # bytes
 NUMBER = re.compile(r"[0-9]{1,18}")  # what fits into the database
@@ -137,6 +140,38 @@ def start_a_stopped_case_again(request: Request, found: Found = Depends(known)) 
         raise HTTPException(409, "Only a stopped case can be started again")
     request.app.state.worker.ring()
     return {"number": case.number}
+
+
+@router.get("/shop")
+def how_the_practice_shop_is_doing(request: Request) -> dict:
+    """Anybody may look. With the case that its alarm opened."""
+    state = request.app.state
+    seen = practice_shop.look(state.settings)
+    case = None
+    if seen.get("alarm"):
+        try:
+            case = state.store.case_of(Alarm.model_validate(seen["alarm"]))
+        except DatabaseDown:
+            pass
+    return {**seen, "case": case and {"number": case.number, "state": case.state}}
+
+
+def _clicked(click: Callable[[], None]) -> dict:
+    try:
+        click()
+    except Refused as no:
+        raise HTTPException(409, str(no)) from None
+    return {}
+
+
+@router.post("/shop/break/{failure}", status_code=202, dependencies=[Depends(needs_passcode)])
+def break_our_practice_shop(failure: str, request: Request) -> dict:
+    return _clicked(lambda: practice_shop.break_it(request.app.state.settings, failure))
+
+
+@router.post("/shop/back", status_code=202, dependencies=[Depends(needs_passcode)])
+def put_the_good_version_back(request: Request) -> dict:
+    return _clicked(lambda: practice_shop.put_back(request.app.state.settings))
 
 
 @router.get("/money")

@@ -16,6 +16,7 @@ from aisre.foundation.settings import Settings, load_settings
 from aisre.gateway.door import Send
 from aisre.intake.check import AlarmRefused
 from aisre.intake.worker import Work, Worker
+from aisre.shop.watch import Watch
 from aisre.timeline.saved import Saved
 from aisre.timeline.store import DatabaseDown, Store
 
@@ -40,7 +41,11 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.store = store
             app.state.worker = Worker(store, work, settings.cases_at_once) if work else _way(store, settings, send)
             app.state.worker.start()
+            app.state.watch = Watch(store, app.state.worker, settings)
+            if settings.practice_shop is not None:
+                app.state.watch.start()
             yield
+            app.state.watch.close()
             app.state.worker.close()
 
     app = FastAPI(title="AI SRE", docs_url=None, redoc_url=None, openapi_url=None, lifespan=running)

@@ -120,6 +120,12 @@ class Store:
             row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
         return Case.model_validate(row), added == 1
 
+    def case_of(self, alarm: Alarm) -> Case | None:
+        """The case that this alarm opened."""
+        with self._database() as db:
+            row = db.execute(CASE.format("where c.fingerprint = %s"), [fingerprint(alarm)]).fetchone()
+        return Case.model_validate(row) if row else None
+
     def case(self, number: int) -> Case | None:
         with self._database() as db:
             row = db.execute(CASE.format("where c.number = %s"), [number]).fetchone()

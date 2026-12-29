@@ -21,6 +21,7 @@ from aisre.foundation.privacy import hide
 from aisre.foundation.records import FILES, Row, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
+from aisre.intake.records import code_of
 from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
 from aisre.run.own_process import in_own_process
 from aisre.tools.follow import follow_request, good_one
@@ -68,7 +69,7 @@ class Receipts:
         self._opened_with = (alarm, folder, frozen_at, live_version, settings)
         self.alarm, self.folder, self.frozen_at, self.case, self.run, self.settings = alarm, folder, frozen_at, case, run, settings
         self.records = Records(folder, alarm, settings)
-        self.shop = Shop(settings.shop_folder, live_version)
+        self.shop = Shop(code_of(alarm, settings), live_version)
         self.services = list(dict.fromkeys(alert.service for alert in alarm.alerts))
         self._next = first_number
 
@@ -145,7 +146,7 @@ class Receipts:
         """The real lines a receipt points to, with personal data hidden. Lines of code stand in its notes already."""
         if receipt.file not in FILES or not receipt.lines:
             return []
-        rows = {row.line: row.row for row in read_rows(self.folder, receipt.file)}
+        rows = {row.line: row.row for row in read_rows(self.folder, receipt.file, self.records.until)}
         if not receipt.file.endswith(".csv"):
             return [{"line": line, "text": hide(json.dumps(rows[line], ensure_ascii=False))} for line in receipt.lines if line in rows]
         names = {"line": 1, "text": ",".join(next(iter(rows.values()), {}))}  # without the names, a line of numbers says nothing

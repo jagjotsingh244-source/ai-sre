@@ -10,6 +10,7 @@ from aisre.foundation.forms import Alarm, Answer
 from aisre.foundation.records import Row, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
+from aisre.intake.clock import first_alarm
 
 MINUTE = timedelta(minutes=1)
 
@@ -48,15 +49,16 @@ class Records:
     def __init__(self, folder: Path, alarm: Alarm, settings: Settings) -> None:
         self._folder, self._settings = folder, settings
         self.most = settings.lines_per_answer
+        self.until = first_alarm(alarm) if alarm.of_our_shop else None
         self.trouble = minute_of(min(alert.started_at for alert in alarm.alerts))
 
     @cached_property
     def logs(self) -> list[Row]:
-        return read_rows(self._folder, "logs.jsonl")
+        return read_rows(self._folder, "logs.jsonl", self.until)
 
     @cached_property
     def numbers(self) -> list[Row]:
-        return read_rows(self._folder, "metrics.csv")
+        return read_rows(self._folder, "metrics.csv", self.until)
 
     @cached_property
     def traces(self) -> list[Row]:
