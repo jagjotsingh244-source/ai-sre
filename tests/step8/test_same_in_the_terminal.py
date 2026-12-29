@@ -89,6 +89,19 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     cases["a fix"] = cases["INC-002"] | {"fix": fixed}
     cases["no fix"] = cases["INC-002"] | {"fix": in_words(_try("INC-002", "9667caa", Room("INC-002", _never, tests=False)))}
     cases["trying a fix"] = cases["INC-002"] | {"fix": None, "lab": TRYING}
+    # Step 11: the yeses, before the first one, in the last look, with one that ran out, and when it's done
+    from tests.step11.practice import CODE, Clock, a_case, a_fix, desk, say
+    ours, clock, fix = settings.model_copy(update={"approval_code": CODE, "practice_shop": tmp_path / "pinecart-live"}), Clock(), a_fix()
+    number, yeses = a_case(store, fix), desk(store, ours, clock)
+    slip = lambda name: cases.update({name: cases["a fix"] | {"approval": yeses.status(number)}})
+    slip("first yes")
+    say(yeses, number, 1, fix)
+    slip("last look")
+    clock.later(minutes=31)
+    slip("ran out")
+    assert [cases[name]["approval"]["ask"] for name in ("first yes", "last look", "ran out")] == [1, 2, 1]
+    yeses.no(number, fix.fingerprint)
+    slip("a no")
     assert fixed["fix"] and cases["no fix"]["fix"]["fix"] is None
     assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]
