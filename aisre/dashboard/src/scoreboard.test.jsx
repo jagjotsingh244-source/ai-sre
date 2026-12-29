@@ -48,6 +48,12 @@ test('if the scores can not be loaded, it says that nothing is lost', async () =
   expect(text()).toContain('Nothing is lost. Try again in a minute.')
 })
 
+test('version 3 stands in the exam next to version 1', async () => {
+  const half = { runs: 4, named: 3, right: null, wrong: null, seconds: 66, usd: 0.12 }
+  await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: false, at: '2026-12-30T10:00:00Z', expected: 4, before: null, agent: half, v3: { ...half, at: '2026-12-31T10:00:00Z', expected: 3 }, rival: half } })))
+  for (const words of ['Our agent, version 1', 'Our agent, version 3', 'Version 3 took it on 31 December 2026. Expected before: 3 of 4 right.']) expect(text()).toContain(words)
+})
+
 test('an exam without a score says so, and shows only how many got a cause', async () => {
   const half = { ...total, runs: 4, right: null, wrong: null, named: 3 }
   await open(async () => new Response(JSON.stringify({ ...said, exam: { scored: false, at: '2026-12-30T10:00:00Z', expected: 4, before: null, agent: half, rival: half } })))

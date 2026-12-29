@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Sign } from './cases.jsx'
 
 const VERSIONS = { v1: 'Our agent, version 1', v2: 'Our agent, version 2', v3: 'Our agent, version 3, only the four locked ones', rival: 'One simple prompt' }
+const IN_EXAM = { agent: 'Our agent, version 1', v3: 'Our agent, version 3', rival: 'One simple prompt' }
 const WHO = { agent: 'Our agent', rival: 'One simple prompt' }
 const SIGN = { right: 'yes', 'wrong, but sure': 'no', 'no answer': 'no' }
 const day = time => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -10,7 +11,7 @@ const upper = text => text[0].toUpperCase() + text.slice(1)
 const Mark = ({ mark, times }) => <span className="result"><Sign sign={SIGN[mark] ?? 'ask'} />{upper(mark)}{times > 1 && ` ${times}×`}</span>
 const Marks = ({ marks }) => [...new Set(marks)].map(mark => <Mark key={mark} mark={mark} times={marks.filter(one => one === mark).length} />)
 
-function Totals({ of, names = WHO }) {
+function Totals({ of, names }) {
   return (
     <div className="scroll"><table className="grid totals">
       <thead><tr><th></th><th>Right</th><th>Wrong, but sure</th><th>Middle time</th><th>Middle cost</th></tr></thead>
@@ -26,8 +27,8 @@ function Named({ of }) {
   return (
     <div className="scroll"><table className="grid totals">
       <thead><tr><th></th><th>Named a cause</th><th>Middle time</th><th>Middle cost</th></tr></thead>
-      <tbody>{Object.keys(WHO).map(who => (
-        <tr key={who}><td>{WHO[who]}</td><td><b>{of[who].named} of {of[who].runs}</b></td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
+      <tbody>{Object.keys(IN_EXAM).filter(who => of[who]).map(who => (
+        <tr key={who}><td>{IN_EXAM[who]}</td><td><b>{of[who].named} of {of[who].runs}</b></td><td className="num">{Math.round(of[who].seconds)} s</td><td className="num">${of[who].usd.toFixed(2)}</td></tr>
       ))}</tbody>
     </table></div>
   )
@@ -48,8 +49,8 @@ export function Scoreboard() {
           : !said ? <div className="empty" role="status">Loading</div> : <>
             <section>
               <h2>The exam: 4 sealed incidents</h2>
-              <p className="small">{said.exam && !said.exam.scored && <><b>Not scored yet.</b> Nobody knows how many are right. </>}{said.exam ? `Run on ${day(said.exam.at)}. Expected before: ${said.exam.expected} of 4 right.${said.exam.before ? ` This is the second run. In the first one the agent answered ${said.exam.before.answered} of 4: ${said.exam.before.why}.` : ''}` : <><b>Not run yet.</b> They're kept out of the project. Only its owner can run and score them, once.</>} With 4 incidents, one more or less right moves the score by 25 points.</p>
-              {said.exam && (said.exam.scored ? <Totals of={said.exam} /> : <Named of={said.exam} />)}
+              <p className="small">{said.exam && !said.exam.scored && <><b>Not scored yet.</b> Nobody knows how many are right. </>}{said.exam ? `Run on ${day(said.exam.at)}. Expected before: ${said.exam.expected} of 4 right.${said.exam.before ? ` This is the second run. In the first one the agent answered ${said.exam.before.answered} of 4: ${said.exam.before.why}.` : ''}${said.exam.v3 ? ` Version 3 took it on ${day(said.exam.v3.at)}. Expected before: ${said.exam.v3.expected} of 4 right.` : ''}` : <><b>Not run yet.</b> They're kept out of the project. Only its owner can run and score them, once.</>} With 4 incidents, one more or less right moves the score by 25 points.</p>
+              {said.exam && (said.exam.scored ? <Totals of={said.exam} names={IN_EXAM} /> : <Named of={said.exam} />)}
             </section>
             <section>
               <h2>What went wrong</h2>

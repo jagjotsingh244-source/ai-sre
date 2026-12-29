@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from aisre.gateway.door import Reply
-from aisre.proof import exam
+from aisre.proof import exam, scores
 from aisre.proof.fake_ai import FakeAI, good
 from aisre.timeline.store import Store
 from tests.step2.practice import folder
@@ -188,3 +188,57 @@ def test_without_a_key_the_run_is_kept_without_a_score_and_without_a_cause(made_
     rows = [json.loads(line) for line in text.splitlines()]
     assert len(rows) == 8 and {row["mark"] for row in rows} == {"not marked"} and not exam.SCORES.exists()
     assert "INC-" not in text and "cause of" not in text and "c6611ad" not in text
+
+
+# Step 14: version 3 takes it once too. The simple prompt hasn't changed, so nobody pays for it again
+
+def third(made_up, monkeypatch, *more):
+    return run(made_up, monkeypatch, more=["--version-3", *more])
+
+
+def test_version_3_takes_it_once_and_only_the_agent(made_up, monkeypatch, capsys):
+    run(made_up, monkeypatch)
+    before = (made_up.parent / "exam-results" / "answers.jsonl").read_text()
+    capsys.readouterr()
+    assert third(made_up, monkeypatch) == 0
+    assert "4 answers are left, for about $0.60" in capsys.readouterr().out
+    rows = [json.loads(line) for line in (made_up.parent / "exam-results-v3" / "answers.jsonl").read_text().splitlines()]
+    assert [row["who"] for row in rows] == ["v3"] * 4 and (made_up.parent / "exam-results" / "answers.jsonl").read_text() == before
+    assert third(made_up, monkeypatch) == 1 and "only once" in capsys.readouterr().out
+    assert third(made_up, monkeypatch, "--again", "once more") == 1
+
+
+def test_without_a_key_version_3_is_kept_next_to_the_first(made_up, monkeypatch, tmp_path):
+    monkeypatch.setattr(exam, "RUNS", tmp_path / "runs.jsonl")
+    run(made_up, monkeypatch)
+    third(made_up, monkeypatch)
+    assert exam.main(["keep", str(made_up)]) == 0
+    rows = [json.loads(line) for line in exam.RUNS.read_text().splitlines()]
+    assert [(row["who"], row["run"]) for row in rows] == [("agent", 1)] * 4 + [("rival", 1)] * 4 + [("v3", 3)] * 4
+    monkeypatch.setattr(scores, "exam", exam)
+    said = scores.scores()["exam"]
+    assert not said["scored"] and said["v3"]["runs"] == 4 and said["v3"]["right"] is None and said["agent"]["runs"] == said["rival"]["runs"] == 4 and said["v3"]["expected"] == 3
+    assert "| Our agent, version 3 | 3 of 4 |" in scores.as_text() and "| Our agent, version 1 | 3 of 4 |" in scores.as_text()
+
+
+def test_all_three_are_scored_with_the_same_key(made_up, monkeypatch, capsys):
+    run(made_up, monkeypatch)
+    third(made_up, monkeypatch)
+    types(monkeypatch, *["right"] * 11, "wrong", "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    assert "v3: 3 of 4 right, 1 wrong but sure" in capsys.readouterr().out
+    said = scores.scores()
+    assert said["exam"]["v3"]["right"] == 3 and said["exam"]["agent"]["right"] == 4
+    assert ("agent", "Exam 4, version 3", "wrong, but sure") in [(one["who"], one["incident"], one["mark"]) for one in said["wrong"]]
+
+
+def test_version_3_can_be_scored_after_the_others(made_up, monkeypatch, capsys):
+    run(made_up, monkeypatch)
+    types(monkeypatch, *["right"] * 8, "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    before = exam.SCORES.read_text()
+    third(made_up, monkeypatch)
+    types(monkeypatch, *["right"] * 4, "yes")
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
+    assert exam.SCORES.read_text().startswith(before) and len(exam.SCORES.read_text().splitlines()) == 12
+    assert exam.main(["score", str(made_up), str(key(made_up))]) == 1 and "scored already" in capsys.readouterr().out
