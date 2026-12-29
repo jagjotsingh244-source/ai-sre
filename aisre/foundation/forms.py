@@ -237,6 +237,19 @@ class Fix(Form):
     fingerprint: Text
 
 
+class Decision(Form):
+    """What a person said about one fix, or what the Dispatcher did with it. They stand in one list, in their order."""
+    what: Literal["first yes", "second yes", "no", "sent", "done", "was done already", "unknown", "refused"]
+    who: Text
+    at: AwareDatetime
+    until: AwareDatetime | None = None  # a yes runs out
+    fix: Text  # the fix's own number
+    fingerprint: Text
+    target: Text  # the shop it's for
+    version: Text | None = None  # the one that was live then
+    why: Text | None = None
+
+
 class NotOffered(Form):
     what: Text
     why: Text

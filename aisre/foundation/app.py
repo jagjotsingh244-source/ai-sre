@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from aisre.approvals.approvals import Approvals
 from aisre.dashboard import doors
 from aisre.foundation import api
 from aisre.foundation.cases import work_on
@@ -19,6 +20,7 @@ from aisre.intake.worker import Work, Worker
 from aisre.lab.lab import Room
 from aisre.lab.room import in_a_room
 from aisre.lab.worker import Lab
+from aisre.shop.client import live_version
 from aisre.shop.watch import Watch
 from aisre.timeline.saved import Saved
 from aisre.timeline.store import DatabaseDown, Store
@@ -46,6 +48,7 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.worker.start()
             app.state.watch = Watch(store, app.state.worker, settings)
             app.state.lab = Lab(store, settings, room)
+            app.state.approvals = Approvals(store, settings, partial(live_version, settings))
             if settings.practice_shop is not None:
                 app.state.watch.start()
                 app.state.lab.start()

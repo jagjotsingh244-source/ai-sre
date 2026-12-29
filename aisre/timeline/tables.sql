@@ -34,10 +34,11 @@ create table if not exists papers (
     primary key (case_number, kind, number)
 );
 
+-- Step 11: each yes and no to a fix, and what the Dispatcher did.
 -- Step 10: the fix that was tried on a copy.
 -- Step 9: what the AI filled in, so a question that was answered is never asked again. And every text the gate judged.
 alter table papers drop constraint if exists papers_kind_check;
-alter table papers add constraint papers_kind_check check (kind in ('receipt', 'cause', 'report', 'answer', 'judged', 'fix'));
+alter table papers add constraint papers_kind_check check (kind in ('receipt', 'cause', 'report', 'answer', 'judged', 'fix', 'decision'));
 
 -- When a case that waits for the AI tries again.
 alter table cases add column if not exists wake_at timestamptz;

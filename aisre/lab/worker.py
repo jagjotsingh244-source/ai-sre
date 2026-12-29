@@ -66,5 +66,6 @@ class Lab:
         blamed = next((cause.change for cause in self._store.causes(case.number)), None)
         if blamed is None:
             return self._nothing("Taking something back", "No change of the shop is to blame, so there's nothing to take back", case)
-        shop = self._settings.practice_shop
-        return find_fix(open_desk(case, self._settings), blamed, shop, f"our practice shop, {shop.name}", self._settings, self._room)
+        said_no = {one.fingerprint for one in self._store.decisions(case.number) if one.what == "no"}
+        refused = frozenset(tried.fix.result for tried in self._store.fixes(case.number) if tried.fix and tried.fix.fingerprint in said_no)
+        return find_fix(open_desk(case, self._settings), blamed, self._settings.practice_shop, self._settings.name_of_practice_shop, self._settings, self._room, refused)

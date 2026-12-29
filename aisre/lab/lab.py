@@ -51,24 +51,29 @@ def _undoing(idea: Idea, live: str) -> str:
     return f"Go to version {live[:8]} again. That's a new fix, and it needs two new yeses."
 
 
-def find_fix(desk: Receipts, blamed: str, folder: Path, shop: str, settings: Settings, room: Room = in_a_room) -> Tried:
-    """folder: the shop's own. It's only copied, never changed. Raises DockerOff if no copy can be made right now."""
+def find_fix(desk: Receipts, blamed: str, folder: Path, shop: str, settings: Settings, room: Room = in_a_room, refused: frozenset[str] = frozenset()) -> Tried:
+    """folder: the shop's own. It's only copied, never changed. refused: the files that a person already said no to. Raises DockerOff if no copy can be made right now."""
     began = time.monotonic()
     if room is in_a_room:
         ready(settings)
     with tempfile.TemporaryDirectory(prefix="aisre-lab-") as own:
         work = Workshop(folder, Path(own) / "history")
-        fix, no = _try(desk, blamed, work, shop, settings, room)
+        fix, no = _try(desk, blamed, work, shop, settings, room, refused)
     team = json.loads(settings.team_file.read_text())
     call = [] if fix else who_to_call(team, desk.alarm, desk.frozen_at.date(), desk.blamed(blamed).files)
     return Tried(fix=fix, not_offered=no, call=call, at=datetime.now(UTC), seconds=round(time.monotonic() - began, 1))
 
 
-def _try(desk: Receipts, blamed: str, work: Workshop, shop: str, settings: Settings, room: Room) -> tuple[Fix | None, list[NotOffered]]:
+def _try(desk: Receipts, blamed: str, work: Workshop, shop: str, settings: Settings, room: Room, refused: frozenset[str]) -> tuple[Fix | None, list[NotOffered]]:
     live, own = desk.shop.live, signs(desk)
     found, no = ideas(desk, blamed, work)
     names = {"go back": "Go back to version {}", "undo one change": "Undo only change {}", "switch off": "Switch off {}"}
     name = lambda idea: names[idea.kind].format(idea.target if idea.kind == "switch off" else idea.target[:8])
+
+    no += [NotOffered(what=name(idea), why="You said no to it") for idea in found if idea.files in refused]
+    found = [idea for idea in found if idea.files not in refused]
+    if refused and not found:
+        return None, no
 
     def test(files: str, rush: bool) -> Tested:
         start = time.monotonic()

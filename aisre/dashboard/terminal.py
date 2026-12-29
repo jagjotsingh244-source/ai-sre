@@ -147,9 +147,9 @@ def fix_lines(body: dict[str, Any]) -> list[str]:
     if tried is None:
         return ["The fix", f"{body['lab']}.", ""] if body.get("lab") else []
     if fix := tried["fix"]:
-        lines += ["The fix", fix["title"], fix["code"], f"{fix['for']}.", "The agent only tried it on a copy. It can't change the shop.", "", "The exact change", *(line["text"] for line in fix["change"]), "",
+        lines += ["The fix", fix["title"], fix["code"], f"{fix['for']}.", "The agent only tried it on a copy. Nothing changes in the shop without your two yeses.", "", "The exact change", *(line["text"] for line in fix["change"]), "",
                   "What goes back", *(f"- {one}" for one in fix["goes_back"]), "", "Tried on a copy first", "Without the fix", *fix["before"], *fix["errors"], "With the fix", *fix["after"], fix["room"], "",
-                  "How to undo it", fix["undo"], ""]
+                  "How to undo it", fix["undo"], "", *approval_lines(body.get("approval"))]
     else:
         lines += ["The fix", f"{tried['none']}.", ""]
     if tried["not_offered"]:
@@ -157,6 +157,16 @@ def fix_lines(body: dict[str, Any]) -> list[str]:
     if tried["call"]:
         lines += ["Who can help now", *(f"- {one}" for one in tried["call"]), ""]
     return lines
+
+
+def approval_lines(now: dict[str, Any] | None) -> list[str]:
+    """How your two yeses stand. You give them on the page: the terminal only shows them."""
+    if now is None:
+        return []
+    first = now["ask"] == 1
+    lines = ["Your two yeses", *([f"The cause: {now['cause']}"] if first and now["cause"] else []), *(["Mind this before you say yes", *(f"- {one}" for one in now["warnings"])] if first and now["warnings"] else [])]
+    lines += [f"{one['what']}, {one['who']} {one['at']}{'' if one['counts'] else ', void'}" for one in now["signed"]]
+    return [*lines, now["title"], *(f"- {one}" for one in now["look"] or []), *now["says"], now["code"], ""]
 
 
 # How it's printed
@@ -176,7 +186,7 @@ def fold(line: str) -> list[str]:
 
 
 def print_answer(body: dict[str, Any]) -> None:
-    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check", "Hidden from the AI", "Every check of this answer", "The fix", "The exact change", "What goes back", "Tried on a copy first", "How to undo it", "Not offered", "Who can help now"}
+    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check", "Hidden from the AI", "Every check of this answer", "The fix", "The exact change", "What goes back", "Tried on a copy first", "How to undo it", "Your two yeses", "Not offered", "Who can help now"}
     for line in answer_lines(body):
         for part in [line.upper()] if line in titles else fold(line):
             _print(part, red=line.startswith(("Checks failed.", "The case stopped.")))

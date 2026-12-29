@@ -38,6 +38,11 @@ def look(settings: Settings) -> dict[str, Any]:
         return {"on": False, "failures": failures, "off": str(no)}
 
 
+def live_version(settings: Settings) -> str:
+    """What the shop runs right now, asked fresh."""
+    return _ask(settings, "/state")["version"]
+
+
 def _key(settings: Settings) -> str:
     try:
         return (Path(settings.practice_shop or "") / KEY).read_text()
