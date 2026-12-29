@@ -4,6 +4,7 @@ Every pattern has an upper length. Without one, a long row of stars could keep t
 """
 
 import re
+from functools import lru_cache
 from typing import Any
 
 EMAIL = re.compile(r"""(?:[^\s@<>"'=,;:()\[\]{}/?&|]|(?<=[a-z])'(?=[a-z])){1,64}(?:@|%40)[\w-]+(?:\.[\w-]+)+""", re.I)
@@ -31,6 +32,30 @@ def _hide_whole(found: re.Match) -> str:
     return "[card]" if _is_card(re.sub(r"\D", "", found[0])) else found[0]
 
 
+def _hide_text(value: str) -> str:
+    # Most texts hold neither an @ nor four digits in a row, and without them no pattern can fit. That saves half the time of a case
+    if "@" in value or "%40" in value:
+        value = EMAIL.sub("[email]", value)
+    if not FOUR_DIGITS.search(value):
+        return value
+    value = WHOLE.sub(_hide_whole, value)
+    value = MASKED.sub("[card]", value)
+    return LAST_FOUR.sub(r"\1[card]", value)
+
+
+# For the lines of the records, which are read again for each receipt. Never for an alarm: what somebody sends us isn't kept anywhere unhidden
+_known_line = lru_cache(maxsize=50_000)(_hide_text)
+
+
+def hide_row(row: Any) -> Any:
+    """The same as hide(), for one line of the records."""
+    if isinstance(row, dict):
+        return {key: hide_row(inside) for key, inside in row.items()}
+    if isinstance(row, list):
+        return [hide_row(inside) for inside in row]
+    return _known_line(row) if isinstance(row, str) else row
+
+
 def hide(value: Any, longest: int | None = None) -> Any:
     """Takes a text, or anything made of lists and dicts, and gives it back with the personal data hidden.
 
@@ -40,13 +65,4 @@ def hide(value: Any, longest: int | None = None) -> Any:
         return {key: hide(inside, longest) for key, inside in value.items()}
     if isinstance(value, list):
         return [hide(inside, longest) for inside in value]
-    if not isinstance(value, str):
-        return value
-    # Most texts hold neither an @ nor four digits in a row, and without them no pattern can fit. That saves half the time of a case
-    if "@" in value or "%40" in value:
-        value = EMAIL.sub("[email]", value)
-    if not FOUR_DIGITS.search(value):
-        return value[:longest]
-    value = WHOLE.sub(_hide_whole, value)
-    value = MASKED.sub("[card]", value)
-    return LAST_FOUR.sub(r"\1[card]", value)[:longest]
+    return _hide_text(value)[:longest] if isinstance(value, str) else value

@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
 
-from aisre.foundation.privacy import hide
+from aisre.foundation.privacy import hide_row
 from aisre.foundation.refused import Refused
 
 FILES = ("logs.jsonl", "metrics.csv", "deploys.jsonl", "traces.jsonl")
@@ -29,4 +29,4 @@ def read_rows(folder: Path, name: str) -> list[Row]:
             found = list(enumerate(csv.DictReader(lines), 2))  # line 1 holds the names
         else:
             found = [(number, json.loads(line)) for number, line in enumerate(lines, 1) if line.strip()]
-    return [Row(number, datetime.fromisoformat(row["start"] if name == "traces.jsonl" else row["ts"]), hide(row)) for number, row in found]
+    return [Row(number, datetime.fromisoformat(row["start"] if name == "traces.jsonl" else row["ts"]), hide_row(row)) for number, row in found]
