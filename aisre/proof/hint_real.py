@@ -1,4 +1,4 @@
-"""Does the hint save anything? The same failure twice in a throwaway copy of the practice shop, with the real AI. About $0.60 and 25 minutes.
+"""Does the hint save anything? The same failure twice in a throwaway copy of the practice shop, with the real AI. About $0.70 and 25 minutes.
 
     uv run python -m aisre.proof.hint_real
 
@@ -17,8 +17,7 @@ from typing import Any
 
 import psycopg
 
-from aisre.foundation.forms import AboutACase, Case, Cause, Receipt, Report
-from aisre.foundation.settings import Settings
+from aisre.foundation.forms import Case, Cause, Receipt, Report
 from aisre.gateway.gemini import gemini
 from aisre.gateway.money import may_start
 from aisre.memory.right import say
