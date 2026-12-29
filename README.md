@@ -64,7 +64,7 @@ The first version is done, in eight steps. Step 9 is the first one of the second
 | [6. Catch wrong answers](https://github.com/jagjotsingh244-source/ai-sre/pull/6) | Plain code checks every answer before anybody relies on it | `aisre/check` |
 | [7. The tricky incidents](https://github.com/jagjotsingh244-source/ai-sre/pull/7) | Many alarms at once, failures without an error, outdated guides | `aisre/tools`, `aisre/judge` |
 | [8. Show it and prove it](https://github.com/jagjotsingh244-source/ai-sre/pull/8) | Replays for everybody, the scoreboard, the ten promises and the sealed exam | `aisre/dashboard`, `aisre/proof` |
-| 9. It survives trouble | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
+| [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 
 **What it can't do yet**
 

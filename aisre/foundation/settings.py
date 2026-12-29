@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     usd_per_case: float = 0.25
     usd_for_project: float = 20
     usd_already_spent: float = 4.12  # chat A, before there were any saved steps
-    usd_spent_outside: float = 9.20  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines
+    usd_spent_outside: float = 9.21  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
     usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 2.5)}
