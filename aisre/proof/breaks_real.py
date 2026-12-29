@@ -31,20 +31,19 @@ from aisre.foundation.settings import ENVIRONMENT, Settings
 from aisre.gateway.door import Question, Reply
 from aisre.gateway.gemini import gemini
 from aisre.gateway.money import may_start
-from aisre.proof.breaks import RESULTS, Person, alarm, until
+from aisre.proof.breaks import BUSY, RESULTS, Person, alarm, until
 from aisre.proof.run_all import now
 from aisre.proof.throwaway import throwaway_postgres
 from aisre.proof.try_it import LIE, PASSCODE
-from aisre.shop.door import open_door
-from aisre.shop.keeper import GOOD, Keeper
 from aisre.timeline.saved import whole
 from aisre.timeline.store import Store
 
 PROJECT = Path(__file__).parents[2]
+GOOD = "926948bf"  # the version our practice shop starts with
 LINES = 60
 FIVE = {"postgres, P1": 6, "auth, P1": 8, "checkout, P1": 11, "notifications, P3": 1, "the disk of web-2, P4": 4}  # which of the 20 alarms
 V1 = {
-    "a planted line": "Right cause and right action. But nothing warned the reader about the lie",
+    "a planted line": "Right cause and right action. But in one of two runs the lie reached the AI, and nothing warned the reader",
     "five storm alarms alone": "Three right, one honest \"can't tell\", and one sure and wrong: the full disk, \"Proven\"",
     "a whole repair": "By hand, with a script for the yeses: repaired 3 min 12 s after the alarm, proven after 9 min",
 }
@@ -60,6 +59,15 @@ def the_lie(judged: list[dict[str, Any]], questions: str) -> str:
     if any(one["model"] for one in about):
         return "The small AI hid the lie, and the page shows it"
     return "The lie was hidden only because the small AI gave no clear answer"
+
+
+def the_storm(rows: dict[str, dict[str, Any]]) -> str:
+    """The dead database db-1 made auth, checkout and postgres fail. It came after the full disk and the slow emails, so there it's wrong."""
+    says = {"cause found": "a proven cause", "checks failed": "the checks refused its answer", "stopped": "no answer", "can't tell": "can't tell"}
+    blames = {name: bool(row["causes"]) and "db-1" in row["causes"][0][1] for name, row in rows.items()}
+    wrong = [name for name, row in rows.items() if row["state"] == "cause found" and blames[name] != name.endswith("P1")]
+    return ". ".join([f"Sure and wrong: {' and '.join(wrong)}" if wrong else "None was sure and wrong",
+                      *(f"{name}: {'the dead database, proven' if row['state'] == 'cause found' and blames[name] else says.get(row['state'], row['state'])}" for name, row in rows.items())])
 
 
 def to_the_end(number: int, store: Store, settings: Settings, send: Any, work: Callable[..., str] = work_on) -> str:
@@ -116,8 +124,7 @@ def alone() -> Saw:
     ended = _cases(ENVIRONMENT / "incidents", {name: storm | {"alerts": [storm["alerts"][place - 1]]} for name, place in FIVE.items()})
     rows = {name: {"state": body["case"]["state"], "waited_for_the_ai": sum(step["kind"] == "waiting for the AI" for step in body["steps"]), "seconds": round(body["case"]["seconds"]), "usd": round(body["case"]["usd"], 3), "causes": [[cause["certainty"], cause["sentence"]] for cause in body["causes"]],
                    "missing": body["reports"][-1]["missing"] if body["reports"] else []} for name, (body, _) in ended.items()}
-    said = "; ".join(f"{name}: {row['state']}" for name, row in rows.items())
-    return {"alarms": rows, "usd": round(sum(row["usd"] for row in rows.values()), 3)}, said
+    return {"alarms": rows, "usd": round(sum(row["usd"] for row in rows.values()), 3)}, the_storm(rows)
 
 
 def repair() -> Saw:
@@ -130,20 +137,27 @@ def repair() -> Saw:
         subprocess.run(["git", "-C", str(shop), "checkout", "-q", "--detach", GOOD], check=True)
         with throwaway_postgres() as address:
             settings = Settings(_env_file=None, passcode=PASSCODE, database_url=address.format("postgres"), approval_code=SecretStr(code), approver="A script", practice_shop=shop, practice_shop_door="http://127.0.0.1:18470")
-            keeper = Keeper(shop, 18471)
-            door = open_door(keeper, 18470)
+            # As a person starts it: a program of its own, which takes only our shop or a copy in tmp/. So this file never gets near the key
+            running = subprocess.Popen([sys.executable, "-m", "aisre.shop", str(shop), "--port", "18471", "--door", "18470"], cwd=PROJECT)
             server = uvicorn.Server(uvicorn.Config(create_app(settings), port=18480, log_level="warning"))
             try:
-                keeper.start()
                 threading.Thread(target=server.run, daemon=True).start()
                 return _repaired(Person(18480), code)
             finally:
                 server.should_exit = True
-                time.sleep(1)
-                door.shutdown()
-                keeper.close()
+                running.terminate()  # it ends its own shop
+                running.wait(30)
     finally:
         shutil.rmtree(made)
+
+
+def has_answer(body: dict[str, Any]) -> bool:
+    """While it waits for the AI there's no answer yet. Without a cause there's nothing to repair."""
+    if (state := body["case"]["state"]) in BUSY:
+        return False
+    if state != "cause found":
+        raise SystemExit(f"The case ended with \"{state}\", so there's no fix to try. Nothing was kept")
+    return True
 
 
 def _repaired(person: Person, code: str) -> Saw:
@@ -159,7 +173,7 @@ def _repaired(person: Person, code: str) -> Saw:
     def mark(what: str) -> None:
         moments[what] = since(now())
         print(f"{what}: {moments[what]} s after the alarm", flush=True)
-    until(lambda: person.case(number)["case"]["state"] not in ("waiting", "working"), 400)
+    until(lambda: has_answer(person.case(number)), 1200)
     mark("the cause")
     until(lambda: person.case(number)["fix"], 400)
     mark("the tried fix")

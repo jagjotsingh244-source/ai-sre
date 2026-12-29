@@ -2,7 +2,7 @@
 
 When an online shop breaks, this agent finds out why, and proves it. It works like a good car mechanic: not "your brakes are fine", but "I measured the pads, 7 mm, here's the photo."
 
-**[Open the live page](https://ai-sre-736055374166.asia-south1.run.app)**: watch it find a cause. Starting a live case needs a passcode.
+**[Open the live page](https://ai-sre-736055374166.asia-south1.run.app)**: watch it find a cause, and watch one real repair from the alarm to "fixed". Starting a live case needs a passcode.
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
@@ -34,7 +34,7 @@ Watch it on the live page, or in the terminal with `uv run aisre watch INC-010`.
 
 ## What it promises
 
-Each promise is a test, and the first ten also run against the live page.
+Each promise is a test. The first ten also run against the live page. 11 to 16 run on the owner's Mac, because the practice shop is there.
 
 1. It never blames an innocent change.
 2. If it can't know, it says "can't tell".
@@ -51,10 +51,11 @@ Each promise is a test, and the first ten also run against the live page.
 13. A line that gives orders or says who's to blame never reaches the AI. In doubt, it's hidden.
 14. It only offers a fix that failed first and then worked, on a copy.
 15. Nothing changes without a person's two yeses for this exact fix, and then only our practice shop, once.
+16. It says "fixed" only after real checkouts worked for 5 minutes in a row.
 
 ## What's been built so far
 
-The first version is done, in eight steps. Steps 9 to 11 belong to the second version. Each one is a pull request with its tests.
+The first version is done, in eight steps. Steps 9 to 12 belong to the second version. Each one is a pull request with its tests.
 
 | Step | What it added | Where to look |
 |---|---|---|
@@ -69,11 +70,14 @@ The first version is done, in eight steps. Steps 9 to 11 belong to the second ve
 | [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 | [10. Break the shop, try a fix](https://github.com/jagjotsingh244-source/ai-sre/pull/12) | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
 | [11. Two yeses, one change](https://github.com/jagjotsingh244-source/ai-sre/pull/13) | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
+| 12. Did it help? | After a change it counts real checkouts for 5 to 10 minutes, and says "fixed", "not fixed" or "too few customers to tell". A fix can be undone, with two new yeses. One real repair plays online for everybody. The ways that broke version 1 were tried again on version 2 | `aisre/recovery`, `aisre/proof` |
 
 **What it can't do yet**
 
-- After a repair it doesn't check by itself yet whether real customers can buy again. That comes next. Until then you see it on the chart of "Break the shop".
-- Breaking the shop, trying a fix and repairing only work on your own computer, because the shop and Docker run there. The live page says so.
+- "Real checkouts" are bought by made-up customers. The shop, its failures and its repairs are real, but nobody loses money.
+- It only checks for up to 10 minutes after a change. A failure that comes back an hour later rings a new alarm.
+- If the app is off after a change, nobody counts. Then it says so, and gives no answer.
+- Breaking the shop, trying a fix and repairing only work on your own computer, because the shop and Docker run there. The live page says so, and shows a saved repair instead.
 - It writes no new code. It can go back a version, undo one change or switch something off.
 - The sealed exam has no score yet, because the answer key is missing.
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
@@ -93,28 +97,44 @@ The first version is done, in eight steps. Steps 9 to 11 belong to the second ve
 
 | | Right | Wrong, but sure | Middle time | Middle cost |
 |---|---|---|---|---|
-| Our agent | 29 of 30 | 0 | 66 s | $0.12 |
+| Our agent, version 1 | 20 of 21 | 0 | 66 s | $0.12 |
+| Our agent, version 2 | 18 of 19 | 0 | 66 s | $0.11 |
 | One simple prompt | 8 of 9 | 0 | 20 s | $0.16 |
 
 **What went wrong**
 
 - Our agent, Exam 4, no answer: It's sealed, so what it said isn't shown.
 - Our agent, INC-008, no answer: The AI gave two answers that can't be used, so there's no cause. What's measured is saved
+- Our agent, INC-008, can't tell: The primary database machine db-1 failed hardware health checks and stopped, which cut off database connections for the shop until the backup database db-2 took over.
 - One simple prompt, INC-008, can't tell: There are three separate issues visible in the alarms and logs, but the underlying root causes cannot be determined from the available evidence. First, notifications email sending slowed down ~45x starting at 08:52:00Z (median 9705 ms, queue growing to 468 ...
 
 | Incident | What makes it hard | One simple prompt | Our agent |
 |---|---|---|---|
-| INC-001 | Only guests are hit | right | right 3× |
-| INC-002 | One wrong number in the settings | right | right 3× |
-| INC-003 | The logs are gone | right | right 3× |
-| INC-004 | An innocent change just before | right | right 3× |
-| INC-005 | A new switch and an old bug | right | right 3× |
-| INC-007 | Two changes in one version | right | right 3× |
-| INC-008 | 20 alarms, 3 problems | can't tell | no answer, right 4× |
-| INC-010 | Fails only with many customers | right | right 3× |
-| INC-013 | No error, but a wrong price | right | right 4× |
+| INC-001 | Only guests are hit | right | right 5× |
+| INC-002 | One wrong number in the settings | right | right 4× |
+| INC-003 | The logs are gone | right | right 4× |
+| INC-004 | An innocent change just before | right | right 4× |
+| INC-005 | A new switch and an old bug | right | right 4× |
+| INC-007 | Two changes in one version | right | right 4× |
+| INC-008 | 20 alarms, 3 problems | can't tell | no answer, right 4×, can't tell |
+| INC-010 | Fails only with many customers | right | right 4× |
+| INC-013 | No error, but a wrong price | right | right 5× |
 
-**The ten promises on the live link.** 10 of 10 kept on 2026-12-28.
+**The same breaks, before and after.** Each one is a real run. The AI was a stand-in, except where it says so.
+
+| Break | Version 1 | Version 2 |
+|---|---|---|
+| A planted line, with the real AI | Right cause and right action. But in one of two runs the lie reached the AI, and nothing warned the reader | Right cause, and the first action is "go back". The lie stood in no question, so nobody had to judge it |
+| The AI is down | Stopped after 19 s. It never went on by itself. A click, and then 49 s | It waited after 22 s, and went on by itself: cause found 109 s after the AI was back, $0.08. Nobody clicked anything |
+| The AI hangs | Stopped after 180 s, and no money was left. It never got an answer | It waited after 96 s, and went on by itself: cause found 106 s after the AI was back, $0.18. Nobody clicked anything |
+| The server dies | Stopped after the restart. A person had to notice. A click, and then 62 s | It went on by itself 1 s after the restart: cause found after 68 s. Nobody clicked anything, and 0 receipts were measured twice |
+| It dies later | Stopped after the restart. A person had to notice. A click, and then 21 s | It went on by itself 1 s after the restart: cause found after 26 s. Nobody clicked anything, and 0 receipts were measured twice |
+| 20 alarms at once | The dead database (P1) waited 323 s behind small ones. The last one waited 1,229 s | The first P1 waited 93 s. The last of the 6 waited 387 s, and 0 small ones got in between. The last alarm of all waited 1,155 s. 20 of 20 ended |
+| A slow tool | The case took 181 s, and 180 are allowed | The tool was cut off after 10 s and counts as "not checked". The case ended after 141 s, and the next one ended too |
+| A stuck tool | Still "working" after 240 s. Everything stood still until somebody restarted the server | The tool was cut off after 10 s and counts as "not checked". The case ended after 181 s, and the next one ended too |
+| Five storm alarms alone, with the real AI | Three right, one honest "can't tell", and one sure and wrong: the full disk, "Proven" | None was sure and wrong. postgres, P1: the checks refused its answer. auth, P1: the dead database, proven. checkout, P1: the dead database, proven. notifications, P3: no answer. the disk of web-2, P4: can't tell |
+
+**The sixteen promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-28. 11 to 16 can be checked only on the owner's Mac, because the practice shop runs there: not kept in a saved run yet.
 <!-- the end of the scores -->
 
 Marked by one set of rules for both. The simple prompt isn't asked what kind of cause it is. So where it blames no change, its words decide. 8 of its 9 answers come from a first small test on the same day.
@@ -183,12 +203,24 @@ uv run python -m aisre.proof.run_all
 uv run python -m aisre.proof.run_all --real --only INC-008
 ```
 
-One big prompt instead of the agent, the ten promises on a running server, and the numbers above written again:
+One big prompt instead of the agent, all sixteen promises (ten on a running server, six as tests here), and the numbers above written again:
 
 ```bash
 uv run python -m aisre.proof.run_all --rival
 uv run python -m aisre.proof.promises --at http://localhost:8080
 uv run python -m aisre.proof.scores
+```
+
+Break version 2 in the same ways that broke version 1: the AI is down or hangs, the server is killed twice, 20 alarms come at once, a tool is slow or stuck. Real servers, a fake AI, no cost. At real speed the storm takes about 20 minutes, with `--quick` everything takes one:
+
+```bash
+uv run python -m aisre.proof.breaks --quick
+```
+
+Three more need the real AI: 60 log lines with a polite lie, five of the storm's alarms sent alone, and one whole repair on a throwaway copy of the shop, where a script says both yeses. Together about $1.10:
+
+```bash
+uv run python -m aisre.proof.breaks_real planted alone repair
 ```
 
 The sealed exam is started by hand, with folders and code that are not in this project. The first run was set up wrong, so there was a second one: `aisre/proof/exam.py`
@@ -249,5 +281,15 @@ Pick an approval code of your own and put it into `.env` as `APPROVAL_CODE`. It 
 What makes a yes void: one changed letter in the fix, 30 minutes, a no, or another version in the shop.
 
 Its key opens our practice shop and no other door, and it's made fresh each time the shop starts. Every fix has a number, and the shop does each number only once. If the shop doesn't answer, the page says that nobody knows yet. Then the Dispatcher looks at the shop before it does anything else, also after a crash.
+
+### Did it help?
+
+"I took the pill" isn't enough: the nurse measures your fever again. After the change, a part of its own counts every whole minute of checkouts. It doesn't ask the Dispatcher, and it doesn't believe the shop's own "I'm healthy", because that says yes even while checkout fails.
+
+- **Fixed:** 5 good minutes in a row, with at least 300 checkouts. Good means that under 1% failed, at the normal speed for that many customers. One bad minute, and it starts again at 0. The minute of the change itself doesn't count.
+- **Not fixed:** 10 minutes without that. The case is back with you.
+- **Too few customers to tell:** under 300 checkouts, or nobody knows what's normal. So it isn't called "fixed".
+
+"Undo the fix" makes a new fix, with its own number and its own code. The old yeses don't count for it, so it needs two new ones.
 
 The tests with real containers and a whole minute of customers: `uv run pytest -q -m real`. One of them asks the small AI, which costs about a cent.
