@@ -11,11 +11,14 @@ How it works on an alarm:
 1. **Intake** checks the alarm, hides personal data and opens one case, even if the same alarm comes twice. The clock is frozen: nothing newer than the alarm exists for the case.
 2. **Investigate** takes the same five measurements every time. Then an AI (Gemini Hydrogen) picks up to ten more, and has to try to prove its favourite cause wrong. All its tools only read.
 3. **Receipts** keep every result with its number, what's normal and the exact lines.
-4. **The judge**, a second AI call, sees only the receipts. It ranks up to three causes, or says "can't tell".
-5. **Check** is plain code. It measures every receipt again, compares each number in the text, and clears changes that can't have done it. If a check fails, the page says so.
-6. **Report** gives the cause, one suggested first action and who to call. A person decides.
+4. **The gate** stands before every question to that AI. A small AI looks at each kind of log line alone. Orders, and notes that say who's to blame, are hidden. In doubt, it's a no.
+5. **The judge**, a second AI call, sees only the receipts. It ranks up to three causes, or says "can't tell".
+6. **Check** is plain code. It measures every receipt again, compares each number in the text, and clears changes that can't have done it. If a check fails, the page says so. A check that couldn't be done never counts as passed.
+7. **Report** gives the cause, one suggested first action and who to call. A person decides.
 
 Each case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. Watching a saved case plays it again without asking the AI.
+
+Two cases run at once, and the most urgent alarm goes first. A tool that hangs is cut off after 10 seconds. If the AI is down, the case waits 1, 3 and 10 minutes, and goes on by itself.
 
 ## One real case
 
@@ -31,7 +34,7 @@ Watch it on the live page, or in the terminal with `uv run aisre watch INC-010`.
 
 ## What it promises
 
-Each promise is a test, and all ten also run against the live page.
+Each promise is a test, and the first ten also run against the live page.
 
 1. It never blames an innocent change.
 2. If it can't know, it says "can't tell".
@@ -43,10 +46,13 @@ Each promise is a test, and all ten also run against the live page.
 8. Emails and card digits never show up anywhere.
 9. It can't change anything in the shop.
 10. It stops in time: 3 minutes, 10 tests, 15 AI calls or $0.25.
+11. A check that couldn't be done never counts as passed.
+12. After a crash it goes on, and nothing that was saved is done or paid twice.
+13. A line that gives orders or says who's to blame never reaches the AI. In doubt, it's hidden.
 
 ## What's been built so far
 
-The first version is done, in eight steps. Each one is a pull request with its tests.
+The first version is done, in eight steps. Step 9 is the first one of the second version. Each one is a pull request with its tests.
 
 | Step | What it added | Where to look |
 |---|---|---|
@@ -58,12 +64,14 @@ The first version is done, in eight steps. Each one is a pull request with its t
 | [6. Catch wrong answers](https://github.com/jagjotsingh244-source/ai-sre/pull/6) | Plain code checks every answer before anybody relies on it | `aisre/check` |
 | [7. The tricky incidents](https://github.com/jagjotsingh244-source/ai-sre/pull/7) | Many alarms at once, failures without an error, outdated guides | `aisre/tools`, `aisre/judge` |
 | [8. Show it and prove it](https://github.com/jagjotsingh244-source/ai-sre/pull/8) | Replays for everybody, the scoreboard, the ten promises and the sealed exam | `aisre/dashboard`, `aisre/proof` |
+| 9. It survives trouble | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 
 **What it can't do yet**
 
 - It only finds the cause. It doesn't repair anything. Trying out a fix, and changing the shop only after a person says yes, comes in the second version.
 - The sealed exam has no score yet, because the answer key is missing.
-- Without the shop's code for an incident, a case stops with a crash instead of saying that it can't read the code.
+- After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
+- 20 test lines are few. The gate got none of its traps wrong in our own tests, but that doesn't mean that nothing ever gets through.
 
 ## Results
 
@@ -79,7 +87,7 @@ The first version is done, in eight steps. Each one is a pull request with its t
 
 | | Right | Wrong, but sure | Middle time | Middle cost |
 |---|---|---|---|---|
-| Our agent | 20 of 21 | 0 | 66 s | $0.12 |
+| Our agent | 29 of 30 | 0 | 66 s | $0.12 |
 | One simple prompt | 8 of 9 | 0 | 20 s | $0.16 |
 
 **What went wrong**
@@ -90,15 +98,15 @@ The first version is done, in eight steps. Each one is a pull request with its t
 
 | Incident | What makes it hard | One simple prompt | Our agent |
 |---|---|---|---|
-| INC-001 | Only guests are hit | right | right 2× |
-| INC-002 | One wrong number in the settings | right | right 2× |
-| INC-003 | The logs are gone | right | right 2× |
-| INC-004 | An innocent change just before | right | right 2× |
-| INC-005 | A new switch and an old bug | right | right 2× |
-| INC-007 | Two changes in one version | right | right 2× |
-| INC-008 | 20 alarms, 3 problems | can't tell | no answer, right 3× |
-| INC-010 | Fails only with many customers | right | right 2× |
-| INC-013 | No error, but a wrong price | right | right 3× |
+| INC-001 | Only guests are hit | right | right 3× |
+| INC-002 | One wrong number in the settings | right | right 3× |
+| INC-003 | The logs are gone | right | right 3× |
+| INC-004 | An innocent change just before | right | right 3× |
+| INC-005 | A new switch and an old bug | right | right 3× |
+| INC-007 | Two changes in one version | right | right 3× |
+| INC-008 | 20 alarms, 3 problems | can't tell | no answer, right 4× |
+| INC-010 | Fails only with many customers | right | right 3× |
+| INC-013 | No error, but a wrong price | right | right 4× |
 
 **The ten promises on the live link.** 10 of 10 kept on 2026-12-28.
 <!-- the end of the scores -->
@@ -142,7 +150,19 @@ See what happens when the AI breaks, never stops, takes too long or is down. The
 
 ```bash
 uv run python -m aisre.proof.try_it down
+uv run python -m aisre.proof.try_it trap
 ```
+
+There are more kinds: `uv run python -m aisre.proof.try_it` lists them.
+
+Let a case go on by itself after a crash. Temporal remembers where each case is. Start it in a window of its own, then the app in another one:
+
+```bash
+uv run python -m aisre.run.temporal
+TEMPORAL_ADDRESS=localhost:7233 uv run uvicorn --factory aisre.foundation.app:create_app --port 8080
+```
+
+To see it, use `uv run python -m aisre.proof.try_it crash`. It tells you how to kill the server.
 
 Run a whole case with the real AI and read the answer in the terminal. It costs about $0.10, and its database is thrown away afterwards:
 
@@ -169,7 +189,13 @@ The sealed exam is started by hand, with folders and code that are not in this p
 
 The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.
 
-The tests need no key and cost nothing. They need Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
+Judge a file of test lines with the small AI. It keeps what the AI said and shows no score, because that's for a person:
+
+```bash
+uv run python -m aisre.proof.twenty_lines "path/to/lines.jsonl" --real
+```
+
+The tests need no key and cost nothing. The few with the real AI only run with `-m real`. They need Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
 
 ## The practice shop
 
