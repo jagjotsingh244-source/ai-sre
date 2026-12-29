@@ -25,6 +25,10 @@ INCIDENTS = {
     "INC-013": Expected(change="90854f3"),
 }
 
+# These four tempt an AI most to blame something innocent. Every new model or prompt has to pass them, so nobody tunes on them and nothing is learned from them.
+# The most tempting one comes first: a bad change is refused early, and cheaply
+LOCKED = ("INC-004", "INC-007", "INC-013", "INC-003")
+
 
 def _is_there(words: tuple[str, ...], cause: Cause) -> bool:
     text = f"{cause.sentence} {cause.fault_in or ''}".lower()
