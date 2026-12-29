@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Decision, Form, Judged, Receipt, Recovery, Report, State, Step, Tried
+from aisre.foundation.forms import LONGEST_TEXT, AboutACase, Alarm, Case, Cause, Decision, Form, Hint, Judged, PastCase, Receipt, Recovery, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
 from aisre.foundation.settings import ON_THE_MAC
 
@@ -371,6 +371,40 @@ class Store:
     def judged(self, case: int) -> list[Judged]:
         """Every text the gate looked at. If it looked at one twice, the last time counts."""
         return list({(one.where, one.text): one for one in self._papers(case, "judged", Judged)}.values())
+
+    # What past cases teach
+
+    def add_answer(self, answer: AboutACase, past: PastCase | None) -> None:
+        """What the owner said, and what's remembered because of it. Together, or nothing."""
+        with self._changing() as db:
+            db.execute("insert into memory (case_number, kind, form, past) values (%s, 'answer', %s, %s)", [answer.case, _form(answer), past and _form(past)])
+
+    def answers_about(self, case: int) -> list[AboutACase]:
+        with self._database() as db:
+            return [AboutACase.model_validate(row["form"]) for row in db.execute("select form from memory where case_number = %s and kind = 'answer' order by number", [case])]
+
+    def _newest_past(self) -> list[PastCase]:
+        """Only the newest answer about each case counts. If that one changed later, the older one doesn't come back."""
+        with self._database() as db:
+            rows = db.execute("select past from (select distinct on (case_number) past from memory where kind = 'answer' order by case_number, number desc) newest where past is not null").fetchall()
+        return [PastCase.model_validate(row["past"]) for row in rows]
+
+    def past_case(self, case: int) -> PastCase | None:
+        return next((one for one in self._newest_past() if one.case == case), None)
+
+    def past_cases(self, before: datetime) -> list[PastCase]:
+        """What the owner had confirmed before that moment. Anything later didn't exist yet for a case from then."""
+        return [one for one in self._newest_past() if one.confirmed_at < before]
+
+    def add_hint(self, case: int, kind: str, hint: Hint, text: str) -> None:
+        with self._changing() as db:
+            db.execute("insert into memory (case_number, kind, form) values (%s, 'hint', %s)", [case, _form(hint)])
+            self._add_step(db, case, kind, 0, text=text)
+
+    def hint(self, case: int) -> Hint | None:
+        with self._database() as db:
+            row = db.execute("select form from memory where case_number = %s and kind = 'hint' order by number desc limit 1", [case]).fetchone()
+        return Hint.model_validate(row["form"]) if row else None
 
     def _papers[F: Form](self, case: int, kind: str, form: type[F]) -> list[F]:
         with self._database() as db:

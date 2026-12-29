@@ -57,8 +57,19 @@ create table if not exists open_questions (
     small        boolean not null  -- a question to the gate's small AI, which isn't one of the 15 calls
 );
 
+-- Step 13: what the owner said about a finished case, and the hint a case started with. It has its own table, because an older version
+-- of the app writes its own list of kinds into the table papers when it starts, and would then refuse new ones.
+create table if not exists memory (
+    number       bigint generated always as identity primary key,
+    case_number  bigint not null references cases,
+    kind         text not null check (kind in ('answer', 'hint')),
+    form         jsonb not null,
+    past         jsonb  -- what's remembered because of this answer. Empty if it's nothing
+);
+
 create or replace function only_add() returns trigger language plpgsql as
 $$ begin raise exception 'Rows in % can only be added, never changed or deleted', tg_table_name; end $$;
 
 create or replace trigger only_add before update or delete or truncate on steps execute function only_add();
 create or replace trigger only_add before update or delete or truncate on papers execute function only_add();
+create or replace trigger only_add before update or delete or truncate on memory execute function only_add();

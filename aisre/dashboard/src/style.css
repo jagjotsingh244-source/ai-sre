@@ -213,3 +213,6 @@ button.linklike { border: 0; background: none; padding: 0; color: var(--pine); t
 .signed small { font: 12px var(--mono); } .signed.void { text-decoration: line-through; color: var(--bad-ink); }
 .helped > * + * { margin-top: 12px; } .five { display: flex; gap: 6px; } .five i { width: 44px; height: 10px; border-radius: 2px; background: #dfe5e1; } .five i.on { background: var(--pine); }
 .home .repair { margin: 0 0 40px; } .home .repair > * + * { margin-top: 10px; } .home .repair .lead { color: var(--ink); }
+
+/* Was it right? */
+.right { border-top: 1px solid var(--line); padding-top: 22px; } .right > * + *, .right form > * + *, .right [role=status] > * + * { margin-top: 10px; } .right textarea { display: block; font-family: inherit; }

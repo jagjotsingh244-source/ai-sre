@@ -33,17 +33,17 @@ def test_a_fault_nobody_thought_of_names_its_kind_and_nothing_else(settings, dat
     assert SECRET not in last.text and "[email]" not in last.text
 
 
-def test_a_case_that_breaks_in_the_middle_keeps_what_it_measured(settings, database, monkeypatch):
+def test_a_case_that_breaks_in_the_middle_keeps_what_it_measured(settings, database, monkeypatch, passes):
     monkeypatch.setattr("aisre.foundation.cases.Investigation.next", lambda self: 1 / 0)
-    last = stopped(create_app(settings), database)
+    last = stopped(create_app(settings, passes=passes), database)
     assert "ZeroDivisionError" in last.text and last.number > 5
 
 
-def test_a_tool_that_breaks_in_a_new_way_is_only_not_checked(settings, database, monkeypatch):
+def test_a_tool_that_breaks_in_a_new_way_is_only_not_checked(settings, database, monkeypatch, passes):
     def breaks(*_, **__):
         raise RecursionError(SECRET)
     monkeypatch.setattr(Receipts, "measure", breaks)
-    last = stopped(create_app(settings), database)
+    last = stopped(create_app(settings, passes=passes), database)
     assert last.text and SECRET not in last.text and first_look
 
 

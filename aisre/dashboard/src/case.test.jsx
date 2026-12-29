@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -202,4 +203,19 @@ test('leaving the page closes the connection', async () => {
   await open()
   await act(async () => { root.render(null) })
   expect(last().closed).toBe(true)
+})
+
+test('a hint from an old case looks like a note, not like a receipt, and the end asks if it was right', async () => {
+  const memory = { ask: true, why_not: null, said: null, cause: null, remembers: [] }
+  await open()
+  await last().get('case', { ...one, state: 'working' })
+  await last().get('step', measured(1, 1))
+  await last().get('step', step(2, { kind: 'hint', text: "A hint, not proof: case 4 began in the same way. If that doesn't fit, it goes on as always" }))
+  expect(document.querySelector('.banner.amber b').textContent).toBe('A hint, not proof: case 4 began in the same way.')
+  expect(document.querySelectorAll('.sofar > li').length).toBe(1)
+  expect(text()).not.toContain('Was it right?')
+  const saved = JSON.parse(readFileSync('../../tests/step13/inc_901.json'))
+  answers = async () => new Response(JSON.stringify({ ...saved, hidden: [], memory }), { status: 200 })
+  await last().get('case', { ...one, state: 'cause found' })
+  expect(text()).toContain('Yes, that was the cause')
 })

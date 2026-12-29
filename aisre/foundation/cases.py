@@ -22,10 +22,11 @@ from aisre.investigate.first_look import Measured, first_look, measure
 from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation, this_run
 from aisre.judge.side_by_side import left_out, side_by_side
 from aisre.judge.weigh import JOB, Verdict, cant_tell, weigh
+from aisre.memory.hint import HINT, NO_MEMORY, for_the_ai, hint_for, in_words
 from aisre.receipts.make import Receipts
 from aisre.report.warn import warnings
 from aisre.report.write import write
-from aisre.timeline.store import AGAIN, OPENED, WAITS, WENT_ON, Answered, Store
+from aisre.timeline.store import AGAIN, OPENED, WAITS, WENT_ON, Answered, DatabaseDown, Store
 
 CHECKED, ONCE_MORE = "checked", "one more try"
 NO_SECOND = "There was no second try"
@@ -120,9 +121,25 @@ class OneCase:
             self._save(found)
             return None
         if not self.investigated:
-            Investigation(self.case, self._desk, self.store, self.settings, self._door, self.began + self.settings.investigate_seconds).next()
+            Investigation(self.case, self._desk, self.store, self.settings, self._door, self.began + self.settings.investigate_seconds, self._hint()).next()
             return None
         return self._judge()
+
+    def _hint(self) -> list[str]:
+        """What an old case that began in the same way says to measure first. It's looked for once, after the first five measurements and before the first question."""
+        number, kinds = self.case.number, {step.kind for step in self.steps}
+        try:
+            if HINT in kinds or "asked the AI" in kinds:
+                hint = self.store.hint(number)
+            elif hint := hint_for(self.store.past_cases(self._desk.frozen_at), self.store.receipts(number)):
+                self.store.add_hint(number, HINT, hint, in_words(hint))
+        except DatabaseDown:
+            raise
+        except Exception:  # whatever is wrong with the memory, a case never needs it
+            if HINT not in kinds:
+                self.store.add_step(number, HINT, seconds=0, text=NO_MEMORY)
+            return []
+        return for_the_ai(hint) if hint else []
 
     def _open(self) -> State | None:
         """Why it can't start, or None. The desk is ready then."""

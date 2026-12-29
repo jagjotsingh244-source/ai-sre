@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Answer, Chips, Slip } from './report.jsx'
 import { Fix } from './fix.jsx'
+import { WasItRight } from './right.jsx'
 import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
@@ -103,7 +104,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
       try {
         const body = await (await fetch(`/api/cases/${number}`)).json()
         if (gone) return
-        setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded, fix: body.fix, lab: body.lab, approval: body.approval, recovery: body.recovery })
+        setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded, fix: body.fix, lab: body.lab, approval: body.approval, recovery: body.recovery, memory: body.memory })
         if (body.lab) timer = setTimeout(get, TRY_AGAIN_AFTER)  // the lab still tries the fix
       } catch {
         if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER)
@@ -142,6 +143,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
   const broke = !running && kinds.at(-1) === 'stopped' && steps.at(-1).step.text
   const thinks = steps.findLast(({ step }) => step.kind === 'asked the AI')?.step.text
   const wentOn = steps.findLast(({ step }) => step.kind === 'went on')?.step.text
+  const hint = steps.findLast(({ step }) => step.kind === 'hint')?.step.text
   const said = broke || asleep ? null : running ? (one.state === 'waiting' ? 'The case is open. The first step comes in a moment.' : thinks ?? 'First the same five measurements as always. No AI yet.')
     : steps.at(-1)?.step.text ?? (one.state === 'stopped' ? "This case was cut off before it was done. What's measured is saved." : null)
   const chips = { open, onOpen: setOpen }
@@ -159,6 +161,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {report && answer.recorded?.note && <p className="small" data-only-page>{answer.recorded.note}</p>}
           {lostNote}
           {wentOn && <Yellow text={wentOn} />}
+          {hint && <Yellow text={`${hint}.`} />}
           {asleep && <Yellow text={`Waiting for the AI. ${steps.findLast(({ step }) => step.kind === 'waiting for the AI')?.step.text ?? ''}.`} />}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
@@ -171,6 +174,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {said && !report && <p className="thought" role="status">{said}</p>}
           <section data-only-page><h2>{report ? `All ${steps.filter(({ receipt }) => receipt).length} receipts` : 'Receipts so far'}</h2><SoFar steps={steps} {...chips} /></section>
           {unchecked.length > 0 && !report && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
+          {report && <WasItRight number={number} first={answer.memory} {...{ signedIn, onSignedOut }} />}
           {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </article>

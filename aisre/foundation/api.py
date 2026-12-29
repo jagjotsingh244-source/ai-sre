@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from aisre.approvals.approvals import WrongCode
 from aisre.dashboard.doors import needs_passcode, read_up_to
@@ -19,6 +19,7 @@ from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.lab.undoing import undo
 from aisre.lab.words import in_words
+from aisre.memory import right
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
 from aisre.shop import client as practice_shop
@@ -84,7 +85,8 @@ def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> d
     if isinstance(shelf, Saved):
         return {**whole(shelf, case.number), "recorded": shelf.recorded(name), **shelf.repair(name)}
     tried = shelf.fix(case.number)
-    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case), "recovery": request.app.state.recoveries.status(case.number)}
+    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case), "recovery": request.app.state.recoveries.status(case.number),
+            "memory": right.status(shelf, case)}
 
 
 @router.get("/saved")
@@ -246,6 +248,18 @@ def say_yes(request: Request, case: Case = Depends(own_case), sent: bytes = Depe
 def say_no(request: Request, case: Case = Depends(own_case), sent: bytes = Depends(_sent)) -> dict:
     said = _read(SaidNo, sent)
     return _clicked(lambda: request.app.state.approvals.no(case.number, said.fingerprint))
+
+
+class SaidRight(Form):
+    right: bool
+    cause: str | None = Field(None, max_length=1000)  # the real one, if it was wrong
+
+
+@router.post("/cases/{name}/right", dependencies=[Depends(needs_passcode)])
+def say_if_it_was_right(request: Request, case: Case = Depends(own_case), sent: bytes = Depends(_sent)) -> dict:
+    """Only after this it remembers the case."""
+    said = _read(SaidRight, sent)
+    return _clicked(lambda: right.say(request.app.state.store, case.number, said.right, said.cause))
 
 
 def _clicked(click: Callable[[], None]) -> dict:

@@ -288,3 +288,32 @@ class Recovery(Form):
     answer: Literal["fixed", "not fixed", "too few to tell"] | None
     why: Text | None
     at: AwareDatetime
+
+
+# Added in step 13: what past cases teach
+
+class AboutACase(Form):
+    """What the owner said about a finished answer. Without this, nothing is remembered."""
+    case: Number
+    right: bool
+    cause: Text | None = None  # the real one, if it was wrong
+    at: AwareDatetime
+
+
+class PastCase(Form):
+    """What's remembered of a case after the owner's answer."""
+    case: Number
+    part: Text  # the first one that broke
+    errors: dict[str, int]  # how often each kind of error came
+    cause: Text
+    family: Family | None
+    tests: list[Text]  # what found it
+    confirmed_at: AwareDatetime
+
+
+class Hint(Form):
+    """What to measure first, because old cases began in the same way. It has no number, so nobody can take it for a receipt."""
+    cases: list[Number] = Field(min_length=1, max_length=3)
+    why: Text
+    causes: list[Text]
+    first: list[Text]
