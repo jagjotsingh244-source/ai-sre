@@ -1,5 +1,6 @@
 """The nine practice cases of a real run, kept as files. Anybody can watch them, also while the database or the AI is down.
 
+One real repair is kept too, in the folder "repairs". It has more in it: the tried fix, both yeses, and whether it helped.
 It answers the same questions as the Store, so the page and the terminal can't see a difference. It can only read.
 """
 
@@ -30,10 +31,19 @@ class Saved:
 
     def __init__(self, folder: Path = FOLDER) -> None:
         self.folder = folder
-        self._files = {file.stem: file for file in sorted(folder.glob("INC-*.json"))}
+        self._nine = {file.stem: file for file in sorted(folder.glob("INC-*.json"))}
+        self._repairs = {file.stem: file for file in sorted(folder.glob("repairs/INC-*.json"))}
+        self._files = self._nine | self._repairs
 
     def names(self) -> list[str]:
-        return list(self._files)
+        """The practice incidents. A repair isn't one of them."""
+        return list(self._nine)
+
+    def repairs(self) -> list[str]:
+        return list(self._repairs)
+
+    def file(self, name: str) -> Path:
+        return self._files[name]
 
     def number(self, name: str) -> int | None:
         """INC-010 is number 10. None if it isn't kept."""
@@ -42,6 +52,14 @@ class Saved:
     def recorded(self, name: str) -> dict[str, str]:
         """When it really ran, with which version of the code and which model."""
         return _read(self._files[name])["recorded"]
+
+    def repair(self, name: str) -> dict[str, Any]:
+        """What only a repair has. Empty for the others."""
+        return {part: _read(self._files[name])[part] for part in ("fix", "approval", "recovery")} if name in self._repairs else {}
+
+    def lines(self, number: int, receipt: int) -> list[dict[str, Any]] | None:
+        """The real lines of a repair's receipt. Its records stay on the owner's Mac, so they're kept here. None: the records are there."""
+        return kept.get(str(receipt), []) if (kept := self._body(number).get("lines")) is not None else None
 
     def _body(self, number: int) -> dict[str, Any]:
         return _read(self._files[f"INC-{number:03}"])

@@ -14,15 +14,18 @@ const FLOW = [
   ['Judge', 'A second AI weighs the causes. It only sees the receipts.'],
   ['Check', 'Plain code measures everything again and looks for mistakes.'],
   ['Report', 'The cause, or "can\'t tell". One first action, and who to call.'],
+  ['Repair', 'Only in our practice shop: it tries a fix on a copy, waits for two yeses, and counts whether it helped.'],
 ]
 
 /* The start page works without the passcode, the database and the AI. */
 export function Home() {
   const [saved, setSaved] = useState([])
+  const [repairs, setRepairs] = useState([])
   const [receipt, setReceipt] = useState(null)
   const [scores, setScores] = useState(null)
   useEffect(() => {
     fetch('/api/saved').then(answer => answer.ok ? answer.json() : []).then(setSaved).catch(() => {})
+    fetch('/api/repairs').then(answer => answer.ok ? answer.json() : []).then(setRepairs).catch(() => {})
     fetch('/api/cases/INC-010/receipts/3').then(answer => answer.ok ? answer.json() : null).then(setReceipt).catch(() => {})
     fetch('/api/scores').then(answer => answer.ok ? answer.json() : null).then(setScores).catch(() => {})
   }, [])
@@ -54,6 +57,12 @@ export function Home() {
           )
         })}
       </div>
+      {repairs.map(({ name, recorded }) => <section className="sheet repair" key={name}>
+        <h2>Watch a real repair</h2>
+        <p className="lead">From the alarm to "fixed": the cause, the fix tried on a copy, the two yeses, and the checkouts after it.</p>
+        <p className="small">{recorded.note}</p>
+        <p><a className="button" href={`#/cases/${name}/watch`}>Watch the repair</a></p>
+      </section>)}
       <h2>How it works</h2>
       <ol className="flow">{FLOW.map(([name, text]) => <li key={name}><b>{name}</b>{text}</li>)}</ol>
       {scores && <>

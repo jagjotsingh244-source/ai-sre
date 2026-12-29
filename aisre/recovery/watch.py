@@ -89,7 +89,7 @@ class Recoveries:
         if said.answer != "fixed" or rang is None or tried is None or yes is None or tried.fix.undoes:
             return []
         minutes = lambda time: f"{round(time / MINUTE)} minutes"
-        return [f"From the alarm to here: {minutes(said.minutes[-1].at + MINUTE - rang)}. For {minutes(yes.at - tried.at)} of them it waited for you."]
+        return [f"From the alarm to here: {minutes(said.minutes[-1].at + MINUTE - rang)}. For {minutes(yes.at - tried.at)} of them it waited for the two yeses."]
 
 
 def _words(said: Recovery | None, says: list[str], title: str) -> dict[str, Any]:

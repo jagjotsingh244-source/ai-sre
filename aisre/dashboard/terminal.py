@@ -293,6 +293,8 @@ def watch(server: Server, name: str) -> int:
     _print(alarm["alerts"][0]["symptom"])
     if recorded := body.get("recorded"):
         _print(f"A replay of a real run on {recorded['at'][:10]}. It's faster, but the seconds and the costs are the real ones.")
+        for line in fold(recorded.get("note", "")):
+            _print(line)
     _print()
     seconds = cost = 0.0
     for event, data in server.watch(name):

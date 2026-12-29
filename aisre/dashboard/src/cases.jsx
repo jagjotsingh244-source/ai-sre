@@ -98,7 +98,7 @@ function Send({ alarms, problem, signedIn, sent, busy, onSend }) {
   )
 }
 
-export function CasesView({ money, saved, ...props }) {
+export function CasesView({ money, saved, repairs, ...props }) {
   return (
     <div className="wrap">
       <div className="page-head">
@@ -110,6 +110,7 @@ export function CasesView({ money, saved, ...props }) {
       <div className="columns">
         <div className="sheet">
           {saved?.length > 0 && <section><h2>Nine practice incidents</h2><p className="small">One real run of all nine, saved. Watching one again costs nothing.</p><SavedList saved={saved} /></section>}
+          {repairs?.length > 0 && <section><h2>One real repair</h2><p className="small">Our own practice shop, with both yeses and what came after. New ones only run on the owner's Mac.</p><SavedList saved={repairs} /></section>}
           <section><h2>Live cases</h2><List {...props} /></section>
         </div>
         <div className="sheet side"><Send {...props} /></div>
@@ -123,6 +124,7 @@ export function Cases({ signedIn, onSignedOut }) {
   const [alarms, setAlarms] = useState(null)
   const [money, setMoney] = useState(null)
   const [saved, setSaved] = useState([])
+  const [repairs, setRepairs] = useState([])
   const [problem, setProblem] = useState('')
   const [sent, setSent] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -143,7 +145,8 @@ export function Cases({ signedIn, onSignedOut }) {
   }, [])
 
   useEffect(() => { load() }, [load])
-  useEffect(() => { fetch('/api/saved').then(answer => answer.ok ? answer.json() : []).then(setSaved).catch(() => {}) }, [])
+  useEffect(() => { fetch('/api/saved').then(answer => answer.ok ? answer.json() : []).then(setSaved).catch(() => {})
+    fetch('/api/repairs').then(answer => answer.ok ? answer.json() : []).then(setRepairs).catch(() => {}) }, [])
 
   // Asks again until they're there, or the menu would stay away.
   useEffect(() => {
@@ -186,5 +189,5 @@ export function Cases({ signedIn, onSignedOut }) {
     start('/api/cases', which === 'bad' ? { ...alarms[0], alerts: [silent] } : alarms[which])
   }
 
-  return <CasesView {...{ cases, saved, money, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
+  return <CasesView {...{ cases, saved, repairs, money, alarms: alarms ?? [], problem, signedIn, sent, busy }} onSend={send} onAgain={n => start(`/api/cases/${n}/start`)} />
 }

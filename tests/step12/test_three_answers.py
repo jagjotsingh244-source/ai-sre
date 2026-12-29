@@ -102,3 +102,21 @@ def test_told_done_while_the_shop_still_runs_the_broken_version():
     said = ask(*[{"version": BAD, "failed": 57}] * 10)
     assert said.answer == "not fixed"
     assert ask(*[{"version": BAD}] * 10).answer != "fixed"  # nothing fails, but it isn't this fix that did it
+
+
+# The shop slows down with more customers, so a rush is compared with a rush
+
+QUIET = [minute(NOON - back * MINUTE, all_of=200, ms=107) for back in range(12, 8, -1)]
+RUSH = minute(NOON - 8 * MINUTE, all_of=1499, ms=413)
+
+
+@pytest.mark.parametrize("ms, answer", [(408, "fixed"), (900, "not fixed")])
+def test_a_rush_is_compared_with_the_rush_before_it_broke(ms, answer):
+    """The real minutes of the practice shop on 29 December: 107 ms with 200 customers, 413 ms with 1,500."""
+    said = ask(*[{"all_of": 1500, "ms": ms}] * 10, before=[*QUIET, RUSH])
+    assert said.answer == answer and said.normal_ms == 413
+
+
+def test_without_a_minute_that_was_as_busy_normal_isnt_known():
+    said = ask(*[{"all_of": 1500, "ms": 408}] * 10, before=QUIET)
+    assert said.answer == "too few to tell" and "as many customers" in said.why

@@ -106,7 +106,7 @@ def test_a_saved_case_cannot_be_started(signed_in):
 
 
 def test_nothing_personal_is_in_the_saved_cases():
-    for file in Saved().folder.iterdir():
+    for file in Saved().folder.rglob("*.json"):
         body = json.loads(file.read_text())
         assert hide(body) == body, file.name
 

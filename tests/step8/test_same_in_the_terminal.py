@@ -66,8 +66,8 @@ def alarm(tmp_path):
 def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, tmp_path):
     """All nine saved cases, one whose checks failed and one that stopped. The page's own test compares both ways."""
     shelf, cases = Saved(), {}
-    for name in shelf.names():
-        cases[name] = whole(shelf, shelf.number(name))
+    for name in [*shelf.names(), *shelf.repairs()]:
+        cases[name] = whole(shelf, shelf.number(name)) | shelf.repair(name)
     try_bad("can it be to blame", store, settings, tmp_path)
     cases["checks failed"] = whole(store, 1)
     run(store, settings, name="INC-010")  # the judge doesn't answer
