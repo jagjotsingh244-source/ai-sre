@@ -11,7 +11,7 @@ from aisre.proof import exam
 from aisre.proof.fake_ai import FakeAI, good
 from tests.step2.practice import folder
 
-NAMES = {"INC-901": "INC-010", "INC-902": "INC-003", "INC-903": "INC-010", "INC-904": "INC-010"}
+NAMES = {"INC-801": "INC-010", "INC-802": "INC-003", "INC-803": "INC-010", "INC-804": "INC-010"}
 HERE = Path(exam.__file__).parent
 
 
@@ -69,7 +69,7 @@ def test_only_a_person_at_a_terminal_can_run_or_score_it(made_up, monkeypatch, c
 
 def test_nothing_starts_without_the_sentence_or_with_another_number_of_incidents(made_up, monkeypatch, capsys):
     assert run(made_up, monkeypatch, "yes") == 1 and "Nothing was started" in capsys.readouterr().out
-    shutil.rmtree(made_up / "INC-904")
+    shutil.rmtree(made_up / "INC-804")
     assert run(made_up, monkeypatch) == 1 and "3 incidents" in capsys.readouterr().out
 
 
@@ -80,7 +80,7 @@ def test_one_run_finds_its_records_shows_no_cause_and_leaves_nothing_in_the_proj
     assert "secret cause" not in out and "c6611ad" not in out and "INC-" not in out.replace(str(made_up), "")
     rows = [json.loads(line) for line in (made_up.parent / "exam-results" / "answers.jsonl").read_text().splitlines()]
     assert [(row["who"], row["incident"], row["state"]) for row in rows if row["who"] == "agent"] == [
-        ("agent", "INC-901", "cause found"), ("agent", "INC-902", "can't tell"), ("agent", "INC-903", "cause found"), ("agent", "INC-904", "cause found")]
+        ("agent", "INC-801", "cause found"), ("agent", "INC-802", "can't tell"), ("agent", "INC-803", "cause found"), ("agent", "INC-804", "cause found")]
     assert len(rows) == 8 and all(row["mark"] is None and row["expected"] == 3 for row in rows)  # it doesn't mark anything itself
     assert before == {file: file.stat().st_mtime for file in HERE.rglob("*") if "__pycache__" not in str(file)} and not exam.SCORES.exists()
     assert run(made_up, monkeypatch) == 1 and "already" in capsys.readouterr().out  # once, so nobody can tune for it
@@ -103,11 +103,11 @@ def key(made_up, text=None):
 def test_scoring_shows_the_key_next_to_each_answer_and_keeps_only_the_marks(made_up, monkeypatch, capsys):
     run(made_up, monkeypatch)
     capsys.readouterr()
-    # agent and rival of each incident. INC-902 of the agent is "can't tell", so "wrong" isn't even offered there
+    # agent and rival of each incident. INC-802 of the agent is "can't tell", so "wrong" isn't even offered there
     types(monkeypatch, "right", "right", "wrong", "right", "wrong", "partly", "wrong", "right", "wrong", "yes")
     assert exam.main(["score", str(made_up), str(key(made_up))]) == 0
     out = capsys.readouterr().out
-    assert "what the key says about INC-901" in out and "The secret cause of INC-901" in out and "3 of 4 right" in out
+    assert "what the key says about INC-801" in out and "The secret cause of INC-801" in out and "3 of 4 right" in out
     rows = [json.loads(line) for line in exam.SCORES.read_text().splitlines()]
     assert [(row["who"], row["exam"], row["mark"]) for row in rows] == [
         ("agent", 1, "right"), ("rival", 1, "right"), ("agent", 2, "right"), ("rival", 2, "wrong, but sure"),
@@ -128,16 +128,16 @@ def test_the_key_stays_outside_too(made_up, monkeypatch, settings, capsys):
 
 
 @pytest.mark.parametrize("text, shown", [
-    ('{"INC-901": {"cause": "A"}, "INC-902": {"cause": "B"}}', "A"), ('[{"id": "INC-901", "cause": "A"}, {"id": "INC-902", "cause": "B"}]', "A"),
-    ("# INC-901\nIt was A\n# INC-902\nIt was B\n", "It was A"), ("id,cause\nINC-901,A\nINC-902,B\n", "A")])
+    ('{"INC-801": {"cause": "A"}, "INC-802": {"cause": "B"}}', "A"), ('[{"id": "INC-801", "cause": "A"}, {"id": "INC-802", "cause": "B"}]', "A"),
+    ("# INC-801\nIt was A\n# INC-802\nIt was B\n", "It was A"), ("id,cause\nINC-801,A\nINC-802,B\n", "A")])
 def test_it_finds_the_right_part_of_the_key(text, shown):
-    assert shown in exam.part_of(text, "INC-901") and "B" not in exam.part_of(text, "INC-901")
+    assert shown in exam.part_of(text, "INC-801") and "B" not in exam.part_of(text, "INC-801")
     assert exam.part_of(text, "INC-999") is None
 
 
 def test_it_refuses_before_any_ai_if_the_code_lacks_a_version(made_up, monkeypatch, capsys):
     """That's what went wrong in the first real run: nobody could open the code, and it was paid for."""
-    file = made_up / "INC-903" / "deploys.jsonl"
+    file = made_up / "INC-803" / "deploys.jsonl"
     rows = [json.loads(line) for line in file.read_text().splitlines()]
     file.write_text("".join(json.dumps(row | {"sha": "0123456789" * 4}) + "\n" for row in rows))
     asked = []
