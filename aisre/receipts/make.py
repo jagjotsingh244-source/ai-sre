@@ -22,6 +22,7 @@ from aisre.foundation.records import FILES, Row, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
+from aisre.run.own_process import in_own_process
 from aisre.tools.follow import follow_request, good_one
 from aisre.tools.gaps import find_gaps, missing_minutes
 from aisre.tools.groups import BY, compare_groups
@@ -88,6 +89,19 @@ class Receipts:
         lines = list(dict.fromkeys(row["line"] for row in answer.rows if "line" in row))
         return dict(tool=tool, sources=answer.sources, fields=answer.fields, value=value, normal=normal, file=answer.file,
                     lines=lines, data_from=answer.data_from, data_to=answer.data_to, notes=notes)
+
+    def measure_apart(self, question: str, tool: str, asked: dict[str, Any], seconds: float) -> Receipt:
+        """In a process of its own, which is stopped after that many seconds."""
+        receipt = in_own_process(seconds, _measure_there, self._opened_with, dict(case=self.case, run=self.run, first_number=self._next), question, tool, asked)
+        self._next += 1
+        return receipt
+
+    def all_again(self, receipts: list[Receipt], seconds: float | None) -> dict[int, Again]:
+        """Many receipts in one go. The files are opened again once for all of them. None: right here, without a limit."""
+        if seconds is None:
+            opened = self.opened_again()
+            return {one.number: self.again(one, opened) for one in receipts}
+        return in_own_process(seconds, _again_there, self._opened_with, self.case, receipts)
 
     def measure(self, question: str, tool: str, **asked: Any) -> Receipt:
         receipt = Receipt(number=self._next, case=self.case, run=self.run, question=question, asked=asked,
@@ -203,18 +217,37 @@ class Receipts:
         alarms = [alert.started_at for alert in self.alarm.alerts if alert.service in names]
         return min(alarms or [line.at for line in lines if line.row["level"] != "info"], default=None)
 
-    def unseen(self) -> tuple[int, int, str]:
+    def first_named(self, name: str) -> datetime | None:
+        """When a warning or an error of somebody else first named this place, such as "db-1 isn't responding"."""
+        named = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])", re.I)
+        return min((line.at for line in self.log_lines() if line.row["level"] != "info" and named.search(line.row["msg"])), default=None)
+
+    @property
+    def no_code(self) -> str | None:
+        """Why no code can be read in this case, or None if it can."""
+        return self.shop.missing
+
+    def unseen(self) -> tuple[int, int, str] | None:
         """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of.
-        Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it."""
+        Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it.
+        None: a whole file is gone, so nobody can count them."""
         try:
             first, last = self.records.first, max(self.records.last, self.records.trouble)
             bad = set(bad_minutes(self.records, self.start) if self.start else minutes_between(self.records.trouble, last))
             found = [missing_minutes(self.records, service, first, last) for service in ([self.start.service] if self.start else self.services)]
-        except Refused:  # a whole file is gone. The receipts say so
-            return 0, 0, ""
+        except Refused:
+            return None
         gaps = [span for span in spans({minute for missing in found for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
         gone = bad & {minute for span in gaps for minute in minutes_between(*span)}
         return len(gone), len(bad), ", ".join(span_text(*span) for span in gaps)
+
+
+def _measure_there(opened_with: tuple, more: dict[str, int], question: str, tool: str, asked: dict[str, Any]) -> Receipt:
+    return Receipts(*opened_with, **more).measure(question, tool, **asked)
+
+
+def _again_there(opened_with: tuple, case: int, receipts: list[Receipt]) -> dict[int, Again]:
+    return Receipts(*opened_with, case=case).all_again(receipts, None)
 
 
 def _measured(receipt: Receipt) -> dict:

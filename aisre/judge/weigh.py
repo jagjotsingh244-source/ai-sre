@@ -14,6 +14,7 @@ from aisre.gateway.door import Door
 from aisre.investigate.desk import Maybe, receipt_text
 
 
+JOB = "judge"
 MOST_CAUSES, MOST_IDEAS = 5, 3  # up to 3 ideas about one problem, and in a storm its separate problems next to them
 
 
@@ -147,4 +148,4 @@ def weigh(door: Door, receipts: Iterable[Receipt], not_checked: Iterable[str], v
     text = "\n".join(["THE RECEIPTS", *map(receipt_text, receipts), "", "WHAT WASN'T CHECKED", *map(as_data, not_checked),
                       "", "EACH CHANGE, NEXT TO WHAT THE ERRORS SAY", *(as_data(one.model_dump()) for one in side), *again,
                       "", f"The shop's vendors: {', '.join(vendors)}", "", "What's the cause?"])
-    return door.ask("judge", INSTRUCTIONS, text, Verdict, _says, seconds, thinking)
+    return door.ask(JOB, INSTRUCTIONS, text, Verdict, _says, seconds, thinking)

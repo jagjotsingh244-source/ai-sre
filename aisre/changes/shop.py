@@ -7,7 +7,7 @@ import re
 import subprocess
 import tarfile
 from datetime import datetime
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from io import BytesIO
 from pathlib import Path
 
@@ -23,8 +23,11 @@ class Shop:
 
     def _run(self, *command: str) -> bytes | None:
         """What git says, or None if it says no."""
-        done = subprocess.run(["git", "--no-replace-objects", "-c", "core.quotePath=false", f"--git-dir={self._folder / '.git'}", *command],
-                              capture_output=True, timeout=10, check=False)
+        try:
+            done = subprocess.run(["git", "--no-replace-objects", "-c", "core.quotePath=false", f"--git-dir={self._folder / '.git'}", *command],
+                                  capture_output=True, timeout=10, check=False)
+        except subprocess.TimeoutExpired:
+            raise Refused("Reading the shop's code took too long") from None
         return done.stdout if done.returncode == 0 else None
 
     def _git(self, *command: str) -> str | None:
@@ -53,6 +56,15 @@ class Shop:
         if self._git("merge-base", "--is-ancestor", full, self._live) is None:
             raise Refused(f"Version {asked} isn't part of the history of the version that was live, {self._live[:8]}")
         return full
+
+    @cached_property
+    def missing(self) -> str | None:
+        """Why the code of the live version can't be read, or None if it's there."""
+        if self._live is None:
+            return "Nobody wrote down which version was live, so no code can be read"
+        if self._git("rev-parse", "--verify", "--quiet", f"{self._live}^{{commit}}") is None:
+            return f"The code of version {self._live[:8]}, which was live, isn't there"
+        return None
 
     @property
     def live(self) -> str:

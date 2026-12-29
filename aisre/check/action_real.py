@@ -8,6 +8,9 @@ from aisre.receipts.make import Blamed, Receipts
 from aisre.report.write import first_action
 
 
+NEEDS_CODE = {"go back", "undo one change", "switch off"}
+
+
 def not_real(desk: Receipts, verdict: Verdict, blamed: Blamed | None, team: dict[str, Any]) -> str | None:
     """What's wrong with the first action, or None."""
     try:

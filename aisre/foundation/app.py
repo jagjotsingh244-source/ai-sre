@@ -13,6 +13,7 @@ from aisre.dashboard import doors
 from aisre.foundation import api
 from aisre.foundation.cases import work_on
 from aisre.foundation.settings import Settings, load_settings
+from aisre.gateway.door import Send
 from aisre.intake.check import AlarmRefused
 from aisre.intake.worker import Work, Worker
 from aisre.timeline.saved import Saved
@@ -21,14 +22,23 @@ from aisre.timeline.store import DatabaseDown, Store
 PAGE = Path(__file__).parents[1] / "dashboard" / "dist"
 
 
-def create_app(settings: Settings | None = None, work: Work | None = None, database_wait: float = 8) -> FastAPI:
+def _way(store: Store, settings: Settings, send: Send | None) -> Worker:
+    """One setting decides who takes care of a case after a crash: Temporal, or whoever presses "Try again"."""
+    if settings.temporal_address is None:
+        return Worker(store, partial(work_on, settings=settings, send=send), settings.cases_at_once)
+    from aisre.run.temporal import Temporal  # only here, because the live server doesn't have it
+    return Worker(store, Temporal(store, settings, send).work_on, settings.cases_at_once, settings.restarts_per_case)
+
+
+def create_app(settings: Settings | None = None, work: Work | None = None, database_wait: float = 8, send: Send | None = None) -> FastAPI:
+    """work: what happens with a case, for tests. send: another way to the AI, such as a fake one."""
     settings = settings or load_settings()
 
     @asynccontextmanager
     async def running(app: FastAPI) -> AsyncIterator[None]:
         with Store(settings.database_url.get_secret_value(), database_wait) as store:
             app.state.store = store
-            app.state.worker = Worker(store, work or partial(work_on, settings=settings))
+            app.state.worker = Worker(store, work, settings.cases_at_once) if work else _way(store, settings, send)
             app.state.worker.start()
             yield
             app.state.worker.close()

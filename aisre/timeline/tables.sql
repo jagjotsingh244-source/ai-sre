@@ -28,10 +28,27 @@ alter table steps add column if not exists receipt int;
 -- Receipts, causes and reports, each as its filled-in form.
 create table if not exists papers (
     case_number  bigint not null references cases,
-    kind         text not null check (kind in ('receipt', 'cause', 'report')),
+    kind         text not null,
     number       int not null,
     form         jsonb not null,
     primary key (case_number, kind, number)
+);
+
+-- Step 9: what the AI filled in, so a question that was answered is never asked again. And every text the gate judged.
+alter table papers drop constraint if exists papers_kind_check;
+alter table papers add constraint papers_kind_check check (kind in ('receipt', 'cause', 'report', 'answer', 'judged'));
+
+-- When a case that waits for the AI tries again.
+alter table cases add column if not exists wake_at timestamptz;
+
+-- Questions that are out right now, with the most they can cost. The real cost replaces them. After a crash they're still here.
+create table if not exists open_questions (
+    number       bigint generated always as identity primary key,
+    case_number  bigint not null references cases,
+    at           timestamptz not null default now(),
+    tokens       int not null,
+    usd          double precision not null,
+    small        boolean not null  -- a question to the gate's small AI, which isn't one of the 15 calls
 );
 
 create or replace function only_add() returns trigger language plpgsql as

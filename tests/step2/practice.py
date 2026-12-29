@@ -12,7 +12,7 @@ from aisre.intake.records import find_records
 from aisre.tools.records import Records
 
 NAMES = ["INC-001", "INC-002", "INC-003", "INC-004", "INC-005", "INC-007", "INC-008", "INC-010", "INC-013"]
-SETTINGS = Settings(_env_file=None, passcode="a-long-test-passcode", database_url="not used here")
+SETTINGS = Settings(_env_file=None, passcode="a-long-test-passcode", database_url="not used here", tool_seconds=None)
 
 
 def alarm(name: str) -> Alarm:

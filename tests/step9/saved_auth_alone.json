@@ -1,0 +1,23 @@
+[
+ {
+  "text": "{\"favourite\": \"Hardware failure on host db-1 stopped the primary database instance, causing database connection errors across services.\", \"tests\": [{\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"cloud-events\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"postgres\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"read_number\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T09:12:00+00:00\", \"number\": \"error_rate\", \"service\": \"auth\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": \"Hardware failure on host db-1 stopped the primary database instance, causing database connection failures across services until replica db-2 was promoted and DNS for db-primary.internal.pinecart.example was updated to db-2.\", \"tests\": [], \"done\": true, \"sink_test\": 7}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"causes\": [{\"sentence\": \"The main database machine db-1 failed hardware checks and was stopped, so the shop could not reach the database until traffic switched to db-2.\", \"family\": \"dependency down\", \"change\": null, \"receipts_for\": [1, 3, 6, 7, 8], \"receipts_against\": [], \"link_only_in_code\": null, \"separate\": false, \"alarms\": [], \"fault_in\": \"db-1\", \"explained\": []}], \"tie\": false, \"noticed\": [{\"text\": \"Customers could not sign in or use the shop because about 1 in 8 sign-in requests failed.\", \"receipts\": [2]}], \"happened\": [{\"text\": \"At 09:12:40 and 09:13:10, postgres logged replication lag of 12.4 s and 38.2 s because the WAL sender on db-1 was not responding.\", \"receipts\": [7]}, {\"text\": \"At 09:14:19, cloud-events logged a maintenance event stating host db-1 failed hardware health checks and the instance was stopped.\", \"receipts\": [6]}, {\"text\": \"At 09:15:02, postgres received a promote request and was ready to accept connections at 09:15:04.\", \"receipts\": [7]}, {\"text\": \"At 09:17:31, cloud-events logged that db-primary.internal.pinecart.example now resolves to db-2 (10.0.2.15), and auth errors dropped to 0 at 09:18.\", \"receipts\": [6, 8]}], \"how_bad\": [{\"text\": \"Between 09:14 and 09:47, 157 of 1,264 auth requests failed, compared to 0 of 1,617 between 08:35 and 09:12.\", \"receipts\": [2]}, {\"text\": \"Errors started at 2026-10-28 09:14:25 in auth and lasted until 09:18, when the error rate returned to 0.\", \"receipts\": [1, 8]}, {\"text\": \"Across the shop, there were 157 errors in auth, 314 in cart, 552 in catalog, and 246 in checkout.\", \"receipts\": [3]}], \"how_we_know\": [{\"text\": \"1,107 of 1,270 errors say the shop could not connect to db-primary.internal.pinecart.example on port 5432 because the connection was refused.\", \"receipts\": [3]}, {\"text\": \"The cloud-events log shows db-1 was stopped for hardware health checks at 09:14:19 and DNS switched to db-2 at 09:17:31.\", \"receipts\": [6]}], \"not_the_cause\": [{\"text\": \"A new version did not cause this because no new version is in deploys.jsonl before the alarm.\", \"receipts\": [4]}], \"not_checked\": [], \"action\": \"wait for the vendor\", \"switch\": null, \"vendor\": \"Cloud provider (Postgres hosts)\", \"fault_in\": \"db-1\", \"wrong_charges\": false}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ }
+]

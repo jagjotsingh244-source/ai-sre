@@ -8,7 +8,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from aisre.foundation.forms import Case, Cause, Receipt, Report, Step
+from aisre.foundation.forms import Case, Cause, Judged, Receipt, Report, Step
 
 FOLDER = Path(__file__).parent / "saved"
 
@@ -22,7 +22,7 @@ def whole(shelf: Any, number: int) -> dict[str, Any]:
     """Everything about one case, as the page and the terminal get it. shelf: the Store or the saved ones."""
     form = lambda what: [one.model_dump(mode="json") for one in what]
     return {"case": shelf.case(number).model_dump(mode="json"), "steps": form(shelf.steps(number)), "receipts": form(shelf.receipts(number)),
-            "causes": form(shelf.causes(number)), "reports": form(shelf.reports(number))}
+            "causes": form(shelf.causes(number)), "reports": form(shelf.reports(number)), "hidden": form(one for one in shelf.judged(number) if not one.allowed)}
 
 
 class Saved:
@@ -60,3 +60,7 @@ class Saved:
 
     def reports(self, number: int) -> list[Report]:
         return [Report.model_validate(one) for one in self._body(number)["reports"]]
+
+    def judged(self, number: int) -> list[Judged]:
+        """Only what was hidden. Cases from before step 9 had no gate."""
+        return [Judged.model_validate(one) for one in self._body(number).get("hidden", [])]

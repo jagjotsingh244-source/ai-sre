@@ -15,10 +15,11 @@ from aisre.gateway.door import Door, LimitReached
 from aisre.investigate.desk import INSTRUCTIONS, Pick, Round, as_written, desk_text, exactly, question
 from aisre.investigate.first_look import measure
 from aisre.receipts.make import Receipts
-from aisre.timeline.store import Store
+from aisre.timeline.store import AGAIN, OPENED, WENT_ON, Store
 
 PICKED, SINKING, REFUSED, NOT_CHECKED, SENT_BACK, INVESTIGATED = "picked", "tries to sink it", "refused", "not checked", "sent back", "investigated"
 WHAT_IT_DID = {"asked the AI", PICKED, SINKING, REFUSED, NOT_CHECKED, SENT_BACK}
+JOB = "investigate"
 NEVER_TRIED = "No test tried to prove its favourite cause wrong"
 
 
@@ -26,8 +27,14 @@ def picked(steps: list[Step]) -> int:
     return sum(step.kind in (PICKED, SINKING) for step in steps)
 
 
+def this_run(steps: list[Step]) -> list[Step]:
+    """The steps since the case was opened, or since somebody last pressed "Try again"."""
+    return steps[max((place for place, step in enumerate(steps) if step.kind in (OPENED, AGAIN)), default=0):]
+
+
 def could_sink(steps: list[Step]) -> set[int]:
     """The receipts of tests that were said to be able to sink the favourite cause, before they ran."""
+    steps = [step for step in steps if step.kind not in (WENT_ON, "no answer")]  # a crash between the two changes nothing
     return {after.receipt for before, after in pairwise(steps) if before.kind == SINKING and after.receipt}
 
 
@@ -37,19 +44,25 @@ def _says(answer: Round) -> str:
 
 
 class Investigation:
+    """One piece at a time: a question to the AI, or one of the tests it picked. Each piece starts from what's saved, never from memory."""
+
     def __init__(self, case: Case, desk: Receipts, store: Store, settings: Settings, door: Door, ends: float) -> None:
         self._case, self._desk, self._store, self._settings, self._door, self._ends = case, desk, store, settings, door, ends
-        self._failed: list[tuple[str, dict]] = []  # only in memory: after a restart, a second try is fine
 
-    def run(self) -> None:
+    def next(self) -> None:
         """Ends with "investigated", also at a limit. If the AI or the money is gone, the door's Stop goes on to whoever called."""
         try:
-            why = self._rounds()
+            why = self._piece()
         except LimitReached as limit:
             why = self._cut(str(limit))
-        steps = self._store.steps(self._case.number)
+        if why is None:
+            return
+        steps = self._steps()
         self._note(INVESTIGATED, f"{why}. The AI picked {picked(steps)} test{'s' * (picked(steps) != 1)}, and there are "
                                  f"{len(self._store.receipts(self._case.number))} receipts")
+
+    def _steps(self) -> list[Step]:
+        return self._store.steps(self._case.number)
 
     def _note(self, kind: str, text: str) -> None:
         self._store.add_step(self._case.number, kind, seconds=0, text=text)
@@ -59,63 +72,78 @@ class Investigation:
 
     def _limit(self) -> str | None:
         """Why no test may run any more."""
-        if picked(self._store.steps(self._case.number)) >= self._settings.picked_tests_per_case:
+        if picked(self._steps()) >= self._settings.picked_tests_per_case:
             return f"all {self._settings.picked_tests_per_case} picked tests are used up"
         return "the time is up" if self._left() <= 0 else None
 
     def _cut(self, limit: str) -> str:
-        if not could_sink(self._store.steps(self._case.number)):
+        if not could_sink(self._steps()):
             self._note(NOT_CHECKED, NEVER_TRIED)
         return f"Stopped at a limit: {limit}"
 
-    def _rounds(self) -> str:
-        while not (limit := self._limit()):
-            answer = self._ask()
-            if answer.tests:
-                self._run(answer.tests)
-                continue
-            steps = self._store.steps(self._case.number)
-            if answer.favourite is None or answer.sink_test in could_sink(steps):
-                return "Done investigating"
-            if any(step.kind == SENT_BACK for step in steps):
-                self._note(NOT_CHECKED, NEVER_TRIED)
-                return "Done investigating"
-            able = ", ".join(f"R{number}" for number in sorted(could_sink(steps)))
-            self._note(SENT_BACK, "Not done yet. First, one test must be one that could prove the favourite cause wrong, and sink_test must name its receipt. "
-                       + (f"These were such tests: {able}" if able else "There was no such test so far"))
-        return self._cut(limit)
+    def _piece(self) -> str | None:
+        """Why the investigation is over, or None if there's more to do."""
+        steps, answers = self._steps(), self._store.answers(self._case.number, JOB)
+        if answers:
+            answer, since = Round.model_validate(answers[-1].form), [step for step in steps if step.number > answers[-1].step]
+            for pick in answer.tests:
+                if self._run(pick, since):
+                    return None
+            if not answer.tests and not any(step.kind == SENT_BACK for step in since):
+                return self._done(answer, steps)
+        if limit := self._limit():
+            return self._cut(limit)
+        self._ask()
+        return None
+
+    def _done(self, answer: Round, steps: list[Step]) -> str | None:
+        """It says that it's done. That only counts if one test could have proven its favourite wrong."""
+        if answer.favourite is None or answer.sink_test in could_sink(steps):
+            return "Done investigating"
+        if any(step.kind == SENT_BACK for step in steps):
+            self._note(NOT_CHECKED, NEVER_TRIED)
+            return "Done investigating"
+        able = ", ".join(f"R{number}" for number in sorted(could_sink(steps)))
+        self._note(SENT_BACK, "Not done yet. First, one test must be one that could prove the favourite cause wrong, and sink_test must name its receipt. "
+                   + (f"These were such tests: {able}" if able else "There was no such test so far"))
+        return None
 
     def _ask(self) -> Round:
-        steps, limits = self._store.steps(self._case.number), self._settings
+        steps, limits = self._steps(), self._settings
         text = desk_text(self._case.alarm, self._desk, self._store.receipts(self._case.number), [step for step in steps if step.kind in WHAT_IT_DID],
                          limits.known_services, limits.picked_tests_per_case - picked(steps), self._left())
-        return self._door.ask("investigate", INSTRUCTIONS, text, Round, _says, self._left())
+        return self._door.ask(JOB, INSTRUCTIONS, text, Round, _says, self._left())
 
-    def _run(self, tests: list[Pick]) -> None:
-        for pick in tests:
-            try:
-                asked, reason = exactly(pick, self._desk), None
-                words = question(pick.tool, asked)
-            except Refused as no:
-                asked, reason = as_written(pick), str(no)
-                words = f"{pick.tool} with {', '.join(f'{name} {value}' for name, value in asked.items()) or 'nothing filled in'}."
+    def _run(self, pick: Pick, since: list[Step]) -> bool:
+        """One picked test. False if it's done already. since: the steps after the answer that picked it."""
+        try:
+            asked, reason = exactly(pick, self._desk), None
+            words = question(pick.tool, asked)
+        except Refused as no:
+            asked, reason = as_written(pick), str(no)
+            words = f"{pick.tool} with {', '.join(f'{name} {value}' for name, value in asked.items()) or 'nothing filled in'}."
+        about = [step.kind for step in since if (step.text or "").startswith(f"{words} ")]
+        twin = next((one for one in self._store.receipts(self._case.number) if (one.tool, one.asked) == (pick.tool, asked)), None)
+        started = PICKED in about or SINKING in about
+        if REFUSED in about or NOT_CHECKED in about or (started and twin):
+            return False
+        if not started:
             if limit := self._limit():
                 self._note(NOT_CHECKED, f"{words} Not checked: {limit}")
-                continue
-            twin = next((one for one in self._store.receipts(self._case.number) if (one.tool, one.asked) == (pick.tool, asked)), None)
+                return True
             if twin:
                 self._note(REFUSED, f"{words} Refused: that's already measured, see R{twin.number}")
-                continue
-            if (pick.tool, asked) in self._failed:
+                return True
+            if any(step.kind == NOT_CHECKED and (step.text or "").startswith(f"{words} Not checked: ") for step in this_run(self._steps())):  # in another run, a second try is fine
                 self._note(REFUSED, f"{words} Refused: the same test already failed. {reason or 'It would fail again'}")
-                continue
+                return True
             sinks = f". It would prove the favourite wrong if: {pick.would_sink.rstrip('.')}" if pick.would_sink else ""
             self._note(SINKING if sinks else PICKED, f"{words} It could show: {pick.could_show.rstrip('.')}{sinks}")
-            if reason is None:
-                found = measure(self._desk, words, pick.tool, asked)
-                if found.receipt:
-                    self._store.add_measured(found.receipt, found.seconds)
-                    continue
-                reason = found.reason
-            self._failed.append((pick.tool, asked))
-            self._note(NOT_CHECKED, f"{words} Not checked: {reason}")
+        if reason is None:
+            found = measure(self._desk, words, pick.tool, asked, self._left())
+            if found.receipt:
+                self._store.add_measured(found.receipt, found.seconds)
+                return True
+            reason = found.reason
+        self._note(NOT_CHECKED, f"{words} Not checked: {reason}")
+        return True

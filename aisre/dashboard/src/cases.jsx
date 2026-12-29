@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 const STATES = {
   waiting: ['', 'Waiting'], working: ['pulse', 'Working'], 'cause found': ['yes', 'Cause found'],
   "can't tell": ['ask', "Can't tell"], 'checks failed': ['no', 'Checks failed'], stopped: ['no', 'Stopped'],
+  'waiting for the AI': ['ask', 'Waiting for the AI'],
 }
 const SHAPES = {
   yes: 'M8 0a8 8 0 100 16A8 8 0 008 0zm3.7 5.3a.9.9 0 011.3 1.3l-5.3 5.3a.9.9 0 01-1.3 0L3.7 9.2A.9.9 0 015 7.9l2 2z',

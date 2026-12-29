@@ -10,11 +10,12 @@
 from collections.abc import Iterable
 
 from aisre.changes.reach import CAN, CANNOT
-from aisre.foundation.forms import NextTo, Receipt
+from aisre.foundation.forms import CheckResult, NextTo, Receipt
 from aisre.judge.weigh import Idea, Verdict
 from aisre.receipts.fine import not_checked
 from aisre.receipts.make import Receipts
 
+THERE, ENOUGH = "Are the records of the bad minutes there?", "Is it enough proof?"
 KINDS = {"logs.jsonl": "logs", "metrics.csv": "numbers", "deploys.jsonl": "new versions", "alert.json": "alarms"}
 MEASURED = {"logs", "numbers"}
 # What's missing, that a change isn't cleared, which alarms went off, and what a team advises. None of that shows a cause
@@ -54,12 +55,15 @@ def too_few(idea: Idea, receipts: dict[int, Receipt]) -> str | None:
     return f"{have} speak{'s' * (len(kinds) < 2)} for it. It takes 2 from 2 kinds of records, and one has to be a log or a number"
 
 
-def unseen(desk: Receipts, receipts: dict[int, Receipt]) -> str | None:
-    gone, bad, gaps = desk.unseen()
+def records_there(desk: Receipts, receipts: dict[int, Receipt]) -> CheckResult:
+    counted = desk.unseen()
+    if counted is None:
+        return CheckResult(name=THERE, ending="couldn't be done", why="A whole file of the records is gone")
+    gone, bad, gaps = counted
     if gone * 2 <= bad:
-        return None
+        return CheckResult(name=THERE, ending="passed", why=f"{bad - gone} of the {bad} bad minutes have logs and numbers")
     looked = [number for number, one in receipts.items() if one.tool == "find_gaps"][-1:]
-    return f"{gone} of the {bad} bad minutes have no logs or no numbers. The records are missing for {gaps}{f', see R{looked[0]}' if looked else ''}"
+    return CheckResult(name=THERE, ending="failed", why=f"{gone} of the {bad} bad minutes have no logs or no numbers. The records are missing for {gaps}{f', see R{looked[0]}' if looked else ''}")
 
 
 def not_ruled_out(verdict: Verdict, side: Iterable[NextTo]) -> str | None:
@@ -76,7 +80,8 @@ def not_ruled_out(verdict: Verdict, side: Iterable[NextTo]) -> str | None:
 def missing_proof(desk: Receipts, verdict: Verdict, receipts: dict[int, Receipt], side: list[NextTo], names_a_cause: bool, separate: Iterable[int] = ()) -> list[str]:
     """What's missing for a cause. Empty: there's enough. receipts: only the ones that are real and gave the same number again.
     separate: which of the causes are other problems of a storm. Each needs its own proof."""
-    found = [unseen(desk, receipts)]
+    there = records_there(desk, receipts)  # if it couldn't be done, check_all says so
+    found = [there.why if there.ending == "failed" else None]
     if verdict.tie and len(verdict.causes) > 1:
         found.append("Two causes are equally likely")
     if names_a_cause:

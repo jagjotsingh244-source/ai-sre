@@ -47,7 +47,8 @@ def work():
 
 @pytest.fixture
 def client(settings, work):
-    with TestClient(create_app(settings, work), base_url="https://testserver") as client:
+    one_place = settings.model_copy(update={"cases_at_once": 1})  # two of them have their tests in step 9
+    with TestClient(create_app(one_place, work), base_url="https://testserver") as client:
         client.post("/api/passcode", content=PASSCODE)
         yield client
 

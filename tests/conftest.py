@@ -15,12 +15,15 @@ PASSCODE = "a-long-test-passcode"
 
 @pytest.fixture
 def settings(database):
-    return Settings(_env_file=None, passcode=PASSCODE, database_url=database)
+    return Settings(_env_file=None, passcode=PASSCODE, database_url=database, tool_seconds=None, ai_waits_minutes=())  # the tests of step 9 switch both on
 
 
 @pytest.fixture(autouse=True)
-def no_real_ai(monkeypatch):
-    """No test may ask the real AI: it costs money. Without a fake one, the AI is simply down."""
+def no_real_ai(monkeypatch, request):
+    """No test may ask the real AI: it costs money. Without a fake one, the AI is simply down. Only the ones marked "real" may, and they never run by themselves."""
+    if request.node.get_closest_marker("real"):
+        return
+
     def nobody(*_):
         raise NoAnswer("the tests have no AI", again=False)
 

@@ -19,7 +19,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 AlarmTime = Annotated[AwareDatetime, Field(ge=datetime(2000, 1, 1, tzinfo=UTC), lt=datetime(2100, 1, 1, tzinfo=UTC))]
 Number = Annotated[int, Field(ge=1)]
 Severity = Literal["P1", "P2", "P3", "P4"]
-State = Literal["waiting", "working", "cause found", "can't tell", "checks failed", "stopped"]
+State = Literal["waiting", "working", "cause found", "can't tell", "checks failed", "stopped", "waiting for the AI"]
 Family = Literal["config regression", "code regression", "wrong behaviour", "dependency down",
                  "degradation", "alert storm", "insufficient evidence"]
 Certainty = Literal["proven", "not enough proof", "ruled out"]
@@ -58,6 +58,15 @@ class Alarm(Form):
     incident: Annotated[str, StringConstraints(pattern=r"^INC-[0-9]{3}$")]
     received_at: AlarmTime | None = None
     alerts: list[Alert] = Field(min_length=1, max_length=100)
+
+
+class Judged(Form):
+    """One kind of text from the records, and whether the AI may read it. In doubt, it may not."""
+    text: Text  # one text of this kind, as the AI would have seen it
+    where: Text  # such as logs.jsonl:1767, or alarm 3
+    allowed: bool
+    why: Text
+    model: Text | None = None  # who said so. None: nobody could
 
 
 class Case(Form):
@@ -153,6 +162,13 @@ class CrossedOut(Form):
     why: Text
 
 
+class CheckResult(Form):
+    """One check of the answer, and how it ended. Only "passed" and "doesn't fit this case" are good enough for "proven"."""
+    name: Text
+    ending: Literal["passed", "failed", "couldn't be done", "doesn't fit this case"]
+    why: Text | None = None
+
+
 class Report(Form):
     noticed: list[Claim]
     happened: list[Claim]
@@ -167,6 +183,7 @@ class Report(Form):
     # Added in step 6
     missing: list[Text] = []  # why there isn't enough proof. If something is in here, it can't tell
     side_by_side: list[NextTo] = []
+    checks: list[CheckResult] = []  # added in step 9
 
 
 class Step(Form):

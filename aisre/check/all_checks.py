@@ -3,20 +3,21 @@
 from collections.abc import Iterable
 from typing import Any, NamedTuple
 
-from aisre.check.action_real import not_real
-from aisre.check.each_alarm import impossible, unexplained
-from aisre.check.enough_proof import against, missing_proof
+from aisre.check.action_real import NEEDS_CODE, not_real
+from aisre.check.each_alarm import came_first, unexplained
+from aisre.check.enough_proof import ENOUGH, against, missing_proof, records_there
 from aisre.check.how_sure import how_sure, link_only_in_code
 from aisre.check.receipts_real import check
 from aisre.check.same_number import VERSION, SameNumber
-from aisre.check.to_blame import Cleared, cleared
-from aisre.foundation.forms import Cause, Claim, CrossedOut, NextTo, Receipt, State, Step
+from aisre.check.to_blame import LIVE, REACHES, Cleared, cleared, in_time, reaches
+from aisre.foundation.forms import LONGEST_TEXT, Cause, CheckResult, Claim, CrossedOut, NextTo, Receipt, State, Step
 from aisre.foundation.refused import Refused
 from aisre.judge.split_storm import Problem, problems
 from aisre.judge.weigh import Verdict, cant_tell
 from aisre.receipts.fine import not_checked
 from aisre.receipts.make import Blamed, Receipts
 
+REAL, ACTION, VERSIONS = "Are the receipts real, and do they give the same numbers again?", "Is the first action real?", "Could a new version have done it?"
 FAILED = "The checks failed, so nobody should rely on it yet"
 
 
@@ -29,6 +30,7 @@ class Outcome(NamedTuple):
     state: State
     not_checked: list[str]  # sentences that say "fine" or "there is none", without a receipt that could show it
     separate: list[tuple[Problem, Blamed | None]]  # the other problems of a storm
+    checks: list[CheckResult]  # every check, and how it ended
 
     @property
     def problems(self) -> list[str]:
@@ -43,7 +45,7 @@ def named_in(sentence: str, desk: Receipts) -> list[str]:
 
 def _innocent_in(sentence: str, blamed: Blamed | None, desk: Receipts, reach: dict[str, Receipt | None]) -> Cleared | None:
     """A change can also be blamed in words only. The version that brought the blamed change may be named."""
-    for change in named_in(sentence, desk):
+    for change in named_in(sentence, desk) if desk.no_code is None else []:
         other = desk.blamed(change)
         if (blamed is None or other.went_live != blamed.went_live) and (why := cleared(desk, other, reach.get(change))):
             return why
@@ -54,6 +56,7 @@ def check_all(verdict: Verdict, desk: Receipts, receipts: list[Receipt], steps: 
     same = SameNumber(desk, receipts)
     checked = check(verdict, receipts, steps, desk.case, desk.run, same.problem)
     crossed_out, names_a_cause = list(checked.crossed_out), not cant_tell(verdict)
+    checks = [CheckResult(name=REAL, ending="failed" if crossed_out else "couldn't be done" if same.not_done else "passed", why=f"{crossed_out[0].text}: {crossed_out[0].why}"[:LONGEST_TEXT] if crossed_out else same.not_done)]
     by_number, claims, unsure = {one.number: one for one in receipts}, {}, []
     for part, said in checked.claims.items():
         claims[part] = []
@@ -75,13 +78,19 @@ def check_all(verdict: Verdict, desk: Receipts, receipts: list[Receipt], steps: 
     leading = 2 if verdict.tie else 1  # these are the answer. The others only stand there to be ruled out
     for place, idea in enumerate(verdict.causes):
         change, why = None, None
-        if idea.change:
+        answers = place < leading or place in separate
+        tell = lambda one, place=place: one.model_copy(update={"why": f"Problem {place + 1}: {one.why}"}) if separate else one  # noqa: B023 - it's used right here
+        if idea.change and desk.no_code:  # no code, no path, no blame
+            if answers:
+                checks += [tell(CheckResult(name=name, ending="couldn't be done", why=desk.no_code)) for name in (LIVE, REACHES)]
+        elif idea.change:
             try:
                 change = desk.blamed(idea.change)
                 why = cleared(desk, change, reach.get(change.change))
+                if answers:
+                    checks += [tell(in_time(desk, change)), tell(reaches(desk, change, reach.get(change.change)))]
             except Refused as no:
                 crossed_out.append(CrossedOut(text=idea.sentence, why=str(no)))
-        answers = place < leading or place in separate
         if why and answers:
             crossed_out.append(CrossedOut(text=idea.sentence, why=why.why))
         elif answers and (other := _innocent_in(idea.sentence, change, desk, reach)):
@@ -97,18 +106,33 @@ def check_all(verdict: Verdict, desk: Receipts, receipts: list[Receipt], steps: 
             link = None
         links.append(link)
 
-    crossed_out += [CrossedOut(text=verdict.causes[one.place].sentence, why=why) for one in storm if (why := impossible(desk, one))]
+    for one in storm:
+        first = came_first(desk, one, verdict.causes[one.place].change)
+        checks.append(first.model_copy(update={"why": f"Problem {one.place + 1}: {first.why}"}) if separate else first)
+        if first.ending == "failed":
+            crossed_out.append(CrossedOut(text=verdict.causes[one.place].sentence, why=first.why))
+    checks.append(records_there(desk, good))
     missing = missing_proof(desk, verdict, good, side, names_a_cause, separate) + (unexplained(desk, storm) if names_a_cause else [])
-    if names_a_cause and (why := not_real(desk, verdict, blamed[0], team)):
-        crossed_out.append(CrossedOut(text=f"First action: {verdict.action}", why=why))
+    checks.append(CheckResult(name=ENOUGH, ending="failed" if missing else "passed", why=missing[0] if missing else None))
+    if names_a_cause and desk.no_code and not verdict.causes[0].change and (new := desk.changes()):
+        checks.append(CheckResult(name=VERSIONS, ending="couldn't be done", why=f"{desk.no_code}, so nobody can say if change {' or '.join(one[:8] for one in new)} did it"))
+    if names_a_cause and desk.no_code and verdict.action in NEEDS_CODE:
+        checks.append(CheckResult(name=ACTION, ending="couldn't be done", why=desk.no_code))
+    elif names_a_cause:
+        why = not_real(desk, verdict, blamed[0], team)
+        checks.append(CheckResult(name=ACTION, ending="failed" if why else "passed", why=why))
+        if why:
+            crossed_out.append(CrossedOut(text=f"First action: {verdict.action}", why=why))
+    if names_a_cause:  # not checked, not passed
+        missing += [f'The check "{one.name}" couldn\'t be done. {one.why}' for one in checks if one.ending == "couldn't be done"]
 
     causes = []
     for place, (idea, change, why, link) in enumerate(zip(verdict.causes, blamed, gone, links, strict=True)):
         problem = FAILED if crossed_out else missing[0] if missing else None
         certainty, counted = how_sure(idea, good, why, place == 0 or place in separate, problem)
         explained = [Claim(text=one.text, receipts=one.receipts) for one in idea.explained if one.explains in idea.receipts_against and one.explains not in against(idea, good) and one.receipts]
-        causes.append(Cause(sentence=idea.sentence, family=idea.family, change=change.change if change else idea.change, receipts_for=idea.receipts_for,
+        causes.append(Cause(sentence=idea.sentence, family=idea.family, change=change.change if change else None if desk.no_code else idea.change, receipts_for=idea.receipts_for,
                             receipts_against=idea.receipts_against, certainty=certainty, link_only_in_code=link, explained=explained, why=counted,
                             separate=place in separate, alarms=idea.alarms, fault_in=idea.fault_in or (verdict.fault_in if place == 0 else None)))
     state = "checks failed" if crossed_out else "can't tell" if missing or not names_a_cause else "cause found"
-    return Outcome(claims, crossed_out, missing, causes, blamed[0] if blamed else None, state, unsure, [(one, blamed[one.place]) for one in storm[1:]])
+    return Outcome(claims, crossed_out, missing, causes, blamed[0] if blamed else None, state, unsure, [(one, blamed[one.place]) for one in storm[1:]], checks)

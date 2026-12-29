@@ -11,10 +11,11 @@ from starlette.concurrency import run_in_threadpool
 
 from aisre.foundation.forms import Case, Receipt, Step
 from aisre.timeline.saved import Saved
-from aisre.timeline.store import DatabaseDown, Store
+from aisre.timeline.store import JUDGED, DatabaseDown, Store
 
 Shelf = Store | Saved  # where a case stands: in the database, or in the files of the saved ones
 
+GOING_ON = ("waiting", "working", "waiting for the AI")
 LOOK_EVERY = 0.1  # seconds. It only looks at a number in memory, not into the database
 FASTER = 7  # a replay. What took the AI 14 seconds takes 2
 SHORTEST, LONGEST = 0.25, 3.0  # seconds for one step of a replay, so everybody can read it and nobody waits long
@@ -58,7 +59,7 @@ async def live(store: Shelf, number: int, after: int = 0) -> AsyncIterator[str]:
         if case != last_case:
             yield _event("case", case.model_dump(mode="json"))
             last_case = case
-        if case.state not in ("waiting", "working"):
+        if case.state not in GOING_ON:
             yield _event("end", None)
             return
 
@@ -74,7 +75,7 @@ async def replay(store: Shelf, number: int, after: int = 0) -> AsyncIterator[str
             continue
         so_far = steps[:done]
         yield _event("case", case.model_copy(update={
-            "state": "working", "ai_calls": sum(one.tokens > 0 for one in so_far),
+            "state": "working", "ai_calls": sum(one.tokens > 0 and one.kind != JUDGED for one in so_far),
             "seconds": sum(one.seconds for one in so_far), "usd": sum(one.usd for one in so_far)}).model_dump(mode="json"))
         await asyncio.sleep(min(LONGEST, max(SHORTEST, step.seconds / FASTER)))
         yield _step(step, receipts)

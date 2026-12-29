@@ -14,11 +14,15 @@ import uvicorn
 
 from aisre.dashboard import terminal
 from aisre.foundation.app import create_app
+from aisre.foundation.cases import OneCase, work_on
+from aisre.proof.fake_ai import FakeAI, allows, down
+from aisre.proof.run_all import said_once
 from aisre.timeline import live
 from aisre.timeline.saved import Saved, whole
 from tests.conftest import PASSCODE
 from tests.step1 import examples
 from tests.step1.test_worker import until
+from tests.step2.practice import alarm as practice_alarm
 from tests.step5.practice import run, verdict
 from tests.step6.practice import try_bad
 
@@ -65,6 +69,19 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     cases["checks failed"] = whole(store, 1)
     run(store, settings, name="INC-010")  # the judge doesn't answer
     cases["stopped"] = whole(store, 2)
+    # Step 9: one that went on after a restart with a hidden line, and one that waits for the AI
+    store.add_case(practice_alarm("INC-013"))
+    trap = lambda line: allows(" 500 " not in line)
+    for _ in range(2):
+        OneCase(store.take_next(), store, settings, FakeAI(said_once("INC-013"), trap)).next()
+        store.cut_off(goes_on=3)
+    store.set_state(3, work_on(store.take_next(), store, settings, FakeAI(said_once("INC-013"), trap)))
+    cases["went on"] = whole(store, 3)
+    store.add_case(practice_alarm("INC-007"))
+    patient = settings.model_copy(update={"ai_waits_minutes": (1, 3, 10), "ai_waits_seconds": (0, 0)})
+    work_on(store.take_next(), store, patient, FakeAI([down()] * 3))
+    cases["waits"] = whole(store, 4)
+    assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]
     receipts = {name: {one["number"]: one for one in body["receipts"]} for name, body in cases.items()}
     said = {name: {"body": body, "answer": [line for line in terminal.answer_lines(body) if line],
