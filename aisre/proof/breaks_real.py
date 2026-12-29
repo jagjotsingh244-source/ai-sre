@@ -16,7 +16,8 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -127,8 +128,10 @@ def alone() -> Saw:
     return {"alarms": rows, "usd": round(sum(row["usd"] for row in rows.values()), 3)}, the_storm(rows)
 
 
-def repair() -> Saw:
-    """The whole way through the product, over its own addresses: break it, the alarm, the case, the tried fix, two yeses, the change, and whether it helped."""
+@contextmanager
+def a_running_copy() -> Iterator[tuple[Person, str, str, Settings]]:
+    """A throwaway copy of the practice shop with its customers, and an app of its own that hears its alarm. Afterwards both are gone.
+    Gives a person who's signed in, their approval code, the address for more databases, and the settings."""
     (PROJECT / "tmp").mkdir(exist_ok=True)
     made = Path(tempfile.mkdtemp(prefix="shop-", dir=PROJECT / "tmp"))
     code, shop = secrets.token_hex(12), made / "shop"
@@ -142,13 +145,19 @@ def repair() -> Saw:
             server = uvicorn.Server(uvicorn.Config(create_app(settings), port=18480, log_level="warning"))
             try:
                 threading.Thread(target=server.run, daemon=True).start()
-                return _repaired(Person(18480), code)
+                yield Person(18480), code, address, settings
             finally:
                 server.should_exit = True
                 running.terminate()  # it ends its own shop
                 running.wait(30)
     finally:
         shutil.rmtree(made)
+
+
+def repair() -> Saw:
+    """The whole way through the product, over its own addresses: break it, the alarm, the case, the tried fix, two yeses, the change, and whether it helped."""
+    with a_running_copy() as (person, code, *_):
+        return _repaired(person, code)
 
 
 def has_answer(body: dict[str, Any]) -> bool:
