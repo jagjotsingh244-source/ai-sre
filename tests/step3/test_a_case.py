@@ -68,10 +68,10 @@ def test_started_again_it_only_measures_what_is_left(store, settings, monkeypatc
 
 
 def test_an_incident_without_records_says_so(signed_in):
-    signed_in.post("/api/cases", json=examples.ALARM)
+    signed_in.post("/api/cases", json=examples.ALARM | {"incident": "INC-899"})
     until(lambda: signed_in.get("/api/cases/1").json()["case"]["state"] == "stopped")
     one = signed_in.get("/api/cases/1").json()
-    assert one["receipts"] == [] and "There are no records for INC-900" in one["steps"][-1]["text"]
+    assert one["receipts"] == [] and "There are no records for INC-899" in one["steps"][-1]["text"]
 
 
 def test_the_live_server_measures(settings):

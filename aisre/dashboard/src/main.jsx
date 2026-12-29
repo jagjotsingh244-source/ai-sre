@@ -4,6 +4,7 @@ import { CasePage } from './case.jsx'
 import { Cases } from './cases.jsx'
 import { Home } from './home.jsx'
 import { Scoreboard } from './scoreboard.jsx'
+import { ShopPage } from './shop.jsx'
 import './style.css'
 
 const Logo = () => (
@@ -66,7 +67,7 @@ function App() {
     <>
       <header id="top">
         <a className="brand" href="#/"><Logo />AI SRE</a>
-        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a><a href="#/scoreboard" aria-current={page === '#/scoreboard' ? 'page' : undefined}>Scoreboard</a></nav>
+        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a><a href="#/scoreboard" aria-current={page === '#/scoreboard' ? 'page' : undefined}>Scoreboard</a><a href="#/shop" aria-current={page === '#/shop' ? 'page' : undefined}>Break the shop</a></nav>
         <p className="who">{signedIn ? 'Signed in' : <>Visitor <a href="#/passcode">Enter passcode</a></>}</p>
       </header>
       <main>
@@ -74,6 +75,7 @@ function App() {
           ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/cases' }} />
           : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={signedOut} />
           : page === '#/scoreboard' ? <Scoreboard />
+          : page === '#/shop' ? <ShopPage signedIn={signedIn} onSignedOut={signedOut} />
           : number ? <CasePage key={`${page} ${round}`} number={number[1]} replay={!!number[2]} signedIn={signedIn} onSignedOut={signedOut} onWatchAgain={watch} />
           : <Home />}
       </main>

@@ -15,6 +15,8 @@ import uvicorn
 from aisre.dashboard import terminal
 from aisre.foundation.app import create_app
 from aisre.foundation.cases import OneCase, work_on
+from aisre.lab.words import in_words
+from aisre.lab.worker import TRYING
 from aisre.proof.fake_ai import FakeAI, allows, down
 from aisre.proof.run_all import said_once
 from aisre.timeline import live
@@ -22,6 +24,7 @@ from aisre.timeline.saved import Saved, whole
 from tests.conftest import PASSCODE
 from tests.step1 import examples
 from tests.step1.test_worker import until
+from tests.step10.test_lab import Room, _never, _try
 from tests.step2.practice import alarm as practice_alarm
 from tests.step5.practice import run, verdict
 from tests.step6.practice import try_bad
@@ -81,6 +84,12 @@ def test_the_page_and_the_terminal_say_the_same_word_for_word(store, settings, t
     patient = settings.model_copy(update={"ai_waits_minutes": (1, 3, 10), "ai_waits_seconds": (0, 0)})
     work_on(store.take_next(), store, patient, FakeAI([down()] * 3))
     cases["waits"] = whole(store, 4)
+    # Step 10: a fix, no fix, and one that's still being tried
+    fixed = in_words(_try("INC-002", "9667caa", Room("INC-002", _never)))
+    cases["a fix"] = cases["INC-002"] | {"fix": fixed}
+    cases["no fix"] = cases["INC-002"] | {"fix": in_words(_try("INC-002", "9667caa", Room("INC-002", _never, tests=False)))}
+    cases["trying a fix"] = cases["INC-002"] | {"fix": None, "lab": TRYING}
+    assert fixed["fix"] and cases["no fix"]["fix"]["fix"] is None
     assert cases["went on"]["hidden"] and cases["went on"]["reports"] and cases["waits"]["case"]["state"] == "waiting for the AI"
     assert [cases[name]["case"]["state"] for name in ("checks failed", "stopped")] == ["checks failed", "stopped"]
     receipts = {name: {one["number"]: one for one in body["receipts"]} for name, body in cases.items()}

@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ENVIRONMENT = Path(__file__).parents[2] / "environment"
+PRACTICE_SHOP = Path(__file__).parents[3] / "pinecart-live"  # the only system that may ever be changed or broken
 LIVE_LINK = "https://ai-sre-736055374166.asia-south1.run.app"
 
 
@@ -32,6 +33,18 @@ class Settings(BaseSettings):
         "cardproc-outage.md", "checkout-errors.md", "database.md", "deploys-and-rollback.md",
         "escalation.md", "notifications.md", "observability.md",
     })
+
+    # Our own practice shop. It only runs on your Mac. None: this server has none, so nobody can break it here
+    practice_shop: Path | None = None
+    practice_shop_door: str = "http://127.0.0.1:8070"
+    look_at_shop_every: float = 2  # seconds
+
+    # The fix lab: a throwaway copy of the shop in a container
+    lab_image: str = "python:3.12-slim"
+    lab_seconds: int = 180  # for one version
+    lab_customers: int = 60
+    lab_rush_customers: int = 300  # only if the 60 didn't show the failure: some only come when it's busy
+    lab_rush_per_second: float = 25
 
     # The AI
     google_project: str = "pinecart-ai-sre"
@@ -73,7 +86,7 @@ class Settings(BaseSettings):
     usd_per_case: float = 0.25
     usd_for_project: float = 20
     usd_already_spent: float = 4.12  # chat A, before there were any saved steps
-    usd_spent_outside: float = 9.21  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines
+    usd_spent_outside: float = 9.50  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines. Step 9: all nine once, three alarms of the storm alone, INC-010 with two planted lies, and 48 single lines. Step 10: three failures of our own shop, one case each
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
     usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 2.5)}
@@ -91,7 +104,10 @@ class Settings(BaseSettings):
 
 def load_settings(env_file: str | None = ".env") -> Settings:
     try:
-        return Settings(_env_file=env_file)
+        settings = Settings(_env_file=env_file)
+        if settings.practice_shop is None and settings.k_service is None and (PRACTICE_SHOP / ".git").exists():
+            settings = settings.model_copy(update={"practice_shop": PRACTICE_SHOP})
+        return settings
     except ValidationError as error:
         # Only the names and the rule. The original error could show the values.
         problems = [f"{str(e['loc'][0]).upper()} ({e['msg']})" for e in error.errors(include_input=False)]

@@ -17,7 +17,7 @@ from aisre.gateway.door import AIDown, Door, LimitReached, Send, Stop
 from aisre.gateway.gemini import gemini
 from aisre.gateway.money import may_start, warning
 from aisre.intake.clock import freeze
-from aisre.intake.records import find_records
+from aisre.intake.records import records_of
 from aisre.investigate.first_look import Measured, first_look, measure
 from aisre.investigate.loop import INVESTIGATED, NOT_CHECKED, Investigation, this_run
 from aisre.judge.side_by_side import left_out, side_by_side
@@ -35,7 +35,7 @@ def open_desk(case: Case, settings: Settings, **more: int) -> Receipts:
     """The records of a case that already has its clock. The database gives its times in the zone of the computer, so UTC comes back here."""
     if case.frozen_at is None:
         raise Refused("This case was never started")
-    return Receipts(case.alarm, find_records(case.alarm, settings.incidents_folder), case.frozen_at.astimezone(UTC), case.live_version, settings, case=case.number, **more)
+    return Receipts(case.alarm, records_of(case.alarm, settings), case.frozen_at.astimezone(UTC), case.live_version, settings, case=case.number, **more)
 
 
 def work_on(case: Case, store: Store, settings: Settings, send: Send | None = None) -> State:
@@ -131,7 +131,7 @@ class OneCase:
             return self._stop(no)
         runs, have = sum(step.kind in (OPENED, AGAIN) for step in steps), store.receipts(case.number)
         try:
-            folder = find_records(case.alarm, settings.incidents_folder)
+            folder = records_of(case.alarm, settings)
             clock = freeze(case.alarm, folder)
         except Refused as no:
             return self._stop(str(no))

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Answer, Chips, Slip } from './report.jsx'
+import { Fix } from './fix.jsx'
 import { fired, NO_ANSWER, State } from './cases.jsx'
 
 const TRY_AGAIN_AFTER = 2000
@@ -97,8 +98,16 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
   useEffect(() => {
     if (!['cause found', "can't tell", 'checks failed'].includes(state)) return
     let gone = false, timer
-    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded }))
-      .catch(() => { if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER) })
+    const get = async () => {
+      try {
+        const body = await (await fetch(`/api/cases/${number}`)).json()
+        if (gone) return
+        setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded, fix: body.fix, lab: body.lab })
+        if (body.lab) timer = setTimeout(get, TRY_AGAIN_AFTER)  // the lab still tries the fix
+      } catch {
+        if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER)
+      }
+    }
     get()
     return () => { gone = true; clearTimeout(timer) }
   }, [state, number])
@@ -151,6 +160,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {asleep && <Yellow text={`Waiting for the AI. ${steps.findLast(({ step }) => step.kind === 'waiting for the AI')?.step.text ?? ''}.`} />}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
+          {report && <Fix tried={answer.fix} lab={answer.lab} />}
           <div className="meters">
             <Meter value={took(seconds)} label="of 3 min" share={seconds / 180} />
             <Meter value={picked} label="of 10 picked tests" share={picked / 10} />

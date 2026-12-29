@@ -2,7 +2,7 @@
 
 import csv
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -18,12 +18,26 @@ class Row(NamedTuple):
     row: dict
 
 
-def read_rows(folder: Path, name: str) -> list[Row]:
+def _finished(file: Path, name: str, until: datetime) -> list[Row]:
+    """A running shop keeps writing. Only what was finished before this moment counts, so reading it later gives the same."""
+    text = file.read_text(encoding="utf-8")
+    lines = text[:text.rfind("\n") + 1].splitlines()  # the last one may be half written
+    if name.endswith(".csv"):
+        rows = [Row(number, datetime.fromisoformat(row["ts"]), row) for number, row in enumerate(csv.DictReader(lines), 2)]
+        return [Row(line, at, hide_row(row)) for line, at, row in rows if at + timedelta(minutes=1) <= until]  # a minute's numbers are there once it's over
+    rows = [Row(number, datetime.fromisoformat(row["ts"]), row) for number, line in enumerate(lines, 1) for row in [json.loads(line)]]
+    return [Row(line, at, hide_row(row)) for line, at, row in rows if at < until]
+
+
+def read_rows(folder: Path, name: str, until: datetime | None = None) -> list[Row]:
+    """until: for the records of a running shop, which get longer all the time."""
     if name not in FILES:
         raise Refused(f"Only these files can be opened: {', '.join(FILES)}")
     file = folder / name
     if not file.is_file() or file.is_symlink():
         raise Refused(f"There's no {name} in these records")
+    if until is not None and name != "traces.jsonl":
+        return _finished(file, name, until)
     with file.open(encoding="utf-8", newline="") as lines:
         if name.endswith(".csv"):
             found = list(enumerate(csv.DictReader(lines), 2))  # line 1 holds the names

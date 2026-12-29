@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Judged, Receipt, Report, State, Step
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Judged, Receipt, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
@@ -119,6 +119,12 @@ class Store:
                 {"mark": mark, "alarm": _form(alarm)}).rowcount
             row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
         return Case.model_validate(row), added == 1
+
+    def case_of(self, alarm: Alarm) -> Case | None:
+        """The case that this alarm opened."""
+        with self._database() as db:
+            row = db.execute(CASE.format("where c.fingerprint = %s"), [fingerprint(alarm)]).fetchone()
+        return Case.model_validate(row) if row else None
 
     def case(self, number: int) -> Case | None:
         with self._database() as db:
@@ -300,6 +306,21 @@ class Store:
 
     def reports(self, case: int) -> list[Report]:
         return self._papers(case, "report", Report)
+
+    def add_fix(self, case: int, tried: Tried) -> None:
+        with self._changing() as db:
+            self._add_paper(db, case, "fix", tried)
+
+    def fix(self, case: int) -> Tried | None:
+        """What the lab found out last. None: it hasn't tried yet."""
+        return next(reversed(self._papers(case, "fix", Tried)), None)
+
+    def without_a_fix(self) -> list[Case]:
+        """Cases of our practice shop that found their cause, and that the lab hasn't tried yet."""
+        with self._database() as db:
+            rows = db.execute(CASE.format("""where c.state = 'cause found' and c.alarm->>'incident' >= 'INC-900'
+                                             and not exists (select from papers where case_number = c.number and kind = 'fix')"""))
+            return [Case.model_validate(row) for row in rows]
 
     def judged(self, case: int) -> list[Judged]:
         """Every text the gate looked at. If it looked at one twice, the last time counts."""

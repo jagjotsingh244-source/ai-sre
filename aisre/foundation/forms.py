@@ -59,6 +59,11 @@ class Alarm(Form):
     received_at: AlarmTime | None = None
     alerts: list[Alert] = Field(min_length=1, max_length=100)
 
+    @property
+    def of_our_shop(self) -> bool:
+        """The alarms of our own running practice shop have the numbers from INC-900 on. The recorded incidents are below."""
+        return self.incident >= "INC-900"
+
 
 class Judged(Form):
     """One kind of text from the records, and whether the AI may read it. In doubt, it may not."""
@@ -197,3 +202,50 @@ class Step(Form):
     # Added in step 3: what the page shows. Older steps don't have them.
     text: Text | None = None
     receipt: Number | None = None  # the receipt this step made
+
+
+class Tested(Form):
+    """What the customers in the throwaway copy saw, with one version of the shop."""
+    failed: int = Field(ge=0)
+    customers: Number
+    errors: list[Text]  # the kinds of errors they ran into
+    tests: int = Field(ge=0)  # the shop's own tests
+    tests_passed: bool
+    seconds: float = Field(ge=0)
+
+
+class GoesBack(Form):
+    """A change that a fix takes back, and why it was made."""
+    change: Text
+    author: Text
+    why: Text
+
+
+class Fix(Form):
+    """One exact change to the shop, tried on a copy. Nobody has carried it out."""
+    kind: Literal["go back", "undo one change", "switch off"]
+    target: Text
+    diff: Text  # the exact change, line by line
+    for_version: Text  # the version it's made for
+    result: Text  # git's name for the files after it. The same files always have the same name
+    shop: Text
+    goes_back: list[GoesBack]
+    how_to_undo: Text
+    before: Tested
+    after: Tested
+    rush: bool  # whether it took a rush of customers to see the failure
+    fingerprint: Text
+
+
+class NotOffered(Form):
+    what: Text
+    why: Text
+
+
+class Tried(Form):
+    """What came out of the fix lab for one case."""
+    fix: Fix | None
+    not_offered: list[NotOffered]
+    call: list[Text] = []  # who to call if no fix helps
+    at: AwareDatetime
+    seconds: float = Field(ge=0)
