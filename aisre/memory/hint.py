@@ -10,7 +10,7 @@ from collections.abc import Iterable
 from operator import attrgetter
 
 from aisre.foundation.forms import Hint, PastCase, Receipt
-from aisre.memory.past import alike, kinds_of, part_of
+from aisre.memory.past import alike, for_people, kinds_of, part_of
 
 HINT = "hint"  # the kind of its step
 MOST = 3
@@ -32,7 +32,7 @@ def in_words(hint: Hint) -> str:
     """For the page. The first sentence says that it's no proof."""
     cases = f"case {hint.cases[0]}" if len(hint.cases) == 1 else f"cases {', '.join(map(str, hint.cases))}"
     return (f"A hint, not proof: {cases} began in the same way. {hint.why[0].upper()}{hint.why[1:]}. The owner said what the cause was: {'. Or: '.join(hint.causes)}. "
-            + (f"So it looks first at what helped there: {', '.join(hint.first)}. " if hint.first else "") + "If that doesn't fit, it goes on as always")
+            + (f"So it looks first at what helped there: {for_people(hint.first)}. " if hint.first else "") + "If that doesn't fit, it goes on as always")
 
 
 def for_the_ai(hint: Hint) -> list[str]:

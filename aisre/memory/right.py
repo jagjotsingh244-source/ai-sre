@@ -9,7 +9,7 @@ from typing import Any
 
 from aisre.foundation.forms import AboutACase, Case
 from aisre.foundation.refused import Refused
-from aisre.memory.past import remember
+from aisre.memory.past import for_people, remember
 from aisre.proof.practice import INCIDENTS, LOCKED
 from aisre.timeline.store import Store
 
@@ -53,4 +53,4 @@ def _remembers(store: Store, number: int) -> list[str]:
         return ["Nothing: there's no cause, or no failing start that a new case could be compared with"]
     most = max(past.errors, key=past.errors.__getitem__)
     return [f"{past.part} broke first, with the error \"{most}\"", f"The cause: {past.cause}",
-            f"What found it: {', '.join(past.tests)}" if past.tests else "No test found it, because the answer was wrong"]
+            f"What found it: {for_people(past.tests)}" if past.tests else "No test found it, because the answer was wrong"]

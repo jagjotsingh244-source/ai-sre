@@ -37,7 +37,8 @@ export function WasItRight({ number, first, signedIn, onSignedOut }) {
         {now.said && <><p><b>It remembers:</b></p><ul className="dots">{now.remembers.map(one => <li key={one}>{one}</li>)}</ul></>}
       </div>
       {!now.ask && <p className="small">{now.why_not}.</p>}
-      {now.ask && !now.said && <p>Only the owner knows what the cause really was. The next similar case starts with a hint from this one, but only after the owner said so.</p>}
+      {now.ask && !now.said && <p>{signedIn ? 'Only you know what the cause really was. The next similar case starts with a hint from this one, but only if you say so.'
+        : 'Only the owner can say it. After that, the next similar case starts with a hint from this one.'}</p>}
       {buttons && asks !== 'cause' && <p><button className="button" disabled={busy} onClick={() => say({ right: true })}>Yes, that was the cause</button> <button className="button stop" disabled={busy} onClick={() => setAsks('cause')}>No, it was something else</button></p>}
       {buttons && asks === 'cause' && <form onSubmit={event => { event.preventDefault(); say({ right: false, cause }) }}>
         <label htmlFor="real-cause">What was the real cause? The next similar case gets it as a hint.</label>
@@ -45,7 +46,6 @@ export function WasItRight({ number, first, signedIn, onSignedOut }) {
         <p><button className="button" disabled={busy || !cause.trim()}>Save the real cause</button> <button type="button" className="linklike" onClick={() => setAsks('again')}>Back</button></p>
       </form>}
       {now.ask && now.said && signedIn && !asks && <p className="small"><button className="linklike" onClick={() => setAsks('again')}>Change your answer</button> The newest one counts.</p>}
-      {now.ask && !now.said && !signedIn && <p className="small">Only the owner can say it.</p>}
       {problem && <p className="error-text" role="alert">{problem}</p>}
     </section>
   )

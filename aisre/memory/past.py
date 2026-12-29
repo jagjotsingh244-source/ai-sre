@@ -69,6 +69,11 @@ def tests_that_found_it(receipts: Iterable[Receipt], cause: Cause) -> list[str]:
     return list(dict.fromkeys(map(_in_words, [one for one in picked if one.number in cause.receipts_for] or picked)))
 
 
+def for_people(tests: Iterable[str]) -> str:
+    """The same tests without the tools' names. Only the AI needs those."""
+    return ", ".join(test.partition(": ")[2] for test in tests)
+
+
 def remember(case: Case, receipts: Iterable[Receipt], cause: str, found: Cause | None, at: datetime) -> PastCase | None:
     """found: the cause of the answer, if the owner said that it was right. None if there's nothing a new case could be compared with."""
     receipts = list(receipts)

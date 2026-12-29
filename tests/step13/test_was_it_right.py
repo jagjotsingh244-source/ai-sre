@@ -101,7 +101,7 @@ def test_what_the_page_shows(store):
     assert now == {"ask": True, "why_not": None, "said": None, "cause": None, "remembers": []}
     say(store, number, True)
     now = status(store, store.case(number))
-    assert now["said"] == "right" and any("payment broke first" in one for one in now["remembers"])
+    assert now["said"] == "right" and any("payment broke first" in one for one in now["remembers"]) and "read_number" not in str(now)
     locked = status(store, store.case(put(store, "INC-004")))
     assert not locked["ask"] and "locked" in locked["why_not"]
 
