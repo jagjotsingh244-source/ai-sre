@@ -70,7 +70,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 | [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
 | [10. Break the shop, try a fix](https://github.com/jagjotsingh244-source/ai-sre/pull/12) | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
 | [11. Two yeses, one change](https://github.com/jagjotsingh244-source/ai-sre/pull/13) | A person says yes twice, each time with their own code. Then one single part makes exactly this change to our practice shop, and only once | `aisre/approvals`, `aisre/dispatcher` |
-| 12. Did it help? | After a change it counts real checkouts for 5 to 10 minutes, and says "fixed", "not fixed" or "too few customers to tell". A fix can be undone, with two new yeses. One real repair plays online for everybody. The ways that broke version 1 were tried again on version 2 | `aisre/recovery`, `aisre/proof` |
+| [12. Did it help?](https://github.com/jagjotsingh244-source/ai-sre/pull/14) | After a change it counts real checkouts for 5 to 10 minutes, and says "fixed", "not fixed" or "too few customers to tell". A fix can be undone, with two new yeses. One real repair plays online for everybody. The ways that broke version 1 were tried again on version 2 | `aisre/recovery`, `aisre/proof` |
 
 **What it can't do yet**
 
