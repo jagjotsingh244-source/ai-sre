@@ -120,3 +120,10 @@ def test_a_rush_is_compared_with_the_rush_before_it_broke(ms, answer):
 def test_without_a_minute_that_was_as_busy_normal_isnt_known():
     said = ask(*[{"all_of": 1500, "ms": 408}] * 10, before=QUIET)
     assert said.answer == "too few to tell" and "as many customers" in said.why
+
+
+def test_one_minute_is_one_minute():
+    from datetime import timedelta
+
+    from aisre.recovery.watch import minutes
+    assert [minutes(timedelta(seconds=seconds)) for seconds in (62, 780)] == ["1 minute", "13 minutes"]

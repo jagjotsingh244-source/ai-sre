@@ -133,6 +133,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 | A slow tool | The case took 181 s, and 180 are allowed | The tool was cut off after 10 s and counts as "not checked". The case ended after 141 s, and the next one ended too |
 | A stuck tool | Still "working" after 240 s. Everything stood still until somebody restarted the server | The tool was cut off after 10 s and counts as "not checked". The case ended after 181 s, and the next one ended too |
 | Five storm alarms alone, with the real AI | Three right, one honest "can't tell", and one sure and wrong: the full disk, "Proven" | None was sure and wrong. postgres, P1: the checks refused its answer. auth, P1: the dead database, proven. checkout, P1: the dead database, proven. notifications, P3: no answer. the disk of web-2, P4: can't tell |
+| A whole repair, with the real AI | By hand, with a script for the yeses: repaired 3 min 12 s after the alarm, proven after 9 min | With a script for the yeses: repaired 4 min 34 s after the alarm, and after 10 min 2 s it said "Fixed" |
 
 **The sixteen promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-29. 11 to 16 can be checked only on the owner's Mac, because the practice shop runs there: 6 of 6 kept on the same day.
 <!-- the end of the scores -->
