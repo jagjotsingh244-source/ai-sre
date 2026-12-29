@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Answer, Chips, Slip } from './report.jsx'
 import { Fix } from './fix.jsx'
+import { Joined } from './joined.jsx'
 import { WasItRight } from './right.jsx'
 import { fired, NO_ANSWER, State } from './cases.jsx'
 
@@ -171,6 +172,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
             <Meter value={picked} label="of 10 picked tests" share={picked / 10} />
             <Meter value={one.ai_calls} label="of 15 AI calls" share={one.ai_calls / 15} />
           </div>
+          <Joined {...{ number, running, signedIn, onSignedOut }} />
           {said && !report && <p className="thought" role="status">{said}</p>}
           <section data-only-page><h2>{report ? `All ${steps.filter(({ receipt }) => receipt).length} receipts` : 'Receipts so far'}</h2><SoFar steps={steps} {...chips} /></section>
           {unchecked.length > 0 && !report && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}

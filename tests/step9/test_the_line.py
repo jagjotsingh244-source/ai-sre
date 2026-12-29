@@ -17,8 +17,8 @@ from tests.step2.practice import alarm
 from tests.step4.practice import Small
 
 
-def one(number, severity="P4"):
-    return Alarm.model_validate({"incident": "INC-900", "alerts": [examples.ALERT | {"symptom": f"Trouble number {number}", "severity": severity}]})
+def one(number, severity="P4"):  # each with records of its own, or they would join one case
+    return Alarm.model_validate({"incident": f"INC-{900 + number}", "alerts": [examples.ALERT | {"symptom": f"Trouble number {number}", "severity": severity}]})
 
 
 def test_of_twenty_alarms_the_p1_starts_before_every_waiting_p4(store):

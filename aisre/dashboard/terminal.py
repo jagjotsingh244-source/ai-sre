@@ -3,6 +3,7 @@
     uv run aisre watch INC-010                                      one of the saved cases, played again
     uv run aisre watch 7                                            a case of the live server
     uv run aisre send alert.json                                    needs the passcode in your .env file. The practice alarms are in the incidents folder
+    uv run aisre send alert.json --one-by-one                       each alarm in it alone, in the order they rang. The ones that belong together share a case
 
 They talk to the live link. For another server add --at http://localhost:8080
 """
@@ -79,6 +80,7 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
         lines += [went_on[-1], ""]
     if hint := [step["text"] for step in steps if step["kind"] == "hint"]:
         lines += [f"{hint[-1]}.", ""]
+    limits += alarm_lines(body.get("alarms"))
     if state == "waiting for the AI":
         return [*lines, f"Waiting for the AI. {steps[-1]['text']}.", "", alert["symptom"], "", *limits]
     if not body["reports"]:
@@ -141,6 +143,13 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     if report["not_checked"]:
         lines += ["What we couldn't check", *(f"- {one}" for one in report["not_checked"]), ""]
     return [*lines, *fix_lines(body), *limits]
+
+
+def alarm_lines(joined: dict[str, Any] | None) -> list[str]:
+    """Which alarms belong to this case, and why. The server says it in words."""
+    if joined is None:
+        return []
+    return [joined["title"], *(line for one in joined["alarms"] for line in (f"- {one['rang']} {one['alarm']}", f"  {one['why']}")), joined["mind"], ""]
 
 
 def fix_lines(body: dict[str, Any]) -> list[str]:
@@ -259,30 +268,57 @@ class Server:
             time.sleep(TRY_AGAIN_AFTER)
 
 
-def send(server: Server, file: Path, passcode: Callable[[], str]) -> int:
+def _each_alone(whole: bytes) -> list[bytes]:
+    """The alarms of one message, each in a message of its own, in the order they rang."""
+    sent = json.loads(whole)
+    return [json.dumps(sent | {"alerts": [one]}).encode() for one in sorted(sent["alerts"], key=lambda one: datetime.fromisoformat(one.get("fired_at") or one["started_at"]))]
+
+
+def send(server: Server, file: Path, passcode: Callable[[], str], one_by_one: bool = False) -> int:
     try:
         alarm = file.read_bytes()
     except OSError:
         _print(f"There's no file {file}", red=True)
         return 1
+    try:
+        alarms = _each_alone(alarm) if one_by_one else [alarm]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        _print("These alarms can't be read one by one. Nothing was started.", red=True)
+        return 1
     status, _ = server.ask("POST", "/api/passcode", passcode().encode())
     if status != 204:
         _print("Wrong passcode" if status == 401 else NO_ANSWER, red=True)
         return 1
+    cases = set()
+    for alarm in alarms:
+        if (number := _send_one(server, alarm)) is None:
+            return 1
+        cases.add(number)
+    if one_by_one:
+        _print(f"{len(alarms)} alarm{'s' * (len(alarms) != 1)}, {len(cases)} case{'s' * (len(cases) != 1)}")
+    for number in sorted(cases):
+        _print(f"  uv run aisre watch {number}{'' if server.link == LIVE_LINK else f' --at {server.link}'}")
+    return 0
+
+
+def _send_one(server: Server, alarm: bytes) -> int | None:
+    """The number of its case, or None if it was sent back."""
     status, said = server.ask("POST", "/api/cases", alarm)
     if status == 422:
         _print("Sent back", red=True)
         for reason in said["detail"]:
             _print(f"  {reason}")
         _print("Nothing was started.")
-        return 1
+        return None
     if status not in (200, 201):
         _print(f"That didn't work. {said['detail'] if isinstance(said, dict) else NO_ANSWER}", red=True)
         _print("You can safely try again: the same alarm never opens a second case.")
-        return 1
-    _print(f"Case {said['number']} is open. Watch it work." if said["new"] else f"You already sent this one. It's still case {said['number']}. Nothing new was started.")
-    _print(f"  uv run aisre watch {said['number']}{'' if server.link == LIVE_LINK else f' --at {server.link}'}")
-    return 0
+        return None
+    if joined := said.get("joined"):
+        _print(f"It belongs to case {said['number']}: {joined['why']}.{' The work there had begun, so it only gets listed.' if joined['late'] else ''}")
+    else:
+        _print(f"Case {said['number']} is open. Watch it work." if said["new"] else f"You already sent this one. It's still case {said['number']}. Nothing new was started.")
+    return said["number"]
 
 
 def watch(server: Server, name: str) -> int:
@@ -316,7 +352,9 @@ def main(words: list[str] | None = None) -> int:
     both = argparse.ArgumentParser(add_help=False)
     both.add_argument("--at", default=LIVE_LINK, metavar="LINK", help="another server")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("send", parents=[both], help="send an alarm").add_argument("file", type=Path)
+    sends = commands.add_parser("send", parents=[both], help="send an alarm")
+    sends.add_argument("file", type=Path)
+    sends.add_argument("--one-by-one", action="store_true", help="each alarm in the file alone, as monitoring would send them")
     commands.add_parser("watch", parents=[both], help="watch a case").add_argument("name", help="its number, or a saved one such as INC-010")
     asked = parser.parse_args(words)
     server = Server(asked.at)
@@ -326,7 +364,7 @@ def main(words: list[str] | None = None) -> int:
                 _print(f"There's no case {asked.name}", red=True)
                 return 1
             return watch(server, asked.name)
-        return send(server, asked.file, lambda: load_settings().passcode.get_secret_value())
+        return send(server, asked.file, lambda: load_settings().passcode.get_secret_value(), asked.one_by_one)
     except NoServer:
         _print(f"{NO_ANSWER} Try again in a moment.", red=True)
     except SettingsProblem as problem:

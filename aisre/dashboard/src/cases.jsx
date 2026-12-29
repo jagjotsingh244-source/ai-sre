@@ -31,6 +31,7 @@ export function SentNote({ sent }) {
   if (sent.reasons) return <><p className="error-text">Sent back</p>{sent.reasons.map(r => <p className="small" key={r}>{r}</p>)}<p className="small">Nothing was started.</p></>
   if (sent.failed) return <><p className="error-text">That didn't work</p><p className="small">{sent.failed} You can safely try again: the same alarm never opens a second case.</p></>
   if (sent.new) return <p><b><a href={`#/cases/${sent.number}`}>Case {sent.number} is open.</a></b> Watch it work.</p>
+  if (sent.joined) return <><p><b>It belongs to <a href={`#/cases/${sent.number}`}>case {sent.number}</a>: {sent.joined.why}.</b></p><p className="small">{sent.joined.late ? 'The work there began before it came, so it only gets listed.' : "It's looked at together with the others."} The case's page can give it its own case.</p></>
   return <p><b>You already sent this one.</b> It's still <a href={`#/cases/${sent.number}`}>case {sent.number}</a>. Nothing new was started.</p>
 }
 
