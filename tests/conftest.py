@@ -19,8 +19,11 @@ def settings(database):
 
 
 @pytest.fixture(autouse=True)
-def no_real_ai(monkeypatch):
-    """No test may ask the real AI: it costs money. Without a fake one, the AI is simply down."""
+def no_real_ai(monkeypatch, request):
+    """No test may ask the real AI: it costs money. Without a fake one, the AI is simply down. Only the ones marked "real" may, and they never run by themselves."""
+    if request.node.get_closest_marker("real"):
+        return
+
     def nobody(*_):
         raise NoAnswer("the tests have no AI", again=False)
 
