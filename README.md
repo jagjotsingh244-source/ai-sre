@@ -49,10 +49,11 @@ Each promise is a test, and the first ten also run against the live page.
 11. A check that couldn't be done never counts as passed.
 12. After a crash it goes on, and nothing that was saved is done or paid twice.
 13. A line that gives orders or says who's to blame never reaches the AI. In doubt, it's hidden.
+14. It only offers a fix that failed first and then worked, on a copy.
 
 ## What's been built so far
 
-The first version is done, in eight steps. Step 9 is the first one of the second version. Each one is a pull request with its tests.
+The first version is done, in eight steps. Steps 9 and 10 belong to the second version. Each one is a pull request with its tests.
 
 | Step | What it added | Where to look |
 |---|---|---|
@@ -65,10 +66,13 @@ The first version is done, in eight steps. Step 9 is the first one of the second
 | [7. The tricky incidents](https://github.com/jagjotsingh244-source/ai-sre/pull/7) | Many alarms at once, failures without an error, outdated guides | `aisre/tools`, `aisre/judge` |
 | [8. Show it and prove it](https://github.com/jagjotsingh244-source/ai-sre/pull/8) | Replays for everybody, the scoreboard, the ten promises and the sealed exam | `aisre/dashboard`, `aisre/proof` |
 | [9. It survives trouble](https://github.com/jagjotsingh244-source/ai-sre/pull/11) | A crash, a stuck tool, a missing AI or a planted line can't spoil a case any more. What couldn't be checked is said | `aisre/gate`, `aisre/run`, `aisre/check` |
+| 10. Break the shop, try a fix | Our own copy of the shop runs with made-up customers. One click breaks it, its alarm opens a case, and a fix is tried on a throwaway copy | `aisre/shop`, `aisre/lab` |
 
 **What it can't do yet**
 
-- It only finds the cause. It doesn't repair anything. Trying out a fix, and changing the shop only after a person says yes, comes in the second version.
+- It tries a fix on a copy and shows it, but it can't carry it out. Changing the shop after a person says yes comes next.
+- Breaking the shop and trying a fix only works on your own computer, because the shop and Docker run there. The live page says so.
+- It writes no new code. It can go back a version, undo one change or switch something off.
 - The sealed exam has no score yet, because the answer key is missing.
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
 - 20 test lines are few. The gate got none of its traps wrong in our own tests, but that doesn't mean that nothing ever gets through.
@@ -206,3 +210,30 @@ The shop's code and its 63 versions are in one file, `shop.bundle`. After clonin
 ```bash
 git clone shop.bundle environment/shop
 ```
+
+## Break it yourself
+
+This needs Docker, and a second copy of the shop next to this folder. Nobody depends on it, so it may break:
+
+```bash
+git clone shop.bundle ../pinecart-live
+git -C ../pinecart-live checkout 926948bf
+```
+
+Start the shop with its customers in one window. They buy about 100 times a minute:
+
+```bash
+uv run python -m aisre.shop
+```
+
+Start the app in another window, as in "Run it". Then open "Break the shop", enter the passcode and click "Break it". This happens next, without any help:
+
+1. More than half of the checkouts fail. After two such minutes in a row the shop's alarm rings, and that opens a case.
+2. The agent reads the shop's records up to the alarm, and nothing newer. So measuring again gives the same number, although the shop keeps writing.
+3. If it finds the change to blame, it tries a fix on a copy. The copy runs in an empty room: no keys, no internet and nothing of your computer.
+4. The same 60 customers buy before and after the fix. Before it, somebody has to fail with the same error as in the shop. After it nobody may, and the shop's own tests have to pass. If a failure only shows in a rush, 300 customers come at 25 a second.
+5. The case shows the fix, the exact lines, both tries and a short code. One changed letter gives another code.
+
+"Put it back" brings the good version back. Only a click can do that, never the agent.
+
+The tests with real containers and a whole minute of customers: `uv run pytest -q -m real`. One of them asks the small AI, which costs about a cent.

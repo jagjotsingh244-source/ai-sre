@@ -1,10 +1,14 @@
 """The lab with a made-up room: what counts as a fix, in which order, and what's never offered. The real room has its own tests."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from aisre.foundation.forms import Tested
 from aisre.foundation.refused import Refused
 from aisre.lab.fingerprint import fingerprint
+from aisre.lab.ideas import ideas
 from aisre.lab.lab import find_fix, signs
 from aisre.lab.room import DockerOff
 from aisre.lab.undo import Workshop
@@ -129,3 +133,13 @@ def test_in_words():
     said = in_words(_try("INC-002", "9667caa", Room("INC-002", _never)))
     assert said["fix"]["title"] == "Go back to version 926948bf" and said["fix"]["before"][0] == "34 of 60 failed" and said["fix"]["after"][0] == "0 of 60 failed"
     assert {"kind": "plus", "text": "+processor_timeout_ms = 3000"} in said["fix"]["change"]
+
+
+@pytest.mark.parametrize("name", ["INC-001", "INC-002", "INC-005", "INC-007", "INC-010", "INC-013"])
+def test_the_lab_can_try_what_the_report_suggests(name, tmp_path):
+    """One first action (step 5) and the three fixes end with the same files. In INC-005 "switch off" and "go back" are the same change."""
+    case = json.loads(Path(f"aisre/timeline/saved/{name}.json").read_text())
+    action, desk, work = case["reports"][-1]["first_action"], receipts(name), Workshop(SETTINGS.shop_folder, tmp_path / "own")
+    first, second = [*action["target"].split(), ""][:2]
+    files = {"go back": lambda: work.files_of(second), "undo one change": lambda: work.undo(desk.shop.live, second), "switch off": lambda: work.switch_off(desk.shop.live, first)}[action["kind"]]()
+    assert files in {one.files for one in ideas(desk, case["causes"][0]["change"], work)[0]}
