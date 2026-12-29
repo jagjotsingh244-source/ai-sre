@@ -10,15 +10,23 @@ dependencies = [
     "uvicorn",
 ]
 
+[project.scripts]
+aisre = "aisre.dashboard.terminal:main"
+
+[build-system]
+requires = ["uv_build"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "aisre"
+module-root = ""
+
 [dependency-groups]
 dev = [
     "httpx",
     "pytest",
     "pytest-xdist>=3.9.0",
 ]
-
-[tool.uv]
-package = false
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -8,15 +8,17 @@ const usd = dollars => `$${dollars.toFixed(dollars > 0 && dollars < 0.1 ? 3 : 2)
 const sum = (steps, what) => steps.reduce((all, { step }) => all + step[what], 0)
 const from = r => r.lines.length ? `${r.file}:${r.lines[0]}${r.lines.length > 1 ? ` and ${r.lines.length - 1} more` : ''}` : r.file
 
-/* Watches one case. It remembers the last step it got, so after a lost connection it asks only for what it missed. */
-function useLive(number) {
+export const isSaved = name => String(name).startsWith('INC-')
+
+/* Watches one case. replay: a finished one once more, step by step. It remembers the last step it got, so after a lost connection it asks only for what it missed. */
+function useLive(number, replay) {
   const [seen, setSeen] = useState({ steps: [], case: null, lost: false, missing: '' })
   const [again, setAgain] = useState(0)
   const last = useRef(0)
 
   useEffect(() => {
     let timer, gone = false
-    const line = new EventSource(`/api/cases/${number}/live?after=${last.current}`)
+    const line = new EventSource(`/api/cases/${number}/live?after=${last.current}${replay ? '&replay=true' : ''}`)
     const change = more => setSeen(before => ({ ...before, lost: false, ...(typeof more === 'function' ? more(before) : more) }))
     line.addEventListener('case', event => change({ case: JSON.parse(event.data) }))
     line.addEventListener('step', event => {
@@ -35,7 +37,7 @@ function useLive(number) {
       else timer = setTimeout(() => setAgain(n => n + 1), TRY_AGAIN_AFTER)
     })
     return () => { gone = true; clearTimeout(timer); line.close() }
-  }, [number, again])
+  }, [number, replay, again])
 
   return [seen, useCallback(() => setAgain(n => n + 1), [])]
 }
@@ -61,10 +63,10 @@ function SoFar({ steps, ...chips }) {
   )
 }
 
-function Roll({ one, steps, running, ...chips }) {
+function Roll({ one, name, steps, running, ...chips }) {
   return (
     <div className="torn"><div className="roll">
-      <header><b>AI SRE</b><br />{one.alarm.incident}, case {one.number}<br />Alarm at {fired(one)}</header>
+      <header><b>AI SRE</b><br />{one.alarm.incident}, {isSaved(name) ? 'a saved case' : `case ${name}`}<br />Alarm at {fired(one)}</header>
       <hr className="cut" />
       {steps.length ? steps.map(({ step, receipt }) => (
         <div className="line" key={step.number}>
@@ -79,8 +81,9 @@ function Roll({ one, steps, running, ...chips }) {
   )
 }
 
-export function CasePage({ number, signedIn, onSignedOut }) {
-  const [{ steps, case: one, lost, missing }, watch] = useLive(number)
+/* number: 7 is a case of this server, INC-010 one of the saved ones */
+export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatchAgain }) {
+  const [{ steps, case: one, lost, missing }, watch] = useLive(number, replay)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(null)
@@ -91,7 +94,7 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   useEffect(() => {
     if (!['cause found', "can't tell", 'checks failed'].includes(state)) return
     let gone = false, timer
-    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes }))
+    const get = () => fetch(`/api/cases/${number}`).then(found => found.json()).then(body => gone || setAnswer({ report: body.reports.at(-1), causes: body.causes, recorded: body.recorded }))
       .catch(() => { if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER) })
     get()
     return () => { gone = true; clearTimeout(timer) }
@@ -129,12 +132,15 @@ export function CasePage({ number, signedIn, onSignedOut }) {
   const chips = { open, onOpen: setOpen }
   const slip = steps.find(({ receipt }) => receipt?.number === open)?.receipt
   const report = !running && answer?.report
+  const date = answer?.recorded && new Date(answer.recorded.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
   return (
     <div className="wrap">
       {back}
       <div className="case">
         <article className="sheet">
           <p className="facts"><span className="mono">{one.alarm.incident}</span><span className="p1">{alert.severity}</span><span>{alert.service}</span><span>{fired(one)} UTC</span><State state={one.state} /></p>
+          {replay && running && <p className="replay" data-only-page><span className="pulse" /> <b>A replay of a real case.</b> It plays faster than it ran. The seconds and the costs are the real ones. <a href={`#/cases/${number}`}>Go to the answer</a></p>}
+          {!running && one.state !== 'stopped' && <p className="replay" data-only-page>{date && <>From a real run on {date}. </>}<button className="linklike" onClick={onWatchAgain}>{replay ? 'Watch it again' : 'Watch how it found this'}</button></p>}
           {lostNote}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
@@ -144,12 +150,12 @@ export function CasePage({ number, signedIn, onSignedOut }) {
             <Meter value={one.ai_calls} label="of 15 AI calls" share={one.ai_calls / 15} />
           </div>
           {said && !report && <p className="thought" role="status">{said}</p>}
-          <section><h2>{report ? `All ${steps.filter(({ receipt }) => receipt).length} receipts` : 'Receipts so far'}</h2><SoFar steps={steps} {...chips} /></section>
+          <section data-only-page><h2>{report ? `All ${steps.filter(({ receipt }) => receipt).length} receipts` : 'Receipts so far'}</h2><SoFar steps={steps} {...chips} /></section>
           {unchecked.length > 0 && !report && <section><h2>Not checked</h2>{unchecked.map(({ step }) => <p key={step.number}>{step.text}</p>)}</section>}
           {one.state === 'stopped' && signedIn && <p><button className="button" disabled={busy} onClick={startAgain}>Try again</button> <span className="small">It stays case {one.number}, and what's measured stays too.</span></p>}
           {problem && <p className="error-text" role="alert">{problem}</p>}
         </article>
-        {slip ? <Slip key={slip.number} number={number} r={slip} onClose={() => setOpen(null)} /> : <Roll {...{ one, steps, running, ...chips }} />}
+        {slip ? <Slip key={slip.number} number={number} r={slip} onClose={() => setOpen(null)} /> : <Roll {...{ one, name: number, steps, running, ...chips }} />}
       </div>
     </div>
   )

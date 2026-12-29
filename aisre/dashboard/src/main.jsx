@@ -2,6 +2,8 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CasePage } from './case.jsx'
 import { Cases } from './cases.jsx'
+import { Home } from './home.jsx'
+import { Scoreboard } from './scoreboard.jsx'
 import './style.css'
 
 const Logo = () => (
@@ -9,19 +11,6 @@ const Logo = () => (
     <path fillRule="evenodd" d="M2 0h12v16l-2-1.6-2 1.6-2-1.6L6 16l-2-1.6L2 16zm3 4v1.4h6V4zm0 3.5v1.4h6V7.5z" />
   </svg>
 )
-
-function Home() {
-  return (
-    <div className="wrap">
-      <section className="hero">
-        <h1>No receipt, no claim.</h1>
-        <p className="lead">When an online shop breaks, this AI finds out why. It measures first. Then every sentence links to the measurement behind it.</p>
-        <p className="lead">It's still being built. It takes an alarm and makes its first five measurements. Then the AI picks what to measure next, and tries to prove itself wrong. Each result is a receipt. A second AI sees only the receipts and names the cause, or says that it can't tell. Then plain code measures every number again, clears innocent changes and counts whether the proof is enough.</p>
-        <p className="lead"><a className="button" href="#/cases">See all cases</a></p>
-      </section>
-    </div>
-  )
-}
 
 function Passcode({ onSignedIn }) {
   const [problem, setProblem] = useState('')
@@ -61,28 +50,31 @@ function Passcode({ onSignedIn }) {
 function App() {
   const [page, setPage] = useState(location.hash)
   const [signedIn, setSignedIn] = useState(false)
+  const [round, setRound] = useState(0)
 
   useEffect(() => {
-    const turn = () => setPage(location.hash)
+    const turn = () => { setPage(location.hash); scrollTo(0, 0) }
     addEventListener('hashchange', turn)
     fetch('/api/passcode').then(answer => answer.json()).then(setSignedIn).catch(() => {})
     return () => removeEventListener('hashchange', turn)
   }, [])
 
-  const number = page.match(/^#\/cases\/(\d{1,9})$/)?.[1]
+  const number = page.match(/^#\/cases\/(\d{1,9}|INC-\d{3})(\/watch)?$/)
+  const watch = () => { setRound(n => n + 1); location.hash = `#/cases/${number[1]}/watch`; scrollTo(0, 0) }
   const signedOut = () => { setSignedIn(false); location.hash = '#/passcode' }
   return (
     <>
       <header id="top">
         <a className="brand" href="#/"><Logo />AI SRE</a>
-        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a></nav>
+        <nav aria-label="Main"><a href="#/cases" aria-current={page === '#/cases' ? 'page' : undefined}>Cases</a><a href="#/scoreboard" aria-current={page === '#/scoreboard' ? 'page' : undefined}>Scoreboard</a></nav>
         <p className="who">{signedIn ? 'Signed in' : <>Visitor <a href="#/passcode">Enter passcode</a></>}</p>
       </header>
       <main>
         {page === '#/passcode'
           ? <Passcode onSignedIn={() => { setSignedIn(true); location.hash = '#/cases' }} />
           : page === '#/cases' ? <Cases signedIn={signedIn} onSignedOut={signedOut} />
-          : number ? <CasePage key={number} number={number} signedIn={signedIn} onSignedOut={signedOut} />
+          : page === '#/scoreboard' ? <Scoreboard />
+          : number ? <CasePage key={`${page} ${round}`} number={number[1]} replay={!!number[2]} signedIn={signedIn} onSignedOut={signedOut} onWatchAgain={watch} />
           : <Home />}
       </main>
     </>
