@@ -20,7 +20,7 @@ def fixed_version(shop: Path, order: dict[str, str]) -> str:
     files = work.fixed(live, order["kind"], order["target"])
     if files != order["result"]:
         raise Refused("This isn't the change that was tested")
-    if order["kind"] == "go back":
+    if order["kind"] in ("go back", "undo the fix"):
         return work.name("rev-parse", "--verify", f"{order['target']}^{{commit}}")
     person = {f"GIT_{role}_{part}": value for role in ("AUTHOR", "COMMITTER") for part, value in (("NAME", "AI SRE"), ("EMAIL", "ai-sre@pinecart.example"), ("DATE", WHEN))}
     version = work.name("commit-tree", files, "-p", live, "-m", f"Fix {order['number']}: {order['kind']}, {order['target']}", **person)

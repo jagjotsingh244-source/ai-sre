@@ -51,6 +51,7 @@ class Keeper:
         self._crowd = Crowd(f"http://127.0.0.1:{port}", customers_a_minute, self._customer_noted)
         self._shares: dict[tuple[datetime, str], float] = {}
         self._minutes: deque[dict[str, Any]] = deque(maxlen=SHOWN)
+        self._before: list[dict[str, Any]] = []  # the minutes before the last alarm. Whoever checks a fix needs to know what was normal
         self._period: Path | None = None
         self._since: datetime | None = None  # the first whole minute of this period
         self._alarm: dict | None = None
@@ -213,6 +214,8 @@ class Keeper:
                 if self._alarm is None:  # it may ring on, but it's the same alarm
                     (self._period / "alert.json").write_text(json.dumps(alarm, indent=1))
                     self._alarm = alarm
+                    first = min(one["started_at"] for one in alarm["alerts"])
+                    self._before = [one for one in self._minutes if iso(self._since) <= one["minute"] < first]
 
     def _good_minutes(self) -> int:
         with self._writing:
@@ -352,7 +355,7 @@ class Keeper:
             minutes = [known.get(iso(at + place * MINUTE), {"minute": iso(at + place * MINUTE)}) for place in range(int((end - at) / MINUTE) + 1)][-SHOWN:]
         broken = [name for name, one in self._running.items() if one.poll() is not None]
         return {"version": self.version, "good_version": GOOD, "good": self.version == GOOD, "failure": self._failure, "broken_at": self._broken_at, "fixed": self._fixed, "fixes": dict(self._fixes), "doing": self._doing or None, "why_not": self.why_not(),
-                "trouble": self._trouble or (f"{' and '.join(broken)} stopped by itself" if broken else None), "minutes": minutes, "alarm": alarm, "rang": rang}
+                "trouble": self._trouble or (f"{' and '.join(broken)} stopped by itself" if broken else None), "minutes": minutes, "before": list(self._before), "alarm": alarm, "rang": rang}
 
 
 def run(folder: Path, port: int, door_port: int) -> None:

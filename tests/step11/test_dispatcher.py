@@ -91,7 +91,7 @@ def test_a_wrong_fix_is_refused(broken, store, clock, monkeypatch, wrong, why):
     if "target" in wrong:
         store.add_fix(number, tried(fix := fix.model_copy(update=wrong)))
     if "shop" in wrong:  # it would never get a yes. Here somebody got around that
-        monkeypatch.setattr(approvals, "_possible", lambda fix: None)
+        monkeypatch.setattr(approvals, "_possible", lambda fix, decisions=(): None)
     two_yeses(approvals, number, fix, clock)
     _refused(keeper, store, number, dispatcher, why)
 

@@ -103,7 +103,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
       try {
         const body = await (await fetch(`/api/cases/${number}`)).json()
         if (gone) return
-        setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded, fix: body.fix, lab: body.lab, approval: body.approval })
+        setAnswer({ report: body.reports.at(-1), causes: body.causes, hidden: body.hidden, recorded: body.recorded, fix: body.fix, lab: body.lab, approval: body.approval, recovery: body.recovery })
         if (body.lab) timer = setTimeout(get, TRY_AGAIN_AFTER)  // the lab still tries the fix
       } catch {
         if (!gone) timer = setTimeout(get, TRY_AGAIN_AFTER)
@@ -161,7 +161,7 @@ export function CasePage({ number, replay = false, signedIn, onSignedOut, onWatc
           {asleep && <Yellow text={`Waiting for the AI. ${steps.findLast(({ step }) => step.kind === 'waiting for the AI')?.step.text ?? ''}.`} />}
           {broke && <div className="banner" role="alert"><b>The case stopped.</b>{broke}</div>}
           {report ? <Answer {...{ one, ...answer, ...chips }} /> : <h1>{alert.symptom}</h1>}
-          {report && <Fix tried={answer.fix} lab={answer.lab} approval={answer.approval} {...{ number, signedIn, onSignedOut }} onOther={() => setLooks(n => n + 1)} />}
+          {report && <Fix tried={answer.fix} lab={answer.lab} approval={answer.approval} recovery={answer.recovery} {...{ number, signedIn, onSignedOut }} onOther={isSaved(number) ? undefined : () => setLooks(n => n + 1)} />}
           <div className="meters">
             <Meter value={took(seconds)} label="of 3 min" share={seconds / 180} />
             <Meter value={picked} label="of 10 picked tests" share={picked / 10} />

@@ -17,6 +17,7 @@ from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
+from aisre.lab.undoing import undo
 from aisre.lab.words import in_words
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
@@ -83,7 +84,7 @@ def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> d
     if isinstance(shelf, Saved):
         return {**whole(shelf, case.number), "recorded": shelf.recorded(name)}
     tried = shelf.fix(case.number)
-    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case)}
+    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case), "recovery": request.app.state.recoveries.status(case.number)}
 
 
 @router.get("/saved")
@@ -203,6 +204,17 @@ def _read[F: Form](form: type[F], sent: bytes) -> F:
 @router.get("/cases/{name}/approval")
 def how_the_yeses_stand(request: Request, case: Case = Depends(own_case)) -> dict | None:
     return _approval(request, case)
+
+
+@router.get("/cases/{name}/recovery")
+def did_it_help(request: Request, case: Case = Depends(own_case)) -> dict | None:
+    return request.app.state.recoveries.status(case.number)
+
+
+@router.post("/cases/{name}/undo", dependencies=[Depends(needs_passcode)])
+def ask_for_an_undo(request: Request, case: Case = Depends(own_case)) -> dict:
+    """It changes nothing. It's a new fix, and that one needs two new yeses."""
+    return _clicked(lambda: undo(request.app.state.store, request.app.state.settings, case.number))
 
 
 @router.post("/cases/{name}/yes", dependencies=[Depends(needs_passcode)])

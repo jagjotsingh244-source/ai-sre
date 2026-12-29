@@ -148,8 +148,8 @@ def fix_lines(body: dict[str, Any]) -> list[str]:
         return ["The fix", f"{body['lab']}.", ""] if body.get("lab") else []
     if fix := tried["fix"]:
         lines += ["The fix", fix["title"], fix["code"], f"{fix['for']}.", "The agent only tried it on a copy. Nothing changes in the shop without your two yeses.", "", "The exact change", *(line["text"] for line in fix["change"]), "",
-                  "What goes back", *(f"- {one}" for one in fix["goes_back"]), "", "Tried on a copy first", "Without the fix", *fix["before"], *fix["errors"], "With the fix", *fix["after"], fix["room"], "",
-                  "How to undo it", fix["undo"], "", *approval_lines(body.get("approval"))]
+                  "What goes back", *(f"- {one}" for one in fix["goes_back"]), "", "Tried on a copy first", fix["tries"][0], *fix["before"], *fix["errors"], fix["tries"][1], *fix["after"], fix["room"], "",
+                  "How to undo it", fix["undo"], "", *approval_lines(body.get("approval")), *recovery_lines(body.get("recovery"))]
     else:
         lines += ["The fix", f"{tried['none']}.", ""]
     if tried["not_offered"]:
@@ -169,6 +169,11 @@ def approval_lines(now: dict[str, Any] | None) -> list[str]:
     return [*lines, now["title"], *(f"- {one}" for one in now["look"] or []), *now["says"], now["code"], ""]
 
 
+def recovery_lines(now: dict[str, Any] | None) -> list[str]:
+    """Whether the change helped, counted from real checkouts."""
+    return ["Did it help?", now["title"], *now["says"], ""] if now else []
+
+
 # How it's printed
 
 BARE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")  # a log line could hold codes that change what a terminal shows
@@ -186,7 +191,7 @@ def fold(line: str) -> list[str]:
 
 
 def print_answer(body: dict[str, Any]) -> None:
-    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check", "Hidden from the AI", "Every check of this answer", "The fix", "The exact change", "What goes back", "Tried on a copy first", "How to undo it", "Your two yeses", "Not offered", "Who can help now"}
+    titles = {*STORY.values(), "Mind this", "Separate problems at the same time", "Crossed out", "What's missing", "First action", "Call", "Every cause it weighed", "Each change, next to what the errors say", "What we couldn't check", "Hidden from the AI", "Every check of this answer", "The fix", "The exact change", "What goes back", "Tried on a copy first", "How to undo it", "Your two yeses", "Did it help?", "Not offered", "Who can help now"}
     for line in answer_lines(body):
         for part in [line.upper()] if line in titles else fold(line):
             _print(part, red=line.startswith(("Checks failed.", "The case stopped.")))

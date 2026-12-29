@@ -19,7 +19,7 @@ def check_again(found: Open, live: str, settings: Settings, now: datetime) -> No
     fix = found.fix
     if fix.shop != settings.name_of_practice_shop:
         raise Refused("This fix is for another shop")
-    must_be_tested(fix)
+    must_be_tested(fix, found.decisions)
     yeses = standing(found.decisions, found.number, fix.fingerprint, now)
     if not (yeses.first and yeses.second):
         raise Refused(yeses.why)
@@ -36,5 +36,5 @@ def _made_again(fix: Fix, shop: Path) -> None:
         diff = work.diff(fix.for_version, files)
     if files != fix.result or hide(diff, LONGEST_TEXT).strip() != fix.diff.strip():
         raise Refused("The change that you saw isn't what git makes of this fix now")
-    if fingerprint(fix.kind, diff, fix.for_version, fix.shop, fix.before, fix.after) != fix.fingerprint:
+    if fingerprint(fix.kind, diff, fix.for_version, fix.shop, fix.before, fix.after, fix.undoes) != fix.fingerprint:
         raise Refused("The fix has another fingerprint now")

@@ -112,4 +112,5 @@ def test_only_the_two_clicks_can_reach_the_key():
             continue
         for node in ast.walk(ast.parse(file.read_text())):
             names = [f"{node.module}.{one.name}" for one in node.names] if isinstance(node, ast.ImportFrom) else [one.name for one in node.names] if isinstance(node, ast.Import) else []
-            assert not any(one.startswith("aisre.shop") and not one.startswith("aisre.shop.customers") for one in names), name
+            # customers and minutes only count. Neither can change the shop
+            assert not any(one.startswith("aisre.shop") and not one.startswith(("aisre.shop.customers", "aisre.shop.minutes")) for one in names), name

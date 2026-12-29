@@ -223,7 +223,7 @@ class GoesBack(Form):
 
 class Fix(Form):
     """One exact change to the shop, tried on a copy. Nobody has carried it out."""
-    kind: Literal["go back", "undo one change", "switch off"]
+    kind: Literal["go back", "undo one change", "switch off", "undo the fix"]
     target: Text
     diff: Text  # the exact change, line by line
     for_version: Text  # the version it's made for
@@ -235,6 +235,7 @@ class Fix(Form):
     after: Tested
     rush: bool  # whether it took a rush of customers to see the failure
     fingerprint: Text
+    undoes: Text | None = None  # added in step 12: the number of the fix that this one takes back
 
 
 class Decision(Form):
@@ -262,3 +263,27 @@ class Tried(Form):
     call: list[Text] = []  # who to call if no fix helps
     at: AwareDatetime
     seconds: float = Field(ge=0)
+
+
+class Counted(Form):
+    """One whole minute after a change, as real customers saw it. 0 checkouts: nobody counted it."""
+    at: AwareDatetime
+    checkouts: int = Field(ge=0)
+    failed: int = Field(ge=0)
+    middle_ms: int | None = None
+    emails: int = Field(0, ge=0)
+    emails_failed: int = Field(0, ge=0)
+    good: bool
+
+
+class Recovery(Form):
+    """Did a change help? As long as nobody knows, there's no answer. Only one with an answer is saved."""
+    fix: Text | None = None  # the number of the change
+    since: AwareDatetime  # when it was made
+    version: Text
+    normal_ms: int | None
+    minutes: list[Counted]
+    good: int = Field(ge=0)  # good minutes in a row
+    answer: Literal["fixed", "not fixed", "too few to tell"] | None
+    why: Text | None
+    at: AwareDatetime

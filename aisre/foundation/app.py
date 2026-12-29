@@ -21,7 +21,8 @@ from aisre.intake.worker import Work, Worker
 from aisre.lab.lab import Room
 from aisre.lab.room import in_a_room
 from aisre.lab.worker import Lab
-from aisre.shop.client import live_version
+from aisre.recovery.watch import Recoveries
+from aisre.shop.client import live_version, look
 from aisre.shop.watch import Watch
 from aisre.timeline.saved import Saved
 from aisre.timeline.store import DatabaseDown, Store
@@ -50,12 +51,15 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.watch = Watch(store, app.state.worker, settings)
             app.state.lab = Lab(store, settings, room)
             app.state.approvals = Approvals(store, settings, partial(live_version, settings))
+            app.state.recoveries = Recoveries(store, settings, partial(look, settings))
             dispatcher = Dispatcher(store, settings)
             if settings.practice_shop is not None:
                 app.state.watch.start()
                 app.state.lab.start()
                 dispatcher.start()
+                app.state.recoveries.start()
             yield
+            app.state.recoveries.close()
             dispatcher.close()
             app.state.lab.close()
             app.state.watch.close()
