@@ -18,7 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Judged, Receipt, Report, State, Step, Tried
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Decision, Form, Judged, Receipt, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
@@ -313,13 +313,34 @@ class Store:
 
     def fix(self, case: int) -> Tried | None:
         """What the lab found out last. None: it hasn't tried yet."""
-        return next(reversed(self._papers(case, "fix", Tried)), None)
+        return next(reversed(self.fixes(case)), None)
+
+    def fixes(self, case: int) -> list[Tried]:
+        return self._papers(case, "fix", Tried)
+
+    def add_decision(self, case: int, decision: Decision) -> None:
+        with self._changing() as db:
+            self._add_paper(db, case, "decision", decision)
+
+    def decisions(self, case: int) -> list[Decision]:
+        """Every yes and no, and what the Dispatcher did, in their order."""
+        return self._papers(case, "decision", Decision)
+
+    def with_something_to_do(self) -> list[int]:
+        """Cases whose last word is a second yes, or a change that nobody knows the end of. Also from before a restart."""
+        with self._database() as db:
+            rows = db.execute("""select case_number from papers p where kind = 'decision' and form->>'what' in ('second yes', 'sent', 'unknown')
+                                 and not exists (select from papers later where later.case_number = p.case_number and later.kind = 'decision' and later.number > p.number) order by 1""")
+            return [row["case_number"] for row in rows]
 
     def without_a_fix(self) -> list[Case]:
-        """Cases of our practice shop that found their cause, and that the lab hasn't tried yet."""
+        """Cases of our practice shop that found their cause, and that the lab hasn't tried yet. Or whose last fix got a no."""
         with self._database() as db:
             rows = db.execute(CASE.format("""where c.state = 'cause found' and c.alarm->>'incident' >= 'INC-900'
-                                             and not exists (select from papers where case_number = c.number and kind = 'fix')"""))
+                                             and not exists (select from papers p where case_number = c.number and kind = 'fix'
+                                                             and number = (select max(number) from papers where case_number = c.number and kind = 'fix')
+                                                             and not exists (select from papers where case_number = c.number and kind = 'decision' and form->>'what' = 'no'
+                                                                             and form->>'fingerprint' = p.form->'fix'->>'fingerprint'))"""))
             return [Case.model_validate(row) for row in rows]
 
     def judged(self, case: int) -> list[Judged]:

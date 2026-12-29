@@ -71,6 +71,25 @@ class Workshop:
         self.git("update-index", "--cacheinfo", f"100644,{blob},{SETTINGS}")
         return self.name("write-tree")
 
+    def _in_history(self, live: str, target: str) -> str:
+        if not re.fullmatch(r"[0-9a-f]{40}", target):
+            raise Refused("That isn't the full name of a version")
+        try:
+            self.git("merge-base", "--is-ancestor", target, live)
+        except Refused:
+            raise Refused(f"Version {target[:8]} isn't in the history of {live[:8]}") from None
+        return target
+
+    def fixed(self, live: str, kind: str, target: str) -> str:
+        """The files after a fix, put together fresh from its kind and its target."""
+        if kind == "go back":
+            return self.files_of(self._in_history(live, target))
+        if kind == "undo one change":
+            return self.undo(live, self._in_history(live, target))
+        if kind == "switch off":
+            return self.switch_off(live, target)
+        raise Refused("There's no such kind of fix")
+
     def diff(self, live: str, files: str) -> str:
         return self.git("diff", "--no-renames", "--no-ext-diff", "--no-color", "--full-index", live, files).decode(errors="replace")
 

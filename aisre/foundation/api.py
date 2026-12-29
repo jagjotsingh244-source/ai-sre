@@ -3,14 +3,16 @@
 import json
 import re
 from collections.abc import Callable
-from typing import Annotated, Any, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 
+from aisre.approvals.approvals import WrongCode
 from aisre.dashboard.doors import needs_passcode, read_up_to
 from aisre.foundation.cases import open_desk
-from aisre.foundation.forms import Alarm, Case, Receipt
+from aisre.foundation.forms import Alarm, Case, Form, Receipt
 from aisre.foundation.privacy import hide
 from aisre.foundation.refused import Refused
 from aisre.gateway.money import spent, warning
@@ -81,7 +83,7 @@ def read_a_case(name: str, request: Request, found: Found = Depends(known)) -> d
     if isinstance(shelf, Saved):
         return {**whole(shelf, case.number), "recorded": shelf.recorded(name)}
     tried = shelf.fix(case.number)
-    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case)}
+    return {**whole(shelf, case.number), "fix": tried and in_words(tried), "lab": None if tried else request.app.state.lab.doing(case), "approval": _approval(request, case)}
 
 
 @router.get("/saved")
@@ -158,6 +160,64 @@ def how_the_practice_shop_is_doing(request: Request) -> dict:
         except DatabaseDown:
             pass
     return {**seen, "case": case and {"number": case.number, "state": case.state}}
+
+
+# The two yeses
+
+class SaidYes(Form):
+    """One click is one yes. There's no way to send two."""
+    yes: Literal[1, 2]
+    code: str
+    fingerprint: str
+    version: str | None = None  # what the last look showed
+
+
+class SaidNo(Form):
+    fingerprint: str
+
+
+def _approval(request: Request, case: Case) -> dict | None:
+    said = request.app.state.approvals.status(case.number)
+    if said and said["stage"] == "no" and (doing := request.app.state.lab.doing(case)):
+        return said | {"says": [f"{doing}. Nothing was changed."]}
+    return said
+
+
+def own_case(found: Found = Depends(known)) -> Case:
+    if isinstance(found.shelf, Saved):
+        raise HTTPException(404, "A saved case can't be repaired")
+    return found.case
+
+
+async def _sent(request: Request) -> bytes:
+    return await read_up_to(request, 2000) or b""
+
+
+def _read[F: Form](form: type[F], sent: bytes) -> F:
+    try:
+        return form.model_validate_json(sent, strict=True)
+    except ValidationError:  # its text would show the code
+        raise HTTPException(422, "This can't be read") from None
+
+
+@router.get("/cases/{name}/approval")
+def how_the_yeses_stand(request: Request, case: Case = Depends(own_case)) -> dict | None:
+    return _approval(request, case)
+
+
+@router.post("/cases/{name}/yes", dependencies=[Depends(needs_passcode)])
+def say_yes(request: Request, case: Case = Depends(own_case), sent: bytes = Depends(_sent)) -> dict:
+    said = _read(SaidYes, sent)
+    try:
+        return _clicked(lambda: request.app.state.approvals.yes(case.number, said.yes, said.code, said.fingerprint, said.version or ""))
+    except WrongCode as wrong:
+        raise HTTPException(403, str(wrong)) from None
+
+
+@router.post("/cases/{name}/no", dependencies=[Depends(needs_passcode)])
+def say_no(request: Request, case: Case = Depends(own_case), sent: bytes = Depends(_sent)) -> dict:
+    said = _read(SaidNo, sent)
+    return _clicked(lambda: request.app.state.approvals.no(case.number, said.fingerprint))
 
 
 def _clicked(click: Callable[[], None]) -> dict:

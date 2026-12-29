@@ -7,6 +7,7 @@ from pathlib import Path
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import PRACTICE_SHOP
 from aisre.shop.failures import FAILURES, GOOD, version_of
+from aisre.shop.fixing import FIXES
 
 COPIES = Path(__file__).parents[2] / "tmp"
 
@@ -34,6 +35,7 @@ def only_ours(folder: Path) -> Path:
 def known_version(shop: Path) -> str:
     """What stands there now. It has to be one of ours: then going back to the good version loses nothing."""
     now = git(shop, "rev-parse", "HEAD")
-    if now != GOOD and now not in {version_of(shop, name) for name in FAILURES}:
+    ours = {GOOD, *git(shop, "for-each-ref", "--format=%(objectname)", FIXES).split()}
+    if now not in ours and now not in {version_of(shop, name) for name in FAILURES}:
         raise Refused(f"The practice shop stands at {now[:8]}. That isn't the good version, and none of the three failures")
     return now

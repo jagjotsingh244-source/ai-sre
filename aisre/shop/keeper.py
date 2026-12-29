@@ -1,7 +1,7 @@
 """Keeps our practice shop running: the shop, its card company, its email worker, its customers, its minutes and its alarm.
 
-Only this program changes the practice shop, and only on two clicks: "Break it" and "Put it back". Each click has to bring a key.
-The key is made fresh at every start. The AI and its tools never get it.
+Only this program changes the practice shop. Two clicks may ask for it, "Break it" and "Put it back", and the Dispatcher after two yeses.
+The clicks have one key and the Dispatcher another. Both are made fresh at every start. The AI and its tools never get one.
 """
 
 import json
@@ -27,10 +27,12 @@ from aisre.foundation.refused import Refused
 from aisre.intake.records import OUR_RECORDS
 from aisre.shop.customers import Crowd
 from aisre.shop.failures import FAILURES, GOOD, version_of
+from aisre.shop.fixing import fixed_version, known_fixes, note
 from aisre.shop.folder import git, known_version, only_ours
 from aisre.shop.minutes import COLUMNS, MINUTE, ORDER, Tally, as_line, iso, rings, whole_minute
 
-KEY = "var/run/key"
+KEY = "var/run/key"  # for the two clicks
+FIX_KEY = "var/run/fix-key"  # only the Dispatcher takes this one
 SLOWER = 2  # seconds after a minute ends. Then the last lines of it have arrived
 NORMAL, BUSY = 100, 1500  # customers a minute
 GOOD_MINUTES = 4  # so a case knows what's normal
@@ -53,7 +55,9 @@ class Keeper:
         self._since: datetime | None = None  # the first whole minute of this period
         self._alarm: dict | None = None
         self._rang, self._failure, self._broken_at, self._doing, self._trouble = 0, None, None, "", ""
-        self.version, self.key = "", ""
+        self.version, self.key, self.fix_key = "", "", ""
+        self._fixes = known_fixes(self.records)
+        self._fixed: dict[str, str] | None = None
 
     # Start and stop
 
@@ -62,10 +66,11 @@ class Keeper:
         shutil.rmtree(self._run, ignore_errors=True)  # its own database and list, from last time
         self._run.mkdir(parents=True)
         self.records.mkdir(parents=True, exist_ok=True)
-        self.key = secrets.token_urlsafe(32)
-        key = self.shop / KEY
-        key.touch(0o600)
-        key.write_text(self.key)
+        self.key, self.fix_key = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+        for name, one in ((KEY, self.key), (FIX_KEY, self.fix_key)):
+            key = self.shop / name
+            key.touch(0o600)
+            key.write_text(one)
         self._start("the card company", "tools/fake_processor.py", "--port", str(self.port + 1), "--latency-ms", "400")
         self._put_live(GOOD)
         self._new_period(whole_minute(datetime.now(UTC)) + MINUTE)
@@ -215,8 +220,9 @@ class Keeper:
 
     # The two clicks
 
-    def allowed(self, key: str) -> bool:
-        return bool(self.key) and secrets.compare_digest(key.encode(), self.key.encode())
+    def allowed(self, key: str, a_fix: bool = False) -> bool:
+        right = self.fix_key if a_fix else self.key
+        return bool(right) and secrets.compare_digest(key.encode(), right.encode())
 
     def why_not(self) -> str | None:
         """Why nothing can be broken right now."""
@@ -224,6 +230,8 @@ class Keeper:
             return self._doing
         if self._failure:
             return "One failure at a time. Put the good version back first"
+        if self._fixed:
+            return "A fix is in place. Put the good version back first, then a new stretch begins"
         if self._alarm:
             return "The alarm rings, and nobody broke anything here. Put the good version back first"
         if (missing := GOOD_MINUTES - self._good_minutes()) > 0:
@@ -244,10 +252,42 @@ class Keeper:
         with self._lock:
             if self._doing and not self._doing.startswith("More customers"):
                 raise Refused(self._doing)
-            if self._failure is None and self._alarm is None:
+            if self._failure is None and self._alarm is None and self._fixed is None:
                 raise Refused("The good version is live already")
             self._doing = "The good version is being put back"
         threading.Thread(target=self._back, daemon=True, name="puts it back").start()
+
+    # The one change after two yeses
+
+    def fix(self, order: dict[str, Any]) -> dict[str, str]:
+        """It answers once it's done. The customers stay as they are, so everybody can see whether it helped."""
+        fields = ("number", "kind", "target", "version", "result")
+        if not all(isinstance(order.get(field), str) for field in fields) or not re.fullmatch(r"[0-9]+-[0-9]+-[0-9a-f]{8}", order["number"]):
+            raise Refused("This isn't a whole fix")
+        number = order["number"]
+        with self._lock:
+            if number in self._fixes:
+                if (version := self._fixes[number]) is None:
+                    raise Refused(f"This change began once and never finished. The shop runs version {self.version[:8]}")
+                return {"done": "was done already", "version": version}
+            if self._doing:
+                raise Refused(f"{self._doing}. Nothing was changed")
+            if self.version != order["version"]:
+                raise Refused(f"The shop runs version {self.version[:8]}, and this fix is for {order['version'][:8]}. Nothing was changed")
+            version = fixed_version(self.shop, order)
+            self._doing = "A fix is being put in"
+            try:
+                note(self.records, number, None)  # before it changes anything
+                self._deploy(version, by=f"AI SRE, fix {number}")
+                note(self.records, number, version)
+                self._fixes[number] = version
+            except Exception as error:
+                self._fixes[number] = None
+                self._broke_down(error)
+                raise Refused(f"The change began, and then something went wrong. {self._trouble}") from error
+            self._failure, self._doing = None, ""
+            self._fixed = {"number": number, "at": iso(datetime.now(UTC)), "version": version}
+            return {"done": "done", "version": version}
 
     def _break(self, name: str) -> None:
         mine = lambda: self._failure == name and not self._doing.startswith("The good version is being put")
@@ -275,7 +315,7 @@ class Keeper:
                 if self.version != GOOD:
                     self._deploy(GOOD)
                 self._new_period(whole_minute(datetime.now(UTC)) + MINUTE)
-                self._failure = self._broken_at = None
+                self._failure = self._broken_at = self._fixed = None
                 self._doing = ""
         except Exception as error:
             self._broke_down(error)
@@ -283,7 +323,7 @@ class Keeper:
     def _broke_down(self, error: Exception) -> None:
         self._trouble, self._doing = str(error) if isinstance(error, Refused) else f"Something went wrong: {type(error).__name__}", ""
 
-    def _deploy(self, version: str) -> None:
+    def _deploy(self, version: str, by: str | None = None) -> None:
         old = self.version
         author, _, message = git(self.shop, "show", "-s", "--format=%an%n%s", version).partition("\n")
         self._put_live(version)
@@ -291,7 +331,7 @@ class Keeper:
         changed = [{"key": key, "from": before, "to": after} for key, before, after in self._settings_between(old, version)]
         with self._writing:
             self._append("deploys.jsonl", json.dumps({
-                "deploy_id": f"dep-{at:%Y%m%d-%H%M}", "ts": iso(at), "service": "pinecart-web", "environment": "practice", "sha": version, "previous_sha": old, "deployed_by": author, "author": author,
+                "deploy_id": f"dep-{at:%Y%m%d-%H%M}", "ts": iso(at), "service": "pinecart-web", "environment": "practice", "sha": version, "previous_sha": old, "deployed_by": by or author, "author": author,
                 "message": message, "commits": [{"sha": version, "author": author, "message": message}], "config_diff": changed, "migrations_run": []}))
 
     def _settings_between(self, old: str, new: str) -> list[tuple[str, Any, Any]]:
@@ -311,7 +351,7 @@ class Keeper:
             at, end = datetime.fromisoformat(first), datetime.fromisoformat(minutes[-1]["minute"])
             minutes = [known.get(iso(at + place * MINUTE), {"minute": iso(at + place * MINUTE)}) for place in range(int((end - at) / MINUTE) + 1)][-SHOWN:]
         broken = [name for name, one in self._running.items() if one.poll() is not None]
-        return {"version": self.version, "good_version": GOOD, "good": self.version == GOOD, "failure": self._failure, "broken_at": self._broken_at, "doing": self._doing or None, "why_not": self.why_not(),
+        return {"version": self.version, "good_version": GOOD, "good": self.version == GOOD, "failure": self._failure, "broken_at": self._broken_at, "fixed": self._fixed, "fixes": dict(self._fixes), "doing": self._doing or None, "why_not": self.why_not(),
                 "trouble": self._trouble or (f"{' and '.join(broken)} stopped by itself" if broken else None), "minutes": minutes, "alarm": alarm, "rang": rang}
 
 

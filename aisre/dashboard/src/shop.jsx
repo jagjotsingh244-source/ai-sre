@@ -76,7 +76,7 @@ export function ShopPage({ signedIn, onSignedOut }) {
 
   const head = <div className="page-head"><h1>Break the shop</h1><p>This is our own copy of the shop, with made-up customers. Nobody needs it, so you can break it and watch the agent.{!signedIn && <> You need the <a href="#/passcode">passcode</a> for that.</>}</p></div>
   if (!shop) return <div className="wrap">{head}<div className="sheet"><div className="empty" role="status">Loading</div></div></div>
-  const { on, failure } = shop, marks = !on ? [] : [shop.broken_at && { at: shop.broken_at, text: 'Broken' }, shop.alarm && { at: shop.alarm.received_at, text: 'Alarm' }].filter(Boolean)
+  const { on, failure } = shop, marks = !on ? [] : [shop.broken_at && { at: shop.broken_at, text: 'Broken' }, shop.alarm && { at: shop.alarm.received_at, text: 'Alarm' }, shop.fixed && { at: shop.fixed.at, text: 'Fix' }].filter(Boolean)
   const canBreak = on && signedIn && !shop.why_not && !busy
   return (
     <div className="wrap">{head}
@@ -92,7 +92,7 @@ export function ShopPage({ signedIn, onSignedOut }) {
                   ? <button className="button" disabled={!signedIn || busy || /back/.test(shop.doing ?? '')} onClick={() => click('/api/shop/back')}>Put it back</button>
                   : <button className="button" disabled={!canBreak} aria-label={`Break it: ${one.title}`} onClick={() => click(`/api/shop/break/${one.name}`)}>Break it</button>}
               </li>))}</ul>
-            {on && !failure && shop.alarm && signedIn && <p><button className="button" disabled={busy} onClick={() => click('/api/shop/back')}>Put the good version back</button></p>}
+            {on && !failure && (shop.alarm || shop.fixed) && signedIn && <p><button className="button" disabled={busy} onClick={() => click('/api/shop/back')}>Put the good version back</button></p>}
             {on && shop.why_not && <p className="small" role="status">{shop.why_not}.</p>}
             {problem && <p className="error-text" role="alert">{problem}</p>}
           </section>

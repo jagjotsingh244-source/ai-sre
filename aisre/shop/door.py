@@ -1,4 +1,4 @@
-"""The practice shop's own door, only for this Mac. Everybody here may look. Breaking it and putting it back needs the key."""
+"""The practice shop's own door, only for this Mac. Everybody here may look. Breaking it and putting it back needs one key, a fix needs the Dispatcher's."""
 
 import json
 import threading
@@ -27,7 +27,7 @@ def open_door(keeper: "Keeper", port: int) -> ThreadingHTTPServer:
             self._answer(200, keeper.state()) if self.path == "/state" else self._answer(404, {"detail": "There's nothing here"})
 
         def do_POST(self) -> None:
-            if not keeper.allowed(self.headers.get("X-Shop-Key", "")):
+            if not keeper.allowed(self.headers.get("X-Shop-Key", ""), a_fix=self.path == "/fix"):
                 return self._answer(401, {"detail": "This needs the practice shop's key"})
             try:
                 length = int(self.headers.get("Content-Length") or 0)
@@ -36,6 +36,8 @@ def open_door(keeper: "Keeper", port: int) -> ThreadingHTTPServer:
                     keeper.break_it(str(sent.get("failure")))
                 elif self.path == "/back":
                     keeper.put_back()
+                elif self.path == "/fix":
+                    return self._answer(200, keeper.fix(sent))
                 else:
                     return self._answer(404, {"detail": "There's nothing here"})
             except Refused as no:

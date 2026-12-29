@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,21 @@ class Settings(BaseSettings):
     passcode: SecretStr = Field(min_length=12, max_length=200)
     database_url: SecretStr = Field(min_length=1)
 
+    # The owner's own code for the two yeses. Without it nobody can say yes, and nothing can be repaired
+    approval_code: SecretStr | None = Field(None, min_length=8, max_length=200)
+
+    @field_validator("approval_code", mode="before")
+    @classmethod
+    def _not_filled_in_yet(cls, code: object) -> object:
+        return code or None
+
+    @field_validator("approval_code")
+    @classmethod
+    def _its_own_code(cls, code: SecretStr | None, others: ValidationInfo) -> SecretStr | None:
+        if code and code == others.data.get("passcode"):
+            raise ValueError("it can't be the same as the passcode")
+        return code
+
     # The practice records and the shop. The app only ever reads them
     incidents_folder: Path = ENVIRONMENT / "incidents"
     shop_folder: Path = ENVIRONMENT / "shop"
@@ -38,6 +53,11 @@ class Settings(BaseSettings):
     practice_shop: Path | None = None
     practice_shop_door: str = "http://127.0.0.1:8070"
     look_at_shop_every: float = 2  # seconds
+
+    # The two yeses
+    approver: str = "The owner"
+    yes_minutes: int = 30
+    seconds_between_yeses: int = 60
 
     # The fix lab: a throwaway copy of the shop in a container
     lab_image: str = "python:3.12-slim"
@@ -100,6 +120,10 @@ class Settings(BaseSettings):
     # One answer from a tool
     minutes_before: int = 30
     lines_per_answer: int = 30
+
+    @property
+    def name_of_practice_shop(self) -> str | None:
+        return self.practice_shop and f"our practice shop, {self.practice_shop.name}"
 
 
 def load_settings(env_file: str | None = ".env") -> Settings:
