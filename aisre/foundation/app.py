@@ -44,7 +44,7 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
 
     @asynccontextmanager
     async def running(app: FastAPI) -> AsyncIterator[None]:
-        with Store(settings.database_url.get_secret_value(), database_wait) as store:
+        with Store(settings.database_url.get_secret_value(), database_wait, settings.server) as store:
             app.state.store = store
             app.state.worker = Worker(store, work, settings.cases_at_once) if work else _way(store, settings, send)
             app.state.worker.start()

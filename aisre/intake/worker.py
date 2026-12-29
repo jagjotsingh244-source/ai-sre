@@ -79,4 +79,5 @@ class Worker:
         except Exception as error:
             # Only the kind of error: its text could hold a customer's data.
             logging.getLogger(__name__).error("Case %s stopped: %s", case.number, type(error).__name__)
+            self._store.stop_for_a_fault(case.number, error)
             return "stopped"

@@ -44,6 +44,9 @@ alter table papers add constraint papers_kind_check check (kind in ('receipt', '
 -- When a case that waits for the AI tries again.
 alter table cases add column if not exists wake_at timestamptz;
 
+-- Step 13: the server that got the alarm. Only that one works on it. Cases from before have no name, and nobody takes them.
+alter table cases add column if not exists server text;
+
 -- Questions that are out right now, with the most they can cost. The real cost replaces them. After a crash they're still here.
 create table if not exists open_questions (
     number       bigint generated always as identity primary key,

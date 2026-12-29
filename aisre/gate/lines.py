@@ -125,17 +125,22 @@ def judge(new: dict[str, Text], settings: Settings, seconds: float, door: Door) 
 
 
 class Gate:
-    """For one case. What was clearly judged once is never asked again."""
+    """For one case. What was clearly judged once is never asked again. A no that nobody gave is asked once more in each part of the case:
+    the judge has a door with money of its own."""
 
     def __init__(self, desk: Receipts, store: Store, settings: Settings) -> None:
         self._case, self._settings = desk.case, settings
         self._texts = texts_of(desk)
         self._judged = {alike(one.text): one for one in store.judged(desk.case) if one.model}  # without a clear answer it's asked once more
+        self._asked: dict[Door, set[str]] = {}  # what each part of the case has asked already
 
     def clean(self, text: str, seconds: float, door: Door) -> str:
         """The question, without anything that isn't allowed."""
         there = {kind: one for kind, one in self._texts.items() if any(next(_spots(shown, text), None) for shown in one.shown)}
-        self._judged |= judge({kind: one for kind, one in there.items() if kind not in self._judged}, self._settings, min(seconds, 3 * self._settings.gate_seconds), door)
+        asked = self._asked.setdefault(door, set())
+        new = {kind: one for kind, one in there.items() if kind not in self._judged or not (self._judged[kind].model or kind in asked)}
+        asked.update(new)
+        self._judged |= judge(new, self._settings, min(seconds, 3 * self._settings.gate_seconds), door)
         spots = sorted((at, -end, kind) for kind, one in there.items() if not self._judged[kind].allowed for shown in one.shown for at, end in _spots(shown, text))
         parts, done = [], 0
         for at, end, kind in spots:

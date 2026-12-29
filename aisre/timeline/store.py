@@ -20,12 +20,13 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Decision, Form, Judged, Receipt, Recovery, Report, State, Step, Tried
 from aisre.foundation.privacy import hide
+from aisre.foundation.settings import ON_THE_MAC
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
 MADE_FROM = hashlib.sha256(TABLES.encode()).hexdigest()
 
 CASE = """
-    select c.number, c.alarm, c.state, c.created_at, c.frozen_at, c.live_version,
+    select c.number, c.alarm, c.state, c.created_at, c.frozen_at, c.live_version, c.server,
            s.ai_calls + o.ai_calls as ai_calls, s.seconds, s.usd + o.usd as usd
     from cases c,
          lateral (select count(*) filter (where tokens > 0 and kind <> 'judged') as ai_calls, coalesce(sum(seconds), 0) as seconds, coalesce(sum(usd), 0) as usd
@@ -63,7 +64,9 @@ def fingerprint(alarm: Alarm) -> str:
 
 
 class Store:
-    def __init__(self, address: str, wait_seconds: float = 8) -> None:
+    def __init__(self, address: str, wait_seconds: float = 8, server: str = ON_THE_MAC) -> None:
+        """server: the name of whoever opens it. Two servers can share one database, and each works only on its own cases."""
+        self._server = server
         # Neon sleeps after a quiet time and drops its connections. The check notices that and connects again.
         self._pool = ConnectionPool(
             address, min_size=0, max_size=5, timeout=wait_seconds, open=False,
@@ -113,10 +116,10 @@ class Store:
         mark = fingerprint(alarm)
         with self._database() as db:
             added = db.execute(
-                """insert into cases (fingerprint, alarm) select %(mark)s, %(alarm)s
+                """insert into cases (fingerprint, alarm, server) select %(mark)s, %(alarm)s, %(server)s
                    where not exists (select from cases where fingerprint = %(mark)s)  -- so no case number is wasted
                    on conflict (fingerprint) do nothing""",  # and this holds when two arrive together
-                {"mark": mark, "alarm": _form(alarm)}).rowcount
+                {"mark": mark, "alarm": _form(alarm), "server": self._server}).rowcount
             row = db.execute(CASE.format("where c.fingerprint = %s"), [mark]).fetchone()
         return Case.model_validate(row), added == 1
 
@@ -145,33 +148,33 @@ class Store:
             db.execute("update cases set frozen_at = %s, live_version = %s where number = %s", [frozen_at, live_version, number])
 
     def take_next(self, now: datetime | None = None) -> Case | None:
-        """The most urgent waiting case, which is now being worked on. Equal ones in the order they came. A case that waits for the AI counts once its time is up.
+        """The most urgent waiting case of this server, which is now being worked on. Equal ones in the order they came. A case that waits for the AI counts once its time is up.
         Two workers never get the same one: the database locks the row, and whoever comes second skips it."""
         with self._changing() as db:
             row = db.execute(
                 """update cases set state = 'working', wake_at = null where number =
-                   (select number from cases where state = 'waiting' or (state = 'waiting for the AI' and wake_at <= coalesce(%s, now()))
+                   (select number from cases where server = %s and (state = 'waiting' or (state = 'waiting for the AI' and wake_at <= coalesce(%s, now())))
                     order by (select min(one->>'severity') from jsonb_array_elements(alarm->'alerts') one), number limit 1 for update skip locked)
-                   returning number""", [now]).fetchone()
+                   returning number""", [self._server, now]).fetchone()
             taken = db.execute(CASE.format("where c.number = %s"), [row["number"]]).fetchone() if row else None
         try:
             return Case.model_validate(taken) if taken else None
         except ValueError:  # it can't be read, so it's not in the way of the others
+            self.add_step(taken["number"], "stopped", 0, text="Stopped, because the saved case can't be read any more. Nothing was measured")
             self.set_state(taken["number"], "stopped")
             raise
 
     def next_wake(self) -> float | None:
         """In how many seconds the next case that waits for the AI tries again. None if there's none."""
         with self._database() as db:
-            left = db.execute("select extract(epoch from min(wake_at) - now()) as left from cases where state = 'waiting for the AI'").fetchone()["left"]
+            left = db.execute("select extract(epoch from min(wake_at) - now()) as left from cases where state = 'waiting for the AI' and server = %s", [self._server]).fetchone()["left"]
         return None if left is None else max(0.0, float(left))
 
     def cut_off(self, goes_on: int = 0, only: int | None = None) -> None:
-        """A case that still says "working" when the server starts was cut off. It never spins forever.
+        """A case of this server that still says "working" when it starts was cut off. It never spins forever. Another server's case may be running right now.
         goes_on: how often a case may go on by itself. 0: it's stopped, and waits for "Try again". only: just this case."""
-        # ponytail: right for one server. With two, a case needs to say who works on it
         with self._changing() as db:
-            for row in db.execute("select number from cases where state = 'working' and (%(only)s::bigint is null or number = %(only)s) for update", {"only": only}).fetchall():
+            for row in db.execute("select number from cases where state = 'working' and server = %(server)s and (%(only)s::bigint is null or number = %(only)s) for update", {"only": only, "server": self._server}).fetchall():
                 number, state = row["number"], "waiting" if goes_on else "stopped"
                 kinds = [one["kind"] for one in db.execute("select kind from steps where case_number = %s order by number", [number])]
                 run = kinds[max((place for place, kind in enumerate(kinds) if kind in (OPENED, AGAIN)), default=0):]
@@ -183,6 +186,8 @@ class Store:
                 elif goes_on and run:
                     self._add_step(db, number, WENT_ON, 0, text=f"Went on at step {len(kinds) + 1} after a restart. The server had stopped. "
                                    + (f"Steps 1 to {len(kinds)} were" if len(kinds) > 1 else "Step 1 was") + " saved, so nothing was measured or paid twice")
+                elif not goes_on:
+                    self._add_step(db, number, "stopped", 0, text="The server went down while it worked on this case, so it stopped. What's measured is saved")
                 db.execute("update cases set state = %s where number = %s", [state, number])
 
     def wait_for_ai(self, case: int, text: str, wake_at: datetime) -> None:
@@ -192,9 +197,13 @@ class Store:
             db.execute("update cases set state = 'waiting for the AI', wake_at = %s where number = %s", [wake_at, case])
 
     def start_again(self, number: int) -> bool:
-        """Puts a stopped case back in line. False if it isn't stopped."""
+        """Puts a stopped case back in line. False if it isn't stopped. Nobody works on it, so whoever got the click takes it over."""
         with self._changing() as db:
-            return db.execute("update cases set state = 'waiting' where number = %s and state = 'stopped'", [number]).rowcount == 1
+            return db.execute("update cases set state = 'waiting', server = %s where number = %s and state = 'stopped'", [self._server, number]).rowcount == 1
+
+    def stop_for_a_fault(self, number: int, error: Exception) -> None:
+        """Whatever nobody thought of. Only the kind of fault is said: its own text could hold a customer's data."""
+        self.add_step(number, "stopped", 0, text=f"Stopped because of a fault in our own code ({type(error).__name__}). So there's no answer. Everything that was measured is saved")
 
     # Steps
 

@@ -81,6 +81,7 @@ class Case(Form):
     created_at: AwareDatetime
     frozen_at: AwareDatetime | None = None
     live_version: Text | None = None
+    server: Text | None = None  # added in step 13: which server works on it
     # What it used up so far. Added up from its steps.
     ai_calls: int = Field(0, ge=0)
     seconds: float = Field(0, ge=0)
