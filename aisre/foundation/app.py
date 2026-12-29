@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from aisre.approvals.approvals import Approvals
 from aisre.dashboard import doors
+from aisre.dispatcher.dispatcher import Dispatcher
 from aisre.foundation import api
 from aisre.foundation.cases import work_on
 from aisre.foundation.settings import Settings, load_settings
@@ -49,10 +50,13 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
             app.state.watch = Watch(store, app.state.worker, settings)
             app.state.lab = Lab(store, settings, room)
             app.state.approvals = Approvals(store, settings, partial(live_version, settings))
+            dispatcher = Dispatcher(store, settings)
             if settings.practice_shop is not None:
                 app.state.watch.start()
                 app.state.lab.start()
+                dispatcher.start()
             yield
+            dispatcher.close()
             app.state.lab.close()
             app.state.watch.close()
             app.state.worker.close()

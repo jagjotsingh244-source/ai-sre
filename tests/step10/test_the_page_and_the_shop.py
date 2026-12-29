@@ -108,7 +108,7 @@ def test_only_the_two_clicks_can_reach_the_key():
     root, may = Path(aisre.__file__).parent, {"foundation/api.py", "foundation/app.py"}
     for file in root.rglob("*.py"):
         name = file.relative_to(root).as_posix()
-        if name in may or name.startswith("shop/"):
+        if name in may or name.startswith(("shop/", "dispatcher/")):  # step 11: the Dispatcher has a key of its own
             continue
         for node in ast.walk(ast.parse(file.read_text())):
             names = [f"{node.module}.{one.name}" for one in node.names] if isinstance(node, ast.ImportFrom) else [one.name for one in node.names] if isinstance(node, ast.Import) else []

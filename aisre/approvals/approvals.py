@@ -138,6 +138,7 @@ class Approvals:
         fix, now, own = found.fix, self._clock(), found.own()
         stands = standing(found.decisions, found.number, fix.fingerprint, now)
         last, live, look, says, ask = own[-1] if own else None, None, None, [], None
+        stopped = [f"{last.why}. Both yeses are gone."] if last and last.what == "refused" else []
         if last and last.what == "no":
             stage, title, says = "no", "You said no", ["The lab looks for another way. Nothing was changed."]
         elif last and last.what in ENDED:
@@ -151,10 +152,10 @@ class Approvals:
                 self._possible(fix)
                 live = self._live_version()
             except Refused as no:
-                stage, title, says = "closed", "Nobody can say yes right now", [f"{no}."]
+                stage, title, says = "closed", "Nobody can say yes right now", [*stopped, f"{no}."]
             else:
                 if live != fix.for_version:
-                    stage, title, says = "void", self._other_version(fix, live), ["Nothing was changed by this fix."]
+                    stage, title, says = "void", self._other_version(fix, live), stopped or ["Nothing was changed by this fix."]
                 elif stands.first:
                     stage, title, ask = "second", "2. Do it now?", 2
                     look = [f"Our practice shop runs version {live[:8]} right now.", f"{_after(fix)}. Nothing else changes.", f"To undo it: {fix.how_to_undo}"]
@@ -162,8 +163,8 @@ class Approvals:
                 else:
                     stage, title, ask = "first", "1. Is it the right fix?", 1
                     says = [f"A yes counts for this exact fix only, and lasts {self._settings.yes_minutes} minutes."]
-                    if last and last.what == "refused":
-                        title, says = "The Dispatcher refused, and changed nothing", [f"{last.why}. Both yeses are gone.", *says]
+                    if stopped:
+                        title, says = "The Dispatcher stopped", [*stopped, *says]
                     elif found.decisions and not own and found.decisions[-1].what != "no":
                         title = "The fix changed, so the old yeses don't count any more"
                     elif last:

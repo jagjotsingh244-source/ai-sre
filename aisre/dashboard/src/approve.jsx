@@ -48,7 +48,7 @@ export function Approve({ number, first, signedIn, onSignedOut, onOther }) {
         {now.cause && <p><b>The cause:</b> {now.cause}</p>}
         {now.warnings.length > 0 && <div className="banner amber"><b>Mind this before you say yes</b><ul className="dots">{now.warnings.map(one => <li key={one}>{one}</li>)}</ul></div>}
       </>}
-      {now.signed.map((one, i) => <p key={i} className={`signed${one.counts ? '' : ' void'}`}><span>{one.what}, {one.who}</span><small>{one.at}</small></p>)}
+      {now.signed.map((one, i) => <p key={i} className={`signed${one.counts ? '' : ' void'}`}><span>{one.what}, {one.who}</span><small>{one.at}{!one.counts && ', void'}</small></p>)}
       <div role="status"><h3>{now.title}</h3>
         {now.look && <ul className="dots">{now.look.map(one => <li key={one}>{one}</li>)}</ul>}
         {now.says.map(one => <p key={one} className="small">{one}</p>)}</div>
@@ -59,7 +59,7 @@ export function Approve({ number, first, signedIn, onSignedOut, onOther }) {
           <p><button className="button" disabled={busy || !code || now.wait > 0}>{YES[now.ask]}</button> <button type="button" className="button stop" disabled={busy} onClick={() => send('no', { fingerprint: now.fingerprint })}>No</button></p>
           {now.wait > 0 && <p className="small">Opens in {now.wait} seconds, so you have time for this last look.</p>}
         </form>
-        : <p className="small">Only the owner can say yes or no.</p>)}
+        : <p className="small" data-only-page>Only the owner can say yes or no.</p>)}
       <p className="small mono">{now.code}</p>
       {problem && <p className="error-text" role="alert">{problem}</p>}
     </section>
