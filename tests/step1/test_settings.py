@@ -60,5 +60,5 @@ def test_the_limits_are_the_ones_in_the_spec():
     assert (s.ai_calls_per_case, s.picked_tests_per_case) == (15, 10)
     assert (s.usd_per_case, s.usd_for_project) == (0.25, 20)
     assert (s.usd_already_spent, s.usd_warn_at) == (4.12, 15)
-    assert (s.minutes_before, s.lines_per_answer, s.cases_at_once) == (30, 30, 1)
+    assert (s.minutes_before, s.lines_per_answer, s.cases_at_once) == (30, 30, 2)
     assert (s.ai_model, s.ai_thinking) == ("gemini-4-hydrogen", "medium")

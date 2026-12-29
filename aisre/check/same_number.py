@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from aisre.foundation.forms import Receipt
+from aisre.foundation.refused import Refused
 from aisre.receipts.make import Receipts
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")  # "12 may have failed" is no date
@@ -120,13 +121,15 @@ class SameNumber:
     """Measures each receipt again, but only once for all the sentences that use it. The files are opened again once for all of them."""
 
     def __init__(self, desk: Receipts, receipts: list[Receipt]) -> None:
-        self._desk, self._receipts, self._again = desk, {one.number: one for one in receipts}, {}
-        self._opened = desk.opened_again()
+        self._receipts = {one.number: one for one in receipts}
+        self.not_done: str | None = None  # why it couldn't be measured again. That's not a no, but it's no yes either
+        try:
+            self._again = desk.all_again(receipts, desk.settings.tool_seconds)
+        except Refused as no:
+            self._again, self.not_done = {}, f"Measuring the receipts again didn't work: {no}"
 
     def same(self, number: int) -> bool:
-        if number not in self._again:
-            self._again[number] = self._desk.again(self._receipts[number], self._opened)
-        return self._again[number] == "same"
+        return self.not_done is not None or self._again[number] == "same"
 
     def problem(self, text: str, named: list[int]) -> str | None:
         changed = [f"R{number}" for number in named if not self.same(number)]

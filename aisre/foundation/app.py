@@ -28,7 +28,7 @@ def create_app(settings: Settings | None = None, work: Work | None = None, datab
     async def running(app: FastAPI) -> AsyncIterator[None]:
         with Store(settings.database_url.get_secret_value(), database_wait) as store:
             app.state.store = store
-            app.state.worker = Worker(store, work or partial(work_on, settings=settings))
+            app.state.worker = Worker(store, work or partial(work_on, settings=settings), settings.cases_at_once)
             app.state.worker.start()
             yield
             app.state.worker.close()

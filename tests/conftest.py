@@ -15,7 +15,7 @@ PASSCODE = "a-long-test-passcode"
 
 @pytest.fixture
 def settings(database):
-    return Settings(_env_file=None, passcode=PASSCODE, database_url=database)
+    return Settings(_env_file=None, passcode=PASSCODE, database_url=database, tool_seconds=None, ai_waits_minutes=())  # the tests of step 9 switch both on
 
 
 @pytest.fixture(autouse=True)

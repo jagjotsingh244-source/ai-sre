@@ -1,6 +1,7 @@
 """Warn the reader: the linked guide can't be used, a line tried to give orders, or nobody is left to approve a fix. Plain code."""
 
 import re
+from collections.abc import Set
 from datetime import date
 from typing import Any, NamedTuple
 
@@ -48,10 +49,10 @@ def nobody_to_approve(team: dict[str, Any], blamed: Blamed, day: date) -> str | 
     return None
 
 
-def warnings(desk: Receipts, team: dict[str, Any], blamed: list[Blamed], action: FirstAction) -> list[str]:
-    """blamed: the changes to take back, if the answer can be trusted."""
+def warnings(desk: Receipts, team: dict[str, Any], blamed: list[Blamed], action: FirstAction, hidden: Set[str] = frozenset()) -> list[str]:
+    """blamed: the changes to take back, if the answer can be trusted. hidden: where the gate hid a text. The report counts those, and they open with a click."""
     found = _guides(desk)
-    found += [f"A text in {one.where} tries to give orders to whoever reads it: \"{one.text[:MOST_QUOTED]}\". It was only read as data, and nobody followed it" for one in orders(desk)]
+    found += [f"A text in {one.where} tries to give orders to whoever reads it: \"{one.text[:MOST_QUOTED]}\". It was only read as data, and nobody followed it" for one in orders(desk) if one.where.partition(",")[0] not in hidden]
     if action.kind in CHANGES_SOMETHING:
         found += [why for one in blamed if (why := nobody_to_approve(team, one, desk.frozen_at.date()))]
     return list(dict.fromkeys(found))

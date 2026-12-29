@@ -22,6 +22,7 @@ from aisre.foundation.records import FILES, Row, read_rows
 from aisre.foundation.refused import Refused
 from aisre.foundation.settings import Settings
 from aisre.receipts.normal import Start, bad_minutes, find_start, shares, too_late
+from aisre.run.own_process import in_own_process
 from aisre.tools.follow import follow_request, good_one
 from aisre.tools.gaps import find_gaps, missing_minutes
 from aisre.tools.groups import BY, compare_groups
@@ -88,6 +89,19 @@ class Receipts:
         lines = list(dict.fromkeys(row["line"] for row in answer.rows if "line" in row))
         return dict(tool=tool, sources=answer.sources, fields=answer.fields, value=value, normal=normal, file=answer.file,
                     lines=lines, data_from=answer.data_from, data_to=answer.data_to, notes=notes)
+
+    def measure_apart(self, question: str, tool: str, asked: dict[str, Any], seconds: float) -> Receipt:
+        """In a process of its own, which is stopped after that many seconds."""
+        receipt = in_own_process(seconds, _measure_there, self._opened_with, dict(case=self.case, run=self.run, first_number=self._next), question, tool, asked)
+        self._next += 1
+        return receipt
+
+    def all_again(self, receipts: list[Receipt], seconds: float | None) -> dict[int, Again]:
+        """Many receipts in one go. The files are opened again once for all of them. None: right here, without a limit."""
+        if seconds is None:
+            opened = self.opened_again()
+            return {one.number: self.again(one, opened) for one in receipts}
+        return in_own_process(seconds, _again_there, self._opened_with, self.case, receipts)
 
     def measure(self, question: str, tool: str, **asked: Any) -> Receipt:
         receipt = Receipt(number=self._next, case=self.case, run=self.run, question=question, asked=asked,
@@ -226,6 +240,14 @@ class Receipts:
         gaps = [span for span in spans({minute for missing in found for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
         gone = bad & {minute for span in gaps for minute in minutes_between(*span)}
         return len(gone), len(bad), ", ".join(span_text(*span) for span in gaps)
+
+
+def _measure_there(opened_with: tuple, more: dict[str, int], question: str, tool: str, asked: dict[str, Any]) -> Receipt:
+    return Receipts(*opened_with, **more).measure(question, tool, **asked)
+
+
+def _again_there(opened_with: tuple, case: int, receipts: list[Receipt]) -> dict[int, Again]:
+    return Receipts(*opened_with, case=case).all_again(receipts, None)
 
 
 def _measured(receipt: Receipt) -> dict:

@@ -56,7 +56,7 @@ def check_all(verdict: Verdict, desk: Receipts, receipts: list[Receipt], steps: 
     same = SameNumber(desk, receipts)
     checked = check(verdict, receipts, steps, desk.case, desk.run, same.problem)
     crossed_out, names_a_cause = list(checked.crossed_out), not cant_tell(verdict)
-    checks = [CheckResult(name=REAL, ending="failed" if crossed_out else "passed", why=f"{crossed_out[0].text}: {crossed_out[0].why}"[:LONGEST_TEXT] if crossed_out else None)]
+    checks = [CheckResult(name=REAL, ending="failed" if crossed_out else "couldn't be done" if same.not_done else "passed", why=f"{crossed_out[0].text}: {crossed_out[0].why}"[:LONGEST_TEXT] if crossed_out else same.not_done)]
     by_number, claims, unsure = {one.number: one for one in receipts}, {}, []
     for part, said in checked.claims.items():
         claims[part] = []

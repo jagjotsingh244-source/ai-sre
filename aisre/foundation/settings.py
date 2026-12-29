@@ -38,13 +38,15 @@ class Settings(BaseSettings):
     ai_model: str = "gemini-4-hydrogen"
     ai_thinking: str = "medium"
     ai_less_thinking: str = "low"  # for the judge of a storm, and after an answer that was cut off. On INC-008 medium used up all 8,000 tokens and wrote nothing
-    ai_models: dict[str, str] = {}  # another model for one job, such as {"judge": "..."}. It needs a price below
+    ai_models: dict[str, str] = {"gate": "gemini-3.5-flash-lite"}  # another model for one job, such as {"judge": "..."}. It needs a price below
     k_service: str | None = None  # Cloud Run sets this. So it's there on the live server, and nowhere else
 
     # One case
     case_seconds: int = 180
     investigate_seconds: int = 120
-    cases_at_once: int = 1
+    cases_at_once: int = 2
+    restarts_per_case: int = 3  # a case that brings the server down again and again is stopped
+    tool_seconds: float | None = 10  # then the tool's process is really stopped. None: the tools run inside the server, without a limit
     picked_tests_per_case: int = 10
     # Kept back from the investigation, so there's always a judge: two full answers, and one more call if one is broken. On INC-003 two cost $0.101
     judge_calls: int = 3
@@ -54,8 +56,18 @@ class Settings(BaseSettings):
     ai_call_seconds: int = 80
     ai_tries: int = 3
     ai_waits_seconds: tuple[int, ...] = (2, 4)
+    ai_waits_minutes: tuple[float, ...] = (1, 3, 10)  # still down after that? Then the case itself waits, with one try each time
     ai_calls_per_case: int = 15
     ai_longest_answer: int = 8000  # tokens, with its thinking. The longest in chat A had 6,409
+
+    # The gate. A small AI sees one kind of line and nothing else. One takes it 1.9 seconds
+    gate_at_once: int = 10
+    gate_seconds: int = 20
+    gate_longest_answer: int = 1000  # tokens
+
+    # The crash-proof run. With an address, Temporal takes care of a case after a crash. Without one, a crashed case waits for "Try again", as online
+    temporal_address: str | None = None
+    temporal_queue: str = "cases"
 
     # Money, in dollars
     usd_per_case: float = 0.25
@@ -64,7 +76,7 @@ class Settings(BaseSettings):
     usd_spent_outside: float = 7.46  # real test runs since then that no database knows. Steps 4 and 5: five of INC-010. Step 6: two each of INC-003, 004 and 010. Step 7: INC-008 four times, INC-013 once, then all nine twice. Step 8: the simple rival on INC-001, and the exam twice. The breaks before V2: eight cases and 98 single lines
     usd_warn_at: float = 15
     # For a million tokens: new ones in, repeated ones in, and out
-    usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5)}
+    usd_per_million_tokens: dict[str, tuple[float, float, float]] = {"gemini-4-hydrogen": (1.5, 0.075, 7.5), "gemini-3.5-flash-lite": (0.3, 0.3, 2.5)}
 
     # What an alarm may name: the six parts of the shop, the database, the load balancer and the machines
     known_services: frozenset[str] = frozenset({

@@ -36,9 +36,9 @@ def test_a_case_saves_its_clock_its_steps_and_five_receipts(store, settings):
     number = run(store, settings=settings)
     case, steps, receipts = store.case(number), store.steps(number), store.receipts(number)
     assert (case.frozen_at, case.live_version[:8], case.state) == (at("2026-11-12 14:09"), "c6611ad5", "stopped")
-    assert [step.kind for step in steps] == ["case opened"] + ["measured"] * 5 + ["no answer", "stopped"]
+    assert [step.kind for step in steps] == ["case opened"] + ["measured"] * 5 + ["judged", "no answer", "stopped"]
     assert "14:09" in steps[0].text and "c6611ad5" in steps[0].text
-    assert [step.receipt for step in steps] == [None, 1, 2, 3, 4, 5, None, None]
+    assert [step.receipt for step in steps] == [None, 1, 2, 3, 4, 5, None, None, None]
     assert [(receipt.number, receipt.case, receipt.run) for receipt in receipts] == [(n, number, 1) for n in range(1, 6)]
     assert receipts[1].value == "978 of 2,418 requests failed"
     assert case.seconds > 0 and (case.ai_calls, case.usd) == (0, 0)
@@ -63,7 +63,7 @@ def test_started_again_it_only_measures_what_is_left(store, settings, monkeypatc
     assert run(store, settings=settings) == number
     after = store.steps(number)
     assert after[:len(before)] == before
-    assert [step.kind for step in after[len(before):]] == ["started again", "measured", "no answer", "stopped"]
+    assert [step.kind for step in after[len(before):]] == ["started again", "measured", "judged", "no answer", "stopped"]
     assert [(receipt.number, receipt.run) for receipt in store.receipts(number)] == [(1, 1), (2, 1), (3, 1), (4, 1), (5, 2)]
 
 

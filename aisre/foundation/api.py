@@ -16,7 +16,7 @@ from aisre.gateway.money import spent, warning
 from aisre.intake.check import AlarmRefused, check_alarm
 from aisre.proof.scores import scores
 from aisre.receipts.make import Receipts
-from aisre.timeline.live import Shelf, live
+from aisre.timeline.live import GOING_ON, Shelf, live
 from aisre.timeline.live import replay as play_again
 from aisre.timeline.saved import Saved
 
@@ -126,7 +126,7 @@ def measure_a_receipt_again(one: Receipt = Depends(known_receipt), desk: Receipt
 def watch_a_case(found: Found = Depends(known), after: Annotated[int, Query(ge=0)] = 0, replay: bool = False) -> StreamingResponse:
     """after: the last step the page already has. It gets the missed ones first, then the live ones. replay: a finished case once more, step by step."""
     case, shelf = found
-    play = play_again if replay and case.state not in ("waiting", "working") else live
+    play = play_again if replay and case.state not in GOING_ON else live
     # no-transform and the second one: nobody on the way may collect the steps and send them in one go
     return StreamingResponse(play(shelf, case.number, after), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})

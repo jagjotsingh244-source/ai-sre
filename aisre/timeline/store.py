@@ -7,29 +7,44 @@ Steps, receipts, causes and reports can only be added. The database itself refus
 import hashlib
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any, NamedTuple
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool, PoolTimeout
 
-from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Receipt, Report, State, Step
+from aisre.foundation.forms import LONGEST_TEXT, Alarm, Case, Cause, Form, Judged, Receipt, Report, State, Step
 from aisre.foundation.privacy import hide
 
 TABLES = (Path(__file__).parent / "tables.sql").read_text()
+MADE_FROM = hashlib.sha256(TABLES.encode()).hexdigest()
 
 CASE = """
     select c.number, c.alarm, c.state, c.created_at, c.frozen_at, c.live_version,
-           count(s.number) filter (where s.tokens > 0) as ai_calls,
-           coalesce(sum(s.seconds), 0) as seconds, coalesce(sum(s.usd), 0) as usd
-    from cases c left join steps s on s.case_number = c.number {} group by c.number order by c.number desc"""
+           s.ai_calls + o.ai_calls as ai_calls, s.seconds, s.usd + o.usd as usd
+    from cases c,
+         lateral (select count(*) filter (where tokens > 0 and kind <> 'judged') as ai_calls, coalesce(sum(seconds), 0) as seconds, coalesce(sum(usd), 0) as usd
+                  from steps where case_number = c.number) s,
+         lateral (select count(*) filter (where not small) as ai_calls, coalesce(sum(usd), 0) as usd
+                  from open_questions where case_number = c.number) o {} order by c.number desc"""
 
 
 STEP = 'case_number as "case", number, kind, at, seconds, tokens, usd, text, receipt'
+
+
+# Steps that say how the case itself is doing
+OPENED, AGAIN, WAITS, WENT_ON, JUDGED = "case opened", "started again", "waiting for the AI", "went on", "judged"
+
+
+class Answered(NamedTuple):
+    """What the AI filled in, and the step that saved it."""
+    step: int
+    form: dict[str, Any]
 
 
 class DatabaseDown(Exception):
@@ -73,7 +88,11 @@ class Store:
                 with self._making_tables:
                     if not self._tables_ready:
                         connection.execute("select pg_advisory_xact_lock(1)")  # one server at a time
-                        connection.execute(TABLES)
+                        # Only if they changed. Else a second server would lock tables that the first one is working with
+                        made = connection.execute("select obj_description(to_regclass('cases')) as mark").fetchone()["mark"]
+                        if made != MADE_FROM:
+                            connection.execute(TABLES)
+                            connection.execute(f"comment on table cases is '{MADE_FROM}'")
                         connection.commit()
                         self._tables_ready = True
                 yield connection
@@ -119,20 +138,52 @@ class Store:
         with self._changing() as db:
             db.execute("update cases set frozen_at = %s, live_version = %s where number = %s", [frozen_at, live_version, number])
 
-    def take_next(self) -> Case | None:
-        """The oldest waiting case, which is now being worked on."""
+    def take_next(self, now: datetime | None = None) -> Case | None:
+        """The most urgent waiting case, which is now being worked on. Equal ones in the order they came. A case that waits for the AI counts once its time is up.
+        Two workers never get the same one: the database locks the row, and whoever comes second skips it."""
         with self._changing() as db:
             row = db.execute(
-                """update cases set state = 'working' where number =
-                   (select number from cases where state = 'waiting' order by number limit 1 for update skip locked)
-                   returning number""").fetchone()
-        return self.case(row["number"]) if row else None
+                """update cases set state = 'working', wake_at = null where number =
+                   (select number from cases where state = 'waiting' or (state = 'waiting for the AI' and wake_at <= coalesce(%s, now()))
+                    order by (select min(one->>'severity') from jsonb_array_elements(alarm->'alerts') one), number limit 1 for update skip locked)
+                   returning number""", [now]).fetchone()
+            taken = db.execute(CASE.format("where c.number = %s"), [row["number"]]).fetchone() if row else None
+        try:
+            return Case.model_validate(taken) if taken else None
+        except ValueError:  # it can't be read, so it's not in the way of the others
+            self.set_state(taken["number"], "stopped")
+            raise
 
-    def stop_cut_off(self) -> None:
-        """A case that still says "working" when the server starts was cut off. It never spins forever."""
+    def next_wake(self) -> float | None:
+        """In how many seconds the next case that waits for the AI tries again. None if there's none."""
+        with self._database() as db:
+            left = db.execute("select extract(epoch from min(wake_at) - now()) as left from cases where state = 'waiting for the AI'").fetchone()["left"]
+        return None if left is None else max(0.0, float(left))
+
+    def cut_off(self, goes_on: int = 0, only: int | None = None) -> None:
+        """A case that still says "working" when the server starts was cut off. It never spins forever.
+        goes_on: how often a case may go on by itself. 0: it's stopped, and waits for "Try again". only: just this case."""
         # ponytail: right for one server. With two, a case needs to say who works on it
         with self._changing() as db:
-            db.execute("update cases set state = 'stopped' where state = 'working'")
+            for row in db.execute("select number from cases where state = 'working' and (%(only)s::bigint is null or number = %(only)s) for update", {"only": only}).fetchall():
+                number, state = row["number"], "waiting" if goes_on else "stopped"
+                kinds = [one["kind"] for one in db.execute("select kind from steps where case_number = %s order by number", [number])]
+                run = kinds[max((place for place, kind in enumerate(kinds) if kind in (OPENED, AGAIN)), default=0):]
+                if goes_on and run and run[-1] == "stopped":  # it had already ended
+                    state = "stopped"
+                elif goes_on and run and run.count(WENT_ON) >= goes_on:
+                    self._add_step(db, number, "stopped", 0, text=f"The server went down {goes_on + 1} times while it worked on this case, so it doesn't go on by itself. What's measured is saved")
+                    state = "stopped"
+                elif goes_on and run:
+                    self._add_step(db, number, WENT_ON, 0, text=f"Went on at step {len(kinds) + 1} after a restart. The server had stopped. "
+                                   + (f"Steps 1 to {len(kinds)} were" if len(kinds) > 1 else "Step 1 was") + " saved, so nothing was measured or paid twice")
+                db.execute("update cases set state = %s where number = %s", [state, number])
+
+    def wait_for_ai(self, case: int, text: str, wake_at: datetime) -> None:
+        """The case sleeps, and its place is free for another one."""
+        with self._changing() as db:
+            self._add_step(db, case, WAITS, 0, text=text)
+            db.execute("update cases set state = 'waiting for the AI', wake_at = %s where number = %s", [wake_at, case])
 
     def start_again(self, number: int) -> bool:
         """Puts a stopped case back in line. False if it isn't stopped."""
@@ -141,9 +192,46 @@ class Store:
 
     # Steps
 
-    def add_step(self, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0, text: str | None = None) -> Step:
+    def add_step(self, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0, text: str | None = None, *,
+                 closes: int | None = None, answer: tuple[str, Form] | None = None, judged: Iterable[Judged] = ()) -> Step:
+        """closes: the open question that this step answers, so its real cost replaces the most it could cost.
+        answer: the job, and what the AI filled in. judged: what the gate decided. All of it is saved together, or nothing."""
         with self._changing() as db:
-            return self._add_step(db, case, kind, seconds, tokens, usd, text)
+            step = self._add_step(db, case, kind, seconds, tokens, usd, text)
+            if closes is not None:
+                db.execute("delete from open_questions where number = %s", [closes])
+            if answer:
+                form = hide({"job": answer[0], "form": answer[1].model_dump(mode="json")}, LONGEST_TEXT)
+                db.execute("insert into papers values (%s, 'answer', %s, %s)", [case, step.number, Jsonb(form)])
+            for one in judged:
+                self._add_paper(db, case, "judged", one)
+            return step
+
+    # Questions to the AI. Each one is counted before it's asked, so a crash can't lose what it cost
+
+    def open_question(self, case: int, tokens: int, usd: float, small: bool = False) -> int:
+        with self._changing() as db:
+            return db.execute("insert into open_questions (case_number, tokens, usd, small) values (%s, %s, %s, %s) returning number", [case, tokens, usd, small]).fetchone()["number"]
+
+    def close_left_over(self, case: int) -> None:
+        """Questions that were out when the server went down. Nobody will ever get their answers."""
+        with self._changing() as db:
+            for one in db.execute("delete from open_questions where case_number = %s returning tokens, usd, small", [case]).fetchall():
+                self._add_step(db, case, JUDGED if one["small"] else "no answer", 0, one["tokens"], one["usd"],
+                               text="The server stopped in the middle of a question. It may still cost something, so the most it could cost is counted")
+
+    def answers(self, case: int, job: str) -> list[Answered]:
+        """What the AI already answered in this case, in its order."""
+        with self._database() as db:
+            rows = db.execute("select number, form from papers where case_number = %s and kind = 'answer' and form->>'job' = %s order by number", [case, job])
+            return [Answered(row["number"], row["form"]["form"]) for row in rows]
+
+    def spent(self) -> tuple[float, float]:
+        """In dollars: today, in UTC, and all together. With the questions that are out right now."""
+        with self._database() as db:
+            row = db.execute("""select coalesce(sum(usd) filter (where (at at time zone 'UTC')::date = (now() at time zone 'UTC')::date), 0) as today, coalesce(sum(usd), 0) as whole
+                                from (select at, usd from steps union all select at, usd from open_questions) used""").fetchone()
+        return row["today"], row["whole"]
 
     @staticmethod
     def _add_step(db: psycopg.Connection, case: int, kind: str, seconds: float, tokens: int = 0, usd: float = 0,
@@ -184,12 +272,25 @@ class Store:
     def add_report(self, case: int, report: Report) -> None:
         self._add_next(case, "report", report)
 
+    def finish(self, case: int, causes: Iterable[Cause], report: Report, state: State) -> None:
+        """The answer and the end of the case, together. So a crash never leaves half an answer, or two."""
+        with self._changing() as db:
+            for cause in causes:
+                self._add_paper(db, case, "cause", cause)
+            self._add_paper(db, case, "report", report)
+            self._add_step(db, case, "report ready", 0, text="Report ready")
+            db.execute("update cases set state = %s where number = %s", [state, case])
+
     def _add_next(self, case: int, kind: str, form: Form) -> None:
         with self._database() as db:
-            db.execute(
-                """insert into papers select %(case)s, %(kind)s, coalesce(max(number), 0) + 1, %(form)s
-                   from papers where case_number = %(case)s and kind = %(kind)s""",
-                {"case": case, "kind": kind, "form": _form(form)})
+            self._add_paper(db, case, kind, form)
+
+    @staticmethod
+    def _add_paper(db: psycopg.Connection, case: int, kind: str, form: Form) -> None:
+        db.execute(
+            """insert into papers select %(case)s, %(kind)s, coalesce(max(number), 0) + 1, %(form)s
+               from papers where case_number = %(case)s and kind = %(kind)s""",
+            {"case": case, "kind": kind, "form": _form(form)})
 
     def receipts(self, case: int) -> list[Receipt]:
         return self._papers(case, "receipt", Receipt)
@@ -199,6 +300,10 @@ class Store:
 
     def reports(self, case: int) -> list[Report]:
         return self._papers(case, "report", Report)
+
+    def judged(self, case: int) -> list[Judged]:
+        """Every text the gate looked at. If it looked at one twice, the last time counts."""
+        return list({(one.where, one.text): one for one in self._papers(case, "judged", Judged)}.values())
 
     def _papers[F: Form](self, case: int, kind: str, form: type[F]) -> list[F]:
         with self._database() as db:

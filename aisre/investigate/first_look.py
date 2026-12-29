@@ -16,11 +16,15 @@ class Measured(NamedTuple):
     seconds: float
 
 
-def measure(receipts: Receipts, question: str, tool: str, asked: dict) -> Measured:
-    """A receipt, or the reason why there is none."""
+def measure(receipts: Receipts, question: str, tool: str, asked: dict, seconds: float | None = None) -> Measured:
+    """A receipt, or the reason why there is none. seconds: what the case has left. No tool gets more than its own limit."""
+    limit = receipts.settings.tool_seconds
     began, receipt, reason = time.monotonic(), None, None
     try:
-        receipt = receipts.measure(question, tool, **asked)
+        if limit is None:
+            receipt = receipts.measure(question, tool, **asked)
+        else:
+            receipt = receipts.measure_apart(question, tool, asked, limit if seconds is None else max(1, min(limit, seconds)))
     except Refused as no:
         reason = str(no)
     except Exception as error:

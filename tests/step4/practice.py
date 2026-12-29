@@ -1,6 +1,6 @@
 """A door with a fake AI behind it, and one whole case that uses it."""
 
-from aisre.foundation.cases import look_into
+from aisre.foundation.cases import OneCase
 from aisre.foundation.forms import Form, Text
 from aisre.gateway.door import Door
 from tests.step2.practice import alarm
@@ -27,13 +27,16 @@ def run(store, settings, ai, name="INC-010"):
     case, _ = store.add_case(alarm(name))
     if case.state == "stopped":
         assert store.start_again(case.number)
-    look_into(store.take_next(), store, settings, ai)
+    one = OneCase(store.take_next(), store, settings, ai)
+    while not one.investigated and one.next() is None:
+        pass
     store.set_state(case.number, "stopped")
     return case.number
 
 
 def kinds(store, number=1):
-    return [step.kind for step in store.steps(number)]
+    """Without the gate, which has its own tests in step 9."""
+    return [step.kind for step in store.steps(number) if step.kind != "judged"]
 
 
 def pick(tool="search_logs", **more):
