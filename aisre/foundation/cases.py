@@ -104,6 +104,8 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
     limit = next((step.text.partition(". The AI picked")[0] for step in steps if step.kind == INVESTIGATED and step.text.startswith("Stopped at a limit")), None)
     if limit:
         not_checked.append(limit)
+    if desk.no_code:
+        not_checked.append(f"{desk.no_code}. So no change could be checked, and none is blamed")
     door = Door(case.number, store, settings, send or gemini(settings))
     failed = []
 
@@ -150,7 +152,7 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
             else f"All {len(verdict.causes) + sum(map(len, outcome.claims.values()))} causes and claims hold: their receipts are real and gave the same numbers again"))
         return verdict, outcome, side
 
-    if desk.unseen()[0]:  # then a receipt shows the whole gap, not only the part in the bad minutes
+    if (desk.unseen() or [0])[0]:  # then a receipt shows the whole gap, not only the part in the bad minutes
         ask("Is anything missing in all the records?", "find_gaps", service=desk.start.service if desk.start else desk.services[0], start=desk.records.first.isoformat(), end=desk.records.last.isoformat())
     verdict, outcome, side = one_try()
     if outcome.crossed_out or (outcome.missing and not cant_tell(verdict)):
@@ -169,6 +171,6 @@ def judge(case: Case, ready: Ready, store: Store, settings: Settings, send: Send
     report = write(verdict, outcome.claims, outcome.crossed_out, outcome.missing, sure, outcome.blamed, side, [*not_checked, *outcome.not_checked, *left_out(desk, side)],
                    case.alarm, desk.frozen_at.date(), team, settings.known_services, separate)
     blamed = [outcome.blamed] if outcome.blamed and sure and not outcome.crossed_out else []
-    store.add_report(case.number, report.model_copy(update={"warnings": warnings(desk, team, blamed, report.first_action)}))
+    store.add_report(case.number, report.model_copy(update={"checks": outcome.checks, "warnings": warnings(desk, team, blamed, report.first_action)}))
     store.add_step(case.number, "report ready", seconds=0, text="Report ready")
     return outcome.state

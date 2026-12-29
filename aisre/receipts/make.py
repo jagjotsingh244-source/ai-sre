@@ -203,15 +203,26 @@ class Receipts:
         alarms = [alert.started_at for alert in self.alarm.alerts if alert.service in names]
         return min(alarms or [line.at for line in lines if line.row["level"] != "info"], default=None)
 
-    def unseen(self) -> tuple[int, int, str]:
+    def first_named(self, name: str) -> datetime | None:
+        """When a warning or an error of somebody else first named this place, such as "db-1 isn't responding"."""
+        named = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])", re.I)
+        return min((line.at for line in self.log_lines() if line.row["level"] != "info" and named.search(line.row["msg"])), default=None)
+
+    @property
+    def no_code(self) -> str | None:
+        """Why no code can be read in this case, or None if it can."""
+        return self.shop.missing
+
+    def unseen(self) -> tuple[int, int, str] | None:
         """In how many of the bad minutes something is missing, how many bad minutes there are, and the whole gaps they're part of.
-        Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it."""
+        Without a start nobody knows which ones were bad. Then every minute since the alarm counts, also if the records stop before it.
+        None: a whole file is gone, so nobody can count them."""
         try:
             first, last = self.records.first, max(self.records.last, self.records.trouble)
             bad = set(bad_minutes(self.records, self.start) if self.start else minutes_between(self.records.trouble, last))
             found = [missing_minutes(self.records, service, first, last) for service in ([self.start.service] if self.start else self.services)]
-        except Refused:  # a whole file is gone. The receipts say so
-            return 0, 0, ""
+        except Refused:
+            return None
         gaps = [span for span in spans({minute for missing in found for minutes in missing.values() for minute in minutes}) if bad & set(minutes_between(*span))]
         gone = bad & {minute for span in gaps for minute in minutes_between(*span)}
         return len(gone), len(bad), ", ".join(span_text(*span) for span in gaps)

@@ -1,0 +1,37 @@
+[
+ {
+  "text": "{\"favourite\": null, \"tests\": [{\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"cron\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"cloud-events\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"words\": \"web-2\", \"service\": \"checkout\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": null, \"tests\": [{\"tool\": \"compare_groups\", \"could_show\": \"What chat C's case looked for\", \"by\": \"machine\", \"end\": \"2026-10-28T09:13:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"catalog\", \"groups_of\": \"requests\"}, {\"tool\": \"read_number\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"number\": \"requests\", \"service\": \"catalog\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"postgres\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": \"Hardware failure of db-1 at 09:14 caused database connection errors across services until db-2 was promoted and DNS updated at 09:17:31, separate from the P4 disk space warning on web-2.\", \"tests\": [{\"tool\": \"read_number\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:40:00+00:00\", \"start\": \"2026-10-28T09:11:00+00:00\", \"number\": \"errors\", \"service\": \"catalog\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"group_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:40:00+00:00\", \"start\": \"2026-10-28T09:18:00+00:00\", \"service\": \"catalog\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"read_guide\", \"could_show\": \"What chat C's case looked for\", \"guide\": \"observability.md\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": \"Hardware failure of db-1 at 09:14:19 caused database connection errors across auth, cart, catalog, and checkout until db-2 was promoted and DNS switched at 09:17:31, separate from the P4 disk space warning on web-2.\", \"tests\": [], \"done\": true, \"sink_test\": 13}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"causes\": [{\"sentence\": \"The primary database machine db-1 failed hardware health checks and stopped, so the shop could not connect to the database until traffic switched to db-2.\", \"family\": \"dependency down\", \"change\": null, \"receipts_for\": [3, 7, 11, 12], \"receipts_against\": [], \"link_only_in_code\": null, \"separate\": false, \"alarms\": [], \"fault_in\": \"db-1\", \"explained\": []}], \"tie\": false, \"noticed\": [{\"text\": \"Customers could not use the shop normally because database-backed requests failed.\", \"receipts\": [3, 12]}], \"happened\": [{\"text\": \"At 09:12:40 and 09:13:10, postgres reported replication lag because the WAL sender on db-1 was not responding.\", \"receipts\": [11]}, {\"text\": \"At 09:14:19, a maintenance event recorded that host db-1 failed hardware health checks and the instance stopped.\", \"receipts\": [7]}, {\"text\": \"At 09:15:02, postgres received a promote request and was ready to accept connections at 09:15:04.\", \"receipts\": [11]}, {\"text\": \"At 09:17:31, DNS for db-primary.internal.pinecart.example was updated to point to db-2.\", \"receipts\": [7]}], \"how_bad\": [{\"text\": \"In catalog, 552 of 5,256 requests failed between 09:11 and 09:40, with 107 errors at 09:14, 169 at 09:15, 162 at 09:16, and 114 at 09:17.\", \"receipts\": [12]}, {\"text\": \"From 09:18 to 09:40, there were 0 errors in catalog and no error lines in any log source.\", \"receipts\": [12, 13]}], \"how_we_know\": [{\"text\": \"Of 1,271 errors, 1,107 said OperationalError: could not connect to server: Connection refused for host db-primary.internal.pinecart.example port 5432.\", \"receipts\": [3]}, {\"text\": \"Cart logged 162 errors saying OperationalError: server closed the connection unexpectedly at 09:14:22.\", \"receipts\": [3]}], \"not_the_cause\": [{\"text\": \"No new version was deployed before 09:13.\", \"receipts\": [4]}], \"not_checked\": [], \"action\": \"call someone\", \"switch\": null, \"vendor\": null, \"fault_in\": \"db-1\", \"wrong_charges\": false}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ }
+]

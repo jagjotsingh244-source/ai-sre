@@ -14,7 +14,7 @@ class Problem(NamedTuple):
 
 def problems(verdict: Verdict, alarm: Alarm) -> list[Problem]:
     """The first cause, and each one that the judge calls separate. A single cause that names no alarms stands for all of them."""
-    found = [Problem(place, list(dict.fromkeys(idea.alarms)), idea.fault_in or (verdict.fault_in if place == 0 else None))
+    found = [Problem(place, list(dict.fromkeys(idea.alarms)), idea.fault_in or (verdict.fault_in or verdict.vendor if place == 0 else None))
              for place, idea in enumerate(verdict.causes) if place == 0 or idea.separate]
     if len(found) == 1 and not found[0].alarms:
         return [found[0]._replace(alarms=list(range(1, len(alarm.alerts) + 1)))]

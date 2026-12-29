@@ -31,4 +31,5 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
-addopts = "-n 6"  # six processes, each with its own throwaway Postgres. One alone takes over 2 minutes
+addopts = "-n 6 -m 'not real'"  # six processes, each with its own throwaway Postgres. One alone takes over 2 minutes
+markers = ["real: asks the real AI and costs money. Left out unless you ask for it with -m real"]

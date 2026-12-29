@@ -153,6 +153,13 @@ class CrossedOut(Form):
     why: Text
 
 
+class CheckResult(Form):
+    """One check of the answer, and how it ended. Only "passed" and "doesn't fit this case" are good enough for "proven"."""
+    name: Text
+    ending: Literal["passed", "failed", "couldn't be done", "doesn't fit this case"]
+    why: Text | None = None
+
+
 class Report(Form):
     noticed: list[Claim]
     happened: list[Claim]
@@ -167,6 +174,7 @@ class Report(Form):
     # Added in step 6
     missing: list[Text] = []  # why there isn't enough proof. If something is in here, it can't tell
     side_by_side: list[NextTo] = []
+    checks: list[CheckResult] = []  # added in step 9
 
 
 class Step(Form):

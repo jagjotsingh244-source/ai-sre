@@ -1,0 +1,30 @@
+[
+ {
+  "text": "{\"favourite\": \"Hardware failure on db-1 stopped the primary database instance at 09:14:19, causing connection errors to db-primary across services.\", \"tests\": [{\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"postgres\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"cloud-events\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"read_number\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:47:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"number\": \"cpu_pct\", \"service\": \"db-1\", \"would_sink\": \"What would prove the favourite wrong\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": \"Hardware failure on db-1 stopped the primary database instance at 09:14:19, causing connection errors to db-primary until db-2 was promoted and DNS updated at 09:17:31.\", \"tests\": [{\"tool\": \"read_number\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:40:00+00:00\", \"start\": \"2026-10-28T09:12:00+00:00\", \"number\": \"errors\", \"service\": \"checkout\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:40:00+00:00\", \"level\": \"error\", \"start\": \"2026-10-28T09:18:00+00:00\", \"service\": \"checkout\", \"would_sink\": \"What would prove the favourite wrong\"}, {\"tool\": \"search_logs\", \"could_show\": \"What chat C's case looked for\", \"end\": \"2026-10-28T09:40:00+00:00\", \"start\": \"2026-10-28T08:35:00+00:00\", \"service\": \"db-1\"}], \"done\": false, \"sink_test\": null}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"favourite\": \"Hardware failure on db-1 caused the host to stop at 09:14:19, breaking connections to db-primary across services until db-2 was promoted and DNS updated to db-2 at 09:17:31.\", \"tests\": [], \"done\": true, \"sink_test\": 10}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ },
+ {
+  "text": "{\"causes\": [{\"sentence\": \"The primary database machine db-1 failed hardware health checks and stopped, so the shop could not reach the database until backup machine db-2 took over and the address updated.\", \"family\": \"dependency down\", \"change\": null, \"receipts_for\": [1, 2, 3, 6, 7, 9, 10, 11], \"receipts_against\": [], \"link_only_in_code\": null, \"separate\": false, \"alarms\": [], \"fault_in\": \"db-1\", \"explained\": []}], \"tie\": false, \"noticed\": [{\"text\": \"246 of 2,113 checkout requests failed, so customers could not finish checking out.\", \"receipts\": [9]}], \"happened\": [{\"text\": \"At 09:12:40 and 09:13:10, the database log warned that the replication sender on db-1 was not responding, with lag reaching 12.4 s and then 38.2 s (replication is copying data to a backup machine so it stays up to date).\", \"receipts\": [6]}, {\"text\": \"At 09:14:19, cloud-events reported a hardware health check failure on host db-1 and stopped the machine.\", \"receipts\": [7]}, {\"text\": \"At 09:14:22, checkout and cart requests began failing because the database server closed connections unexpectedly.\", \"receipts\": [1, 3]}, {\"text\": \"At 09:15:02, the backup database received a promote request to take over as the primary database, and it was ready to accept connections at 09:15:04.\", \"receipts\": [6]}, {\"text\": \"At 09:17:31, DNS (the address book that turns a server name into a machine address) updated db-primary.internal.pinecart.example to point to db-2 (10.0.2.15).\", \"receipts\": [7]}], \"how_bad\": [{\"text\": \"From 08:35 to 09:12, 0 of 2,515 checkout requests failed.\", \"receipts\": [1, 9]}, {\"text\": \"From 09:14 to 09:17, 246 checkout requests failed: 43 at 09:14, 77 at 09:15, 82 at 09:16, and 44 at 09:17.\", \"receipts\": [9]}, {\"text\": \"Errors also hit auth (157 errors), cart (314 errors), and catalog (552 errors) between 09:14 and 09:47.\", \"receipts\": [3]}, {\"text\": \"From 09:18 to 09:40, 0 checkout requests failed and 0 error lines appeared in any source.\", \"receipts\": [9, 10]}], \"how_we_know\": [{\"text\": \"Out of 1,270 errors across the shop, 1,107 said Connection refused for db-primary.internal.pinecart.example on port 5432.\", \"receipts\": [3]}, {\"text\": \"Before the failure, db-1 logged 8 normal database checkpoints between 08:37:47 and 09:12:43, and then stopped logging.\", \"receipts\": [11]}, {\"text\": \"After db-2 took over, postgres logged normal checkpoints again between 09:17:49 and 09:37:14.\", \"receipts\": [6]}], \"not_the_cause\": [{\"text\": \"No new version was deployed before the alarm, so a recent code or config change did not cause it.\", \"receipts\": [4]}], \"not_checked\": [], \"action\": \"call someone\", \"switch\": null, \"vendor\": null, \"fault_in\": \"db-1\", \"wrong_charges\": false}",
+  "end": "done",
+  "tokens_in": 5000,
+  "tokens_cached": 0,
+  "tokens_out": 1000
+ }
+]
