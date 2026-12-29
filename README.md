@@ -86,7 +86,6 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 - The sealed exam has no score yet, because the answer key is missing.
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
 - It only learns from what you confirm, and an old case is only found if the same part broke first with the same kind of error.
-- The live page still runs the second version. Learning works on your own computer until the third one is online.
 - 20 test lines are few. The gate got none of its traps wrong in our own tests, but that doesn't mean that nothing ever gets through.
 
 ## Results
