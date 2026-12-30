@@ -139,6 +139,7 @@ Everything else is plain code. No AI opens a case, measures, checks an answer, d
 |---|---|
 | Are the receipts real, and do they give the same numbers again? | R2 is measured once more: still 978 of 2,418 |
 | Does every number, time and version in a sentence stand on the receipts it names? | "978 of 2,418" has to stand on R2 |
+| Do the numbers belong to the minutes and the service next to them? | R2 counted from 14:03 to 14:24. "978 of 2,418 from 14:03 to 14:09" would be crossed out |
 | Was the change live before the trouble? | Live at 14:02:13, first error at 14:03:01 |
 | Can the change reach what fails? | Code follows the way from the failing page to the changed line. Only "no path" clears a change. "Can reach" proves nothing yet |
 | Did the fault come before the alarm? | Matters if several parts ring. A database that died at 09:14 can't have filled a disk at 08:57 |
@@ -147,6 +148,10 @@ Everything else is plain code. No AI opens a case, measures, checks an answer, d
 | Is the first action real? | The version to go back to has to exist |
 
 Each check ends in one of four ways: passed, failed, doesn't fit this case, or couldn't be done. **"Couldn't be done" never counts as passed.**
+
+If something is wrong, the judge hears it in plain words and gets one more try. After that it depends on what's wrong. An invented number, or anything wrong in the sentence of the cause, fails the whole answer. A real number next to the wrong minutes somewhere else in the report costs only that sentence: it's crossed out with the reason, and the cause stands. The cause never rested on it.
+
+Before a sentence falls because of its minutes, plain code measures those minutes itself. "From 14:02 onwards never more than 5 connections" stands on a receipt that ends at 14:15. It's still true, because it stays at 5 until the records end. The first form of this check refused that sentence, and an older test caught it.
 
 If something is wrong, the judge hears what, and gets one more try. Then the case has one of these endings:
 
@@ -308,11 +313,12 @@ Most of these were tried for real, on version 1, 2 and 3. The table is in the [R
 | The first run of the sealed exam answered 0 of 4 | The shop's code for the exam was missing. A mistake in the setup | A second run. The scoreboard says so |
 | The hint saved nothing | The failure was too easy | Nothing. The result stands above |
 | Two small cases of the storm got no answer | One answer of the AI was cut off, another never came, and the 3 minutes were over | Nothing yet |
-| Nine wrong sentences got past the checks | They look up each number and each time, but not if the two belong together | Nothing yet. It's the next thing to repair |
+| Nine wrong sentences got past the checks | They look up each number and each time, but not if the two belong together. And the receipt about the alarms showed only when the trouble began, as if the alarm had rung then | Each number has to fit the minutes and the service next to it, and the receipt says both times. Eight of the nine are found now |
+| Playing back saved answers stopped after three incidents, with "the money is used up" | It counted the money that real runs had spent before, though a playback costs nothing | A playback starts at $0. A real run still stops at the limit |
 
 ## How it's tested
 
-- **1,517 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 89 more for the page.
+- **1,717 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 90 more for the page.
 - **Twenty promises.** Each one is a test of its own, such as "it never blames an innocent change". [All twenty](README.md#what-it-promises).
 - **Nine practice incidents** with the real AI. Every run is kept, the bad ones too: [results.jsonl](aisre/proof/results.jsonl).
 - **The same breaks on every version:** the AI is down or hangs, the server is killed, 20 alarms come at once, a tool gets stuck.
@@ -333,7 +339,11 @@ Does the agent say more true things than one big prompt? Every sentence that sta
 
 **It's a draw.** The agent isn't more truthful. It's easier to check.
 
-**Its nine mistakes are all of one kind:** a real number with the wrong minutes, or under the wrong name. In INC-003 it says that "13 of 977 requests failed between 03:15 and 03:28". But 977 is the number for 03:10 to 03:35. For its own minutes it's 529. The check let it through, because both numbers and both times stand on receipts. Three of the nine have the same source: the receipt about the alarms shows when the trouble behind each one began, and not when the alarm rang.
+**Its nine mistakes are all of one kind:** a real number with the wrong minutes, or under the wrong name. In INC-003 it says that "13 of 977 requests failed between 03:15 and 03:28". But 977 is the number for 03:10 to 03:35. For its own minutes it's 529. The check let it through, because both numbers and both times stand on receipts. Three of the nine have the same source: the receipt about the alarms showed when the trouble behind each one began, and not when the alarm rang.
+
+**What the check finds now:** eight of the nine, and it refuses none of the 123 true sentences. Each of these sentences is a test: [test_every_looked_up_sentence.py](tests/step15/test_every_looked_up_sentence.py). The ninth can't be found this way. In INC-008 the time for one email is called the time for a whole batch. The number and its minutes are real, and no receipt says what the number is not. Three more things it doesn't look at: rounded shares such as "4 in 10", a number next to one single minute, and numbers written as words.
+
+**How far to trust that:** the rule was written with these nine sentences in view. On 259 sentences from later real runs it refused nine, and all nine have the same mistakes as these. But nobody has marked the rest of them, so there's no count of what it missed there. The real AI hasn't seen the new receipt about the alarms yet, because the money for it is nearly used up. So the table above stays as it was measured.
 
 **Of the six that the records don't show,** three are the headline, such as "about 4 in 10 customers". The records count requests, not customers.
 
@@ -348,7 +358,7 @@ For finding the cause, that's just as good here: 8 of 9 practice incidents, in 2
 Nobody can promise that. The checks show that the numbers are real, that the change was live in time and that it can reach what fails. A wrong cause that fits all the evidence would still get through, if the real one left no trace.
 
 **Can it make up a number?**
-A number that stands on none of the named receipts is crossed out. But a real number can end up next to the wrong minutes. That happened in 9 of 138 sentences.
+A number that stands on none of the named receipts is crossed out. A real number can still end up next to the wrong minutes. That happened in 9 of 138 sentences. Now each number has to fit the minutes next to it, and that finds eight of those nine. What a number means can't be checked by plain code: "one email" and "one batch" look the same to it.
 
 **What if a log line lies, or gives orders?**
 The big AI never sees it: the gate hides it. If one got through, it would still be one line of data next to measured receipts, and the cause needs two kinds of records. And whatever the AI believes, it has no tool that changes anything.
@@ -369,7 +379,7 @@ No. It remembers only what the owner confirmed, and only as a hint. The model ne
 Not as it is. The idea carries over, the connections don't. It reads recorded files, so it needs connections to real logs, numbers and deploys. It has one owner, so it needs accounts and a real on-call list. The list of who needs whom would have to come from the company's own systems. And it was only tested on incidents of one small shop.
 
 **What comes next?**
-Three things, in this order. Tie each number to its minutes in the check, because that's where all nine mistakes come from. Then a harder test against the one big prompt, with more records than fit. Then the score of the exam, as soon as the answer key is there.
+Three things, in this order. Run the practice incidents with the real AI once more, to see if tying each number to its minutes makes the answers truer. Then a harder test against the one big prompt, with more records than fit. Then the score of the exam, as soon as the answer key is there. The first two need more money than the project has left.
 
 ## Where to start reading the code
 
