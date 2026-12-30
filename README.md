@@ -286,7 +286,12 @@ git clone shop.bundle environment/shop
 PASSCODE=just-looking-around DATABASE_URL=none uv run python -m aisre.foundation.evidence INC-010 receipts
 ```
 
-**The tests** cost nothing and need no key. They need the shop's code from above, and Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
+**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,516 take about 3 minutes:
+
+```bash
+npm --prefix aisre/dashboard ci
+uv run pytest -q
+```
 
 <details>
 <summary>The app itself, and working on a case with the real AI</summary>
