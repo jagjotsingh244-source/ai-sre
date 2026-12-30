@@ -215,10 +215,10 @@ def judge(case: Case, desk: Receipts, began: float, store: Store, settings: Sett
         """If several services raised an alarm, it can be several problems. The judge needs to see which alarm started when."""
         if len(desk.services) == 1:
             return
-        ask("Which alarms went off, and when?", "list_alarms")
+        ask("Which alarms went off, and when?", "list_alarms", rang=True)
         for service in desk.services:
             if not desk.has_numbers(service):
-                ask(f"What did the alarms of {service} measure?", "read_alarms", service=service)
+                ask(f"What did the alarms of {service} measure?", "read_alarms", service=service, rang=True)
         for service, trouble in desk.earlier_trouble().items():
             if desk.has_numbers(service):  # its errors stand in the logs. Being slow stands only in the numbers
                 ask(f"How slow was {service}, from its own first alarm on?", "read_number", service=service, number="p50_ms", start=trouble.isoformat())
@@ -244,25 +244,30 @@ def judge(case: Case, desk: Receipts, began: float, store: Store, settings: Sett
         checking, named = time.monotonic(), [change for idea in verdict.causes for change in (idea.change, *named_in(idea.sentence, desk)) if change]
         side = side_by_side(desk, store.receipts(case.number), ask, named)
         outcome = check_all(verdict, desk, store.receipts(case.number), store.steps(case.number), side, team)
-        wrong = len(outcome.crossed_out)
+        wrong, fell = len(outcome.crossed_out), len(outcome.struck)
         if saved(CHECKED, answer.step):
             return verdict, outcome, side
         store.add_step(case.number, CHECKED, time.monotonic() - checking, text=(
             f"Checks failed: {wrong} thing{'s' * (wrong != 1)} in the answer can't be trusted. {' '.join(f'{problem}.' for problem in outcome.problems)}" if wrong
-            else f"Not enough proof. {' '.join(f'{problem}.' for problem in outcome.missing)}" if outcome.missing
+            else f"Not enough proof. {' '.join(f'{problem}.' for problem in outcome.problems)}" if outcome.missing
+            else f"{fell} sentence{'s have' if fell != 1 else ' has'} a real number next to the wrong minutes or name. All else holds. {' '.join(f'{problem}.' for problem in outcome.problems)}" if fell
             else f"All {len(verdict.causes) + sum(map(len, outcome.claims.values()))} causes and claims hold: their receipts are real and gave the same numbers again"))
         return verdict, outcome, side
 
     if (desk.unseen() or [0])[0]:  # then a receipt shows the whole gap, not only the part in the bad minutes
         ask("Is anything missing in all the records?", "find_gaps", service=desk.start.service if desk.start else desk.services[0], start=desk.records.first.isoformat(), end=desk.records.last.isoformat())
     verdict, outcome, side = one_try()
-    if outcome.crossed_out or (outcome.missing and not cant_tell(verdict)):
+    if not outcome.holds or outcome.struck:
         first = said()[0].step
         if not saved(ONCE_MORE, first):
             store.add_step(case.number, ONCE_MORE, seconds=0, text="The judge hears what the checks found, and gets one more try")
         try:
             if not any(step.kind == NOT_CHECKED and (step.text or "").startswith(NO_SECOND) for step in store.steps(case.number)):
-                verdict, outcome, side = one_try(verdict, outcome.problems)
+                second = one_try(verdict, outcome.problems)
+                if outcome.holds and not second[1].holds:  # a cause that holds isn't lost over one sentence
+                    store.add_step(case.number, CHECKED, seconds=0, text="The second answer doesn't hold, so the first one stays, without its wrong sentence")
+                else:
+                    verdict, outcome, side = second
         except Stop as stop:  # no time, calls or money left, or the AI is down. Then the first try stays, with what's wrong in it
             store.add_step(case.number, NOT_CHECKED, seconds=0, text=f"{NO_SECOND}: {stop}")
 
@@ -274,6 +279,6 @@ def judge(case: Case, desk: Receipts, began: float, store: Store, settings: Sett
                    case.alarm, desk.frozen_at.date(), team, settings.known_services, separate)
     blamed = [outcome.blamed] if outcome.blamed and sure and not outcome.crossed_out else []
     hidden = {one.where for one in store.judged(case.number) if not one.allowed}
-    report = report.model_copy(update={"checks": outcome.checks, "warnings": warnings(desk, team, blamed, report.first_action, hidden)})
+    report = report.model_copy(update={"crossed_out": [*report.crossed_out, *outcome.struck], "checks": outcome.checks, "warnings": warnings(desk, team, blamed, report.first_action, hidden)})
     store.finish(case.number, outcome.causes, report, outcome.state)
     return outcome.state

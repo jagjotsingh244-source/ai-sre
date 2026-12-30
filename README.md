@@ -56,7 +56,7 @@ Orange is AI, green is plain code, blue is the world outside.
 2. **Measure:** when did it start, how many requests fail, what do the errors say, what changed before, is anything missing?
 3. **Investigate:** an AI (Gemini Hydrogen) picks up to ten more tests. All its tools only read. A small AI looks at each kind of log line alone first, and hides the ones that give orders or say who's to blame.
 4. **Judge:** a second AI call sees only the receipts. It never hears what the first one believes.
-5. **Check:** plain code measures every receipt again, compares each number in the text, and clears changes that can't have done it. A check that couldn't be done never counts as passed.
+5. **Check:** plain code measures every receipt again, compares each number in the text and the minutes next to it, and clears changes that can't have done it. A check that couldn't be done never counts as passed.
 6. **Report:** the cause, how sure it is, one suggested first action and who to call. A person decides.
 
 A case stops at 3 minutes, 10 picked tests, 15 AI calls or $0.25. **[ARCHITECTURE.md](ARCHITECTURE.md)** goes through one case second by second, says why it's built this way, and answers the questions people ask.
@@ -125,7 +125,9 @@ The same tests on each version:
 
 **What the agent adds comes after the answer.** Every sentence shows its proof. Plain code has already gone through it, and what doesn't hold is crossed out. And it can go on to a repair that was tried on a copy, waits for two yeses and is counted afterwards.
 
-**Where it's still weak:** 9 of its 138 statements are wrong, all in the same way: a real number next to the wrong minutes, or under the wrong name. The checks don't see that yet. It's the next thing to repair.
+**Where it's still weak:** 9 of its 138 statements are wrong, all in the same way: a real number next to the wrong minutes, or under the wrong name. These answers are from version 1, and the checks didn't see it then.
+
+**That's repaired now, as far as plain code can.** A number belongs to its minutes. On the same sentences the check finds 8 of the 9 wrong ones, and refuses none of the 123 true ones. The AI hears what's wrong and gets one more try. If the sentence is still wrong, only that sentence is crossed out, and the cause stands. Two things to know: the rule was written with these nine in view, so new mistakes may look different. And the real AI hasn't run with it yet, so the 89% above is still the last measured number.
 
 **What would decide it:** incidents with far more records than fit into one prompt. That test isn't done yet.
 
@@ -287,7 +289,7 @@ git clone shop.bundle environment/shop
 PASSCODE=just-looking-around DATABASE_URL=none uv run python -m aisre.foundation.evidence INC-010 receipts
 ```
 
-**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,517 take about 3 minutes:
+**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,717 take about 3 minutes:
 
 ```bash
 npm --prefix aisre/dashboard ci
@@ -442,5 +444,6 @@ Each step is one pull request with its tests. Steps 1 to 8 are version 1, 9 to 1
 | [12. Did it help?](https://github.com/jagjotsingh244-source/ai-sre/pull/14) | After a change it counts real checkouts for 5 to 10 minutes, and says "fixed", "not fixed" or "too few customers to tell". A fix can be undone, with two new yeses. One real repair plays online for everybody. The ways that broke version 1 were tried again on version 2 | `aisre/recovery`, `aisre/proof` |
 | [13. Learn from past cases](https://github.com/jagjotsingh244-source/ai-sre/pull/15) | You say if an answer was right. Then a case that begins in the same way starts with a hint, and the hint is never proof. A new model or prompt first has to pass four locked incidents. Three faults are repaired | `aisre/memory`, `aisre/proof` |
 | [14. Group a storm](https://github.com/jagjotsingh244-source/ai-sre/pull/17) | 20 alarms about 3 problems open 3 cases instead of 20. The page says why each alarm joined, and one click gives it its own case. All twenty promises run with one command | `aisre/intake/storm.py`, `aisre/changes/needs.py` |
+| [15. Numbers and their minutes](https://github.com/jagjotsingh244-source/ai-sre/pull/22) | A real number next to the wrong minutes is found. The AI gets one more try, and then only that sentence is crossed out. The receipt about the alarms says when each one rang | `aisre/check/same_number.py`, `aisre/receipts` |
 
 </details>

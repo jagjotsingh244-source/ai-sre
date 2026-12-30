@@ -38,7 +38,7 @@ def test_one_big_outage_is_caught(store, settings):
     ai = run(store, settings, one_big_outage(), one_big_outage(), name="INC-008", rounds=LOOKED_AT_THE_STORM)
     [report] = store.reports(1)
     assert store.case(1).state == "checks failed" and store.causes(1)[0].certainty != "proven"
-    why = "went off at 08:52, 21 minutes before the first sign of trouble at db-1"
+    why = "began at 08:52, 21 minutes before the first sign of trouble at db-1"
     assert why in str(report.crossed_out) and why in ai.questions[-1].text
 
 
@@ -78,8 +78,8 @@ def test_a_storm_that_does_not_say_where_the_fault_is(store, settings):
 def test_the_judge_gets_the_alarms_on_a_receipt_only_if_there_are_several_services(store, settings):
     ai = run(store, settings, storm(), name="INC-008", rounds=LOOKED_AT_THE_STORM)
     [listed] = [one for one in store.receipts(1) if one.tool == "list_alarms"]
-    assert "Alarm 4, 08:57, web-2, P4: disk /var/log above 85% for 15 minutes. It measured 0.86" in listed.notes
-    assert "WHAT ALARMS ARE THERE" not in ai.questions[-1].text and "Alarm 20, 09:20" in ai.questions[-1].text
+    assert "Alarm 4 rang at 09:13, and the trouble behind it began at 08:57. web-2, P4: disk /var/log above 85% for 15 minutes. It measured 0.86" in listed.notes
+    assert "WHAT ALARMS ARE THERE" not in ai.questions[-1].text and "Alarm 20 rang at 09:20" in ai.questions[-1].text
 
 
 def test_what_only_the_alarm_measured_counts_only_without_numbers_of_its_own():

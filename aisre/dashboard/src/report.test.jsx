@@ -80,6 +80,15 @@ test('checks failed: a clear warning, and the bad sentence is crossed out with t
   expect(document.querySelector('.big').textContent).not.toContain(cause.sentence)
 })
 
+test('one crossed-out sentence is shown too when the cause stands, without the warning', async () => {
+  const why = '13 of 977 is the number for 03:10 to 03:35, not for 03:15 to 03:28'
+  await finished('cause found', { reports: [{ ...report, crossed_out: [{ text: 'A sentence with the wrong minutes', why }] }] })
+  expect(document.querySelector('s').textContent).toBe('A sentence with the wrong minutes')
+  expect(text()).toContain(why)
+  expect(text()).not.toContain("Don't act on this answer")
+  expect(document.querySelector('.big').textContent).toContain(cause.sentence)
+})
+
 test('how sure each cause is, with a word of its own and receipts that open', async () => {
   const more = [['proven', '2 receipts from 2 kinds of records speak for it: logs, numbers'], ['not enough proof', 'Only 1 receipt from logs speaks for it'], ['ruled out', 'Code cleared it, see R2']]
   await finished('cause found', { causes: more.map(([certainty, why]) => ({ ...cause, certainty, why, link_only_in_code: certainty === 'proven' ? 'No log names the coupon' : null })) })

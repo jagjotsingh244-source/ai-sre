@@ -38,7 +38,7 @@ export function Answer({ one, report, causes, hidden = [], ...chips }) {
           <ul>{hidden.map((text, i) => <li key={i}><span className="mono">{text.where}</span>: {text.text}<br /><span className="small">{text.why}</span></li>)}</ul></details></section>}
       <div className="why">
         {STORY.filter(([part]) => report[part].length).map(([part, title]) => <section key={part}><h2>{title}</h2><p><Claims claims={report[part]} {...chips} /></p></section>)}
-        {failed && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small"><Linked text={`${bad.why}.`} {...chips} /></span></p>)}</section>}
+        {report.crossed_out.length > 0 && <section><h2>Crossed out</h2>{report.crossed_out.map((bad, i) => <p key={i}><s>{bad.text}</s> <span className="small"><Linked text={`${bad.why}.`} {...chips} /></span></p>)}</section>}
         {failed && report.missing?.length > 0 && <section><h2>What's missing</h2>{report.missing.map((one, i) => <p key={i}><Linked text={`${one}.`} {...chips} /></p>)}</section>}
       </div>
       <div className="two">
