@@ -17,6 +17,12 @@ NAMES = {"INC-801": "INC-010", "INC-802": "INC-003", "INC-803": "INC-010", "INC-
 HERE = Path(exam.__file__).parent
 
 
+@pytest.fixture(autouse=True)
+def money_of_its_own(monkeypatch):
+    """What the project really spent is no business of these tests. Else they fail as soon as the $20 are nearly used up."""
+    monkeypatch.setenv("USD_SPENT_OUTSIDE", "0")
+
+
 @pytest.fixture
 def made_up(tmp_path, monkeypatch):
     """A folder with four incidents and, as in the real one, one that isn't part of the exam."""

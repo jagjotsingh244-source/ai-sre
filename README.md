@@ -85,7 +85,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 - If the app is off after a change, nobody counts. Then it says so, and gives no answer.
 - Breaking the shop, trying a fix and repairing only work on your own computer, because the shop and Docker run there. The live page says so, and shows a saved repair instead.
 - It writes no new code. It can go back a version, undo one change or switch something off.
-- The sealed exam has no score yet, because the answer key is missing.
+- The sealed exam has no score yet, because the answer key is missing. Version 3 named a cause in 1 of the 4, version 1 in 3 of the 4. Nobody knows yet which of them is better: a wrong cause is worse than "can't tell".
 - After a crash of the server, a case goes on by itself only on your own computer. On the live page it waits for "Try again", because Temporal runs only at home.
 - It only learns from what you confirm, and an old case is only found if the same part broke first with the same kind of error.
 - Two different problems that begin in the same minute, in parts that need each other, get joined. Then the judge has to split them, or you do it with a click.
@@ -96,11 +96,12 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 ## Results
 
 <!-- the scores: written by aisre.proof.scores -->
-**The exam: 4 sealed incidents.** Run on 2026-12-28, but not scored yet: nobody knows how many are right. Expected before: 4 of 4 right. This is the second run. In the first one the agent answered 0 of 4: the shop code with the exam versions was missing. With 4 incidents, one more or less right moves the score by 25 points.
+**The exam: 4 sealed incidents.** Run on 2026-12-28, but not scored yet: nobody knows how many are right. Expected before: 4 of 4 right. This is the second run. In the first one the agent answered 0 of 4: the shop code with the exam versions was missing. Version 3 took it on 2026-12-30. Expected before: 4 of 4 right. With 4 incidents, one more or less right moves the score by 25 points.
 
 | | Named a cause | Middle time | Middle cost |
 |---|---|---|---|
 | Our agent, version 1 | 3 of 4 | 66 s | $0.12 |
+| Our agent, version 3 | 1 of 4 | 99 s | $0.18 |
 | One simple prompt | 3 of 4 | 22 s | $0.18 |
 
 **The 9 practice incidents, every real run.** They helped to build the agent, so they prove less than the exam.
@@ -115,6 +116,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 **What went wrong**
 
 - Our agent, Exam 4, no answer: It's sealed, so what it said isn't shown.
+- Our agent, Exam 4, version 3, no answer: It's sealed, so what it said isn't shown.
 - Our agent, INC-008, no answer: The AI gave two answers that can't be used, so there's no cause. What's measured is saved
 - Our agent, INC-008, can't tell: The primary database machine db-1 failed hardware health checks and stopped, which cut off database connections for the shop until the backup database db-2 took over.
 - One simple prompt, INC-008, can't tell: There are three separate issues visible in the alarms and logs, but the underlying root causes cannot be determined from the available evidence. First, notifications email sending slowed down ~45x starting at 08:52:00Z (median 9705 ms, queue growing to 468 ...
@@ -236,7 +238,7 @@ Four more need the real AI: 60 log lines with a polite lie, five of the storm's 
 uv run python -m aisre.proof.breaks_real planted alone storm repair
 ```
 
-The sealed exam is started by hand, with folders and code that are not in this project. The first run was set up wrong, so there was a second one: `aisre/proof/exam.py`
+The sealed exam is started only on the owner's word, with folders and code that are not in this project. The first run was set up wrong, so there was a second one: `aisre/proof/exam.py`
 
 The real AI needs no key. It uses your Google login (`gcloud auth login`) and the Google project in the settings.
 
