@@ -28,7 +28,7 @@ flowchart TB
         direction LR
         alarm(["Alarm"]) --> measure["<b>Measure</b><br/>five tests,<br/>always the same"]
         measure --> investigate["<b>Investigate</b><br/>an AI picks<br/>up to ten more"]
-        investigate --> judge["<b>Judge</b><br/>a second AI call<br/>sees only receipts"]
+        investigate --> judge["<b>Judge</b><br/>a second call sees<br/>only the receipts"]
         judge --> check["<b>Check</b><br/>plain code<br/>measures again"]
         check --> report["<b>Report</b><br/>cause, proof,<br/>first action"]
     end
@@ -88,15 +88,27 @@ On 29 December 2026 our practice shop was broken on purpose, in the same way: 50
 
 ## Why there are three versions
 
-Each version repairs what the one before got wrong. The last column is the same test, before and after.
+Each version repairs what the one before got wrong.
 
-| | What was missing before | What it added | Before → after |
+- **Version 1 finds the cause and proves it.** Receipts, a separate judge, and checks in plain code. It only reads.
+- **Version 2 survives trouble, and repairs.** Version 1 stood still when the server died or a tool got stuck, and once it was wrong, but sure. So now a case goes on by itself, a gate hides lines that give orders, and "couldn't be checked" never counts as passed. New is the repair: the lab, two yeses, one change, and "Did it help?"
+- **Version 3 handles a storm, and remembers.** 20 alarms had opened 20 cases. So now alarms that belong together share one. The owner can confirm an answer, and a case that begins in the same way gets a hint. A new model or prompt first has to pass a locked test.
+
+The same tests on each version:
+
+| | Version 1 | Version 2 | Version 3 |
 |---|---|---|---|
-| **Version 1** finds the cause | An AI's answer came without proof | Receipts, a judge of its own, checks in plain code. It only reads | 20 of 21 practice runs right. Never wrong but sure there |
-| **Version 2** survives trouble, and repairs | When the storm's alarms came alone, one answer was wrong, but sure. A dead server or a stuck tool needed a person. It couldn't repair anything | "Couldn't be checked" never counts as passed. It goes on after a crash. The gate for log lines. The lab, two yeses, one change, "Did it help?" | Wrong but sure, for storm alarms alone: 1 of 5 → 0 of 5<br>The server dies: a person has to notice → it goes on after 1 second |
-| **Version 3** handles a storm, and learns | 20 alarms opened 20 cases. It forgot every case. Nobody noticed if a new prompt made it worse | Alarms that belong together share a case. A hint from confirmed cases. A new model or prompt first has to pass a locked test | The last of 20 alarms waited: 1,155 s → 93 s, with a stand-in for the AI<br>Tests saved by the hint: 0 |
+| Practice runs with the right cause | 20 of 21 | 18 of 19 | 4 of 4, only the locked ones |
+| A storm's alarms, not sent together: wrong, but sure | **1 of 5** | 0 of 5 | 0 of 3 cases |
+| The server dies in the middle | A person has to notice and click | Goes on 1 second after the restart | The same |
+| The AI is down for a while | Stops | Waits, and goes on by itself | The same |
+| A tool gets stuck | Everything stands still | Cut off after 10 seconds | The same |
+| A lie planted in the logs | Reached the AI in 1 of 2 runs | Hidden from it | Not repeated |
+| 20 alarms one by one: the last one waits | 1,229 s | 1,155 s | **93 s** |
+| A repair | Only by hand | After two yeses, on our practice shop | The same |
+| Tests saved by a hint from a past case | | | 0 |
 
-**What didn't get better:** the hint has saved nothing so far. And in the sealed exam version 3 named a cause in 1 of 4 incidents, version 1 in 3 of 4. Nobody can say which is better until the exam is scored.
+**What didn't get better:** the hint has saved nothing so far. And in the sealed exam version 3 named a cause in 1 of 4 incidents, version 1 in 3 of 4. Nobody can say which is better until the exam is scored. The server, the AI that's down, the stuck tool and the waiting were tested with a stand-in for the AI, everything else with the real one.
 
 ## Is it better than one big prompt?
 
@@ -261,15 +273,20 @@ Marked by one set of rules for both. The simple prompt isn't asked what kind of 
 
 **Without installing anything:** open the [live page](https://ai-sre-736055374166.asia-south1.run.app) and watch a case. Starting a new one needs a passcode.
 
-**On your computer** you need [uv](https://docs.astral.sh/uv/). These need no key and cost nothing. The first one unpacks the shop's code with its 63 versions, the second shows one incident's evidence, and the third plays a saved case from the live page:
+**In your terminal,** with [uv](https://docs.astral.sh/uv/) and nothing else. This plays a saved case from the live page:
 
 ```bash
-git clone shop.bundle environment/shop
-uv run python -m aisre.foundation.evidence INC-010 receipts
 uv run aisre watch INC-010
 ```
 
-The tests need no key either, but they need Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
+**Measure something yourself,** without any AI. The first line unpacks the shop's code with its 63 versions. The settings ask for a passcode and a database, but looking at evidence uses neither, so any words will do:
+
+```bash
+git clone shop.bundle environment/shop
+PASSCODE=just-looking-around DATABASE_URL=none uv run python -m aisre.foundation.evidence INC-010 receipts
+```
+
+**The tests** cost nothing and need no key. They need the shop's code from above, and Postgres installed, because they start a throwaway one of their own: `uv run pytest -q`
 
 <details>
 <summary>The app itself, and working on a case with the real AI</summary>
@@ -336,7 +353,7 @@ Start the app in another window. Open "Break the shop", enter the passcode and c
 <details>
 <summary>Every other command: evidence, breaks, practice runs, the locked test</summary>
 
-Look at one incident's evidence, without any AI. The last line shows what happens when somebody changes a number on a receipt:
+These need the shop's code and a filled-in `.env`, as above. Look at one incident's evidence, without any AI. The last line shows what happens when somebody changes a number on a receipt:
 
 ```bash
 uv run python -m aisre.foundation.evidence INC-010
@@ -345,7 +362,7 @@ uv run python -m aisre.foundation.evidence INC-007 can_reach 1b1b994
 uv run python -m aisre.foundation.evidence INC-010 receipts --change "2=900 of 2,418 requests failed"
 ```
 
-See what happens when the AI breaks, never stops, takes too long or is down. The AI is fake, the database is thrown away afterwards, and it costs nothing. Then open http://localhost:8090, with the passcode it prints. Without a word at the end it lists all kinds. `crash` tells you how to kill the server:
+See what happens when the AI breaks, never stops, takes too long or is down. The AI is fake, the database is thrown away afterwards, and it costs nothing. Build the page first, as above. Then open http://localhost:8090, with the passcode it prints. Without a word at the end it lists all kinds. `crash` tells you how to kill the server:
 
 ```bash
 uv run python -m aisre.proof.try_it down
