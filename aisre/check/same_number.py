@@ -6,7 +6,7 @@ nor a single "at 03:15". If one part of a sentence names two stretches of time, 
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import NamedTuple
@@ -253,14 +253,19 @@ def _not_when_it_rang(part: str, receipts: list[Receipt], first: datetime, last:
         yield f"The alarms rang at {', '.join(f'{one:%H:%M}' for one in sorted(rang))}"
 
 
-def in_the_wrong_place(text: str, receipts: list[Receipt], first: datetime, last: datetime, known: set[str]) -> list[str]:
-    """Real numbers and times that stand next to the wrong minutes or under the wrong name. first, last: the first and the last minute of the records."""
-    homes = [home for one in receipts if one.tool in COUNTS_MINUTES for home in _homes(one, first, last)]
+def in_the_wrong_place(text: str, receipts: list[Receipt], first: datetime, last: datetime, known: set[str],
+                       there: Callable[[Receipt, Span], Receipt | None] = lambda receipt, minutes: None) -> list[str]:
+    """Real numbers and times that stand next to the wrong minutes or under the wrong name. first, last: the first and the last minute of the records.
+    there: asks a receipt's question again for other minutes."""
+    counted = [one for one in receipts if one.tool in COUNTS_MINUTES]
+    homes = [home for one in counted for home in _homes(one, first, last)]
     elsewhere = {value for one in receipts if one.tool not in COUNTS_MINUTES for _, value, *_ in _read(_on(one)).numbers}
     wrong = []
     for part in CLAUSES.split(text):
-        if spans := _spans(part, first, last):
-            wrong += _wrong_minutes(part, homes, elsewhere, spans, _at(part, first))
+        if (spans := _spans(part, first, last)) and _wrong_minutes(part, homes, elsewhere, spans, _at(part, first)):
+            # The receipt is about other minutes. The number may still be right for these, so they're measured before the sentence falls
+            measured = [home for one in counted for span in spans if (new := there(one, span)) for home in _homes(new, first, last)]
+            wrong += _wrong_minutes(part, [*homes, *measured], elsewhere, spans, _at(part, first))
         wrong += [*_wrong_name(part, homes, known), *_not_when_it_rang(part, receipts, first, last)]
     return list(dict.fromkeys(wrong))
 
@@ -294,4 +299,13 @@ class SameNumber:
             first, last = self._desk.records.first, self._desk.records.last
         except Refused:  # a whole file is gone, so nobody knows where the records begin and end
             return None
-        return ". ".join(in_the_wrong_place(text, [self._receipts[number] for number in named], first, last, set(self._desk.settings.known_services))) or None
+        return ". ".join(in_the_wrong_place(text, [self._receipts[number] for number in named], first, last, set(self._desk.settings.known_services), self._there)) or None
+
+    def _there(self, receipt: Receipt, minutes: Span) -> Receipt | None:
+        """The same question for other minutes. It's only looked at and never kept. None: it couldn't be measured, and that's no yes."""
+        asked = {name: value for name, value in receipt.asked.items() if name != "details"} | {"start": minutes.start.isoformat(), "end": minutes.end.isoformat()}
+        desk, limit = self._desk.opened_again(), self._desk.settings.tool_seconds
+        try:
+            return desk.measure(receipt.question, receipt.tool, **asked) if limit is None else desk.measure_apart(receipt.question, receipt.tool, asked, limit)
+        except Exception:
+            return None
