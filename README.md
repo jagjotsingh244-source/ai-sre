@@ -6,7 +6,27 @@ When an online shop breaks, this agent finds out why, and proves it. It works li
 
 **[Open the map](https://jagjotsingh244-source.github.io/ai-sre/)**: click through every part of the design and see how they fit together.
 
-How it works on an alarm:
+## From the first try to version 3
+
+| | First small try | Version 1 | Version 2 | Version 3 |
+|---|---|---|---|---|
+| What's new | An agent on eight incidents, once each | Finds the cause and proves it. It only reads | Survives a crash. Repairs our practice shop after two yeses | Learns from confirmed cases. Groups a storm of alarms |
+| Practice incidents, right | 7 of 8 | 20 of 21 | 18 of 19 | 4 of 4, only the locked ones |
+| Wrong there, but sure | 0 | 0 | 0 | 0 |
+| A storm's alarms, not sent together: wrong, but sure | | 1 of 5 | 0 of 5 | 0 of 3 cases |
+| Sealed exam: named a cause. **Not scored yet** | | 3 of 4 | Didn't take it | 1 of 4 |
+| Middle time and cost for a practice case | 53 s, $0.08 | 66 s, $0.12 | 66 s, $0.11 | 77 s, $0.12 |
+| 20 alarms, one by one: the last one waited | | 1,229 s | 1,155 s | 93 s, as 3 cases |
+| From the alarm to a proven repair | | 9 min, by hand | 10 min, a script said the yeses | Not repeated |
+| Promises kept | | 10 of 10 | 16 of 16 | 20 of 20 |
+
+**What got better:** it breaks less, waits less, and in these tests it stopped being sure and wrong. **What didn't:** it doesn't find more causes than one simple prompt, which got 8 of 9 right in 20 seconds. The hint from past cases has saved nothing so far. And in the exam version 3 named fewer causes than version 1. Nobody can say if that's better or worse until the exam is scored.
+
+The waiting times are with a stand-in for the AI. All the details are under [Results](#results).
+
+## How it works
+
+On an alarm:
 
 1. **Intake** checks the alarm, hides personal data and opens one case, even if the same alarm comes twice. Alarms that belong together share a case. The clock is frozen: nothing newer than the alarm exists for the case.
 2. **Investigate** takes the same five measurements every time. Then an AI (Gemini Hydrogen) picks up to ten more, and has to try to prove its favourite cause wrong. All its tools only read.
@@ -148,7 +168,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 | Five storm alarms alone, with the real AI | Three right, one honest "can't tell", and one sure and wrong: the full disk, "Proven" | None was sure and wrong. postgres, P1: the checks refused its answer. auth, P1: the dead database, proven. checkout, P1: the dead database, proven. notifications, P3: no answer. the disk of web-2, P4: can't tell | All 20 came one by one, and became 3 cases for $0.58. None was sure and wrong. 4 alarms, first notifications, P3: no answer. 2 alarms, first web-2, P4: no answer. 14 alarms, first postgres, P1: the dead database, proven. The longest wait was 180 s |
 | A whole repair, with the real AI | By hand, with a script for the yeses: repaired 3 min 12 s after the alarm, proven after 9 min | With a script for the yeses: repaired 4 min 34 s after the alarm, and after 10 min 2 s it said "Fixed" | Not repeated |
 
-**The twenty promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-29. 11 to 20 can be checked only on the owner's Mac, because the practice shop runs there: 10 of 10 kept on the same day.
+**The twenty promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-30. 11 to 20 can be checked only on the owner's Mac, because the practice shop runs there: 10 of 10 kept on the same day.
 <!-- the end of the scores -->
 
 Marked by one set of rules for both. The simple prompt isn't asked what kind of cause it is. So where it blames no change, its words decide. 8 of its 9 answers come from a first small test on the same day.
