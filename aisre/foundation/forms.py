@@ -194,7 +194,7 @@ class Report(Form):
     first_action: FirstAction
     call: list[Text]
     warnings: list[Text]
-    crossed_out: list[CrossedOut] = []  # added in step 5. If something is in here, the checks failed
+    crossed_out: list[CrossedOut] = []  # added in step 5. If the checks failed, this is why. Else a single sentence fell, and the cause stands
     # Added in step 6
     missing: list[Text] = []  # why there isn't enough proof. If something is in here, it can't tell
     side_by_side: list[NextTo] = []

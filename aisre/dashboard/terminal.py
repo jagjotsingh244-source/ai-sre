@@ -110,8 +110,9 @@ def answer_lines(body: dict[str, Any]) -> list[str]:
     for part, title in STORY.items():
         if report[part]:
             lines += [title, _claims(report[part]), ""]
-    if state == "checks failed":
+    if report["crossed_out"]:  # also if only a single sentence fell and the cause stands
         lines += ["Crossed out", *(f"- {bad['text']} {bad['why']}." for bad in report["crossed_out"]), ""]
+    if state == "checks failed":
         if report["missing"]:
             lines += ["What's missing", *(f"- {one}." for one in report["missing"]), ""]
     action = report["first_action"]
