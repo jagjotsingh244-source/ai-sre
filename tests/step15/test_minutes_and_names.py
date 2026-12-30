@@ -78,6 +78,12 @@ def test_records_that_go_past_midnight():
     assert see("From 00:05 to 00:20, 13 of 977 requests failed.")
 
 
+def test_a_day_that_does_not_exist_in_a_log_line_stops_nothing():
+    """Log lines come from outside, so anything may stand in them."""
+    odd = receipt("search_logs", value="978 of 2,418 requests failed", notes=["2 times: broken since 2026-99-99 10:00, from 2026-02-30 25:00 to 2026-13-01 09:00"])
+    assert wrong("From 14:03 to 14:24, 978 of 2,418 requests failed.", [odd]) == [] and wrong("Since 2026-02-30 14:10, 978 of 2,418 requests failed.", [odd])
+
+
 def test_an_old_alarm_receipt_does_not_say_when_it_rang_so_nothing_is_claimed():
     old = receipt("list_alarms", "14:03", "14:03", asked={}, notes=["Alarm 1, 14:03, checkout, P1: failing"])
     assert wrong("At 14:03, an alarm went off.", [old]) == []

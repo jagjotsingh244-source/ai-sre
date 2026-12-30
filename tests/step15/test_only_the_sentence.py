@@ -55,7 +55,8 @@ def test_a_false_number_still_fails_everything(store, settings):
     assert {one.text for one in store.reports(1)[0].crossed_out} >= {"979 of 2,418 checkout requests failed.", BAD}
 
 
-@pytest.mark.parametrize("second", [down(403), verdict(happened=[said("At 14:07:01 a new version went live.", 4)])])
+@pytest.mark.parametrize("second", [
+    down(403), verdict(happened=[said("At 14:07:01 a new version went live.", 4)]), verdict(tie=True)], ids=["no answer", "a false time", "too little proof"])
 def test_a_second_answer_that_fails_or_never_comes_does_not_replace_a_cause_that_holds(store, settings, second):
     run(store, settings, MISPLACED, second)
     assert store.case(1).state == "cause found" and [one.text for one in store.reports(1)[0].crossed_out] == [BAD]

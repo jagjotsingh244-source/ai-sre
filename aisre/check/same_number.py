@@ -160,7 +160,10 @@ class Home(NamedTuple):
 
 def _moment(day: str | None, clock: str, near: datetime) -> datetime:
     """A time without a day is the next one after near, because records may go past midnight."""
-    at = datetime.fromisoformat(f"{day or near.date()} {clock:0>5}").replace(tzinfo=UTC)
+    try:
+        at = datetime.fromisoformat(f"{day or near.date()} {clock:0>5}").replace(tzinfo=UTC)
+    except ValueError:  # a log line may name a day that doesn't exist
+        return _moment(None, clock, near)
     return at if day or at >= minute_of(near) else at + timedelta(days=1)
 
 

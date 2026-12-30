@@ -264,8 +264,8 @@ def judge(case: Case, desk: Receipts, began: float, store: Store, settings: Sett
         try:
             if not any(step.kind == NOT_CHECKED and (step.text or "").startswith(NO_SECOND) for step in store.steps(case.number)):
                 second = one_try(verdict, outcome.problems)
-                if outcome.holds and second[1].crossed_out:  # a cause that holds isn't lost over one sentence
-                    store.add_step(case.number, CHECKED, seconds=0, text="The second answer failed the checks, so the first one stays, without its wrong sentence")
+                if outcome.holds and not second[1].holds:  # a cause that holds isn't lost over one sentence
+                    store.add_step(case.number, CHECKED, seconds=0, text="The second answer doesn't hold, so the first one stays, without its wrong sentence")
                 else:
                     verdict, outcome, side = second
         except Stop as stop:  # no time, calls or money left, or the AI is down. Then the first try stays, with what's wrong in it
