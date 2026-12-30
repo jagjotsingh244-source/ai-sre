@@ -433,32 +433,40 @@ def _a_guide(desk: Receipts, guide: str) -> Found:
     return Found(answer, answer.value, None, answer.notes)
 
 
-def _alarm_text(number: int, alert: Alert) -> str:
+def _alarm_text(number: int, alert: Alert, rang: bool) -> str:
+    """Both times first, so a long text can't cut them off. rang=False: the way receipts were made before, with only the time the trouble began."""
     measured = f". It measured {alert.value:g}" if alert.value is not None else ""
-    return hide(f"Alarm {number}, {alert.started_at.astimezone(UTC):%H:%M}, {alert.service}, {alert.severity}: {alert.symptom}{measured}")[:LONGEST_TEXT]
+    began, what = f"{alert.started_at.astimezone(UTC):%H:%M}", f"{alert.service}, {alert.severity}: {alert.symptom}{measured}"
+    if not rang:
+        return hide(f"Alarm {number}, {began}, {what}")[:LONGEST_TEXT]
+    if alert.fired_at is None:
+        return hide(f"Nobody wrote down when alarm {number} rang. The trouble behind it began at {began}. {what}")[:LONGEST_TEXT]
+    return hide(f"Alarm {number} rang at {alert.fired_at.astimezone(UTC):%H:%M}, and the trouble behind it began at {began}. {what}")[:LONGEST_TEXT]
 
 
-def _alarms(desk: Receipts, chosen: list[tuple[int, Alert]], question: str, value: str | None, notes: list[str]) -> Found:
-    times = [alert.started_at.astimezone(UTC) for _, alert in chosen]
-    answer = Answer(tool="list_alarms", question=question, file="alert.json", sources=["alarms"], fields=["service", "started_at", "symptom", "value"],
-                    data_from=min(times), data_to=max(times), value=value, total=len(chosen), rows=[], notes=[*notes, *(_alarm_text(*one) for one in chosen)])
+def _alarms(desk: Receipts, chosen: list[tuple[int, Alert]], question: str, value: str | None, notes: list[str], rang: bool) -> Found:
+    began = [alert.started_at.astimezone(UTC) for _, alert in chosen]
+    until = [*began, *(alert.fired_at.astimezone(UTC) for _, alert in chosen if rang and alert.fired_at)]
+    answer = Answer(tool="list_alarms", question=question, file="alert.json", sources=["alarms"], fields=["service", "started_at", *["fired_at"] * rang, "symptom", "value"],
+                    data_from=min(began), data_to=max(until), value=value, total=len(chosen), rows=[], notes=[*notes, *(_alarm_text(*one, rang) for one in chosen)])
     return Found(answer, value, None, answer.notes)
 
 
-def _all_alarms(desk: Receipts) -> Found:
+# rang: older receipts were made without it, and measuring them again has to give what stands on them
+def _all_alarms(desk: Receipts, rang: bool = False) -> Found:
     chosen = sorted(enumerate(desk.alarm.alerts, 1), key=lambda one: one[1].started_at)
-    return _alarms(desk, chosen, "all alarms", f"{len(chosen)} alarms from {len(desk.services)} services", [])
+    return _alarms(desk, chosen, "all alarms", f"{len(chosen)} alarms from {len(desk.services)} services", [], rang)
 
 
-def _alarms_of(desk: Receipts, service: str) -> Found:
+def _alarms_of(desk: Receipts, service: str, rang: bool = False) -> Found:
     """If a service has numbers of its own, its alarm only repeats them. Only without them the alarm is a measurement of its own."""
     chosen = [(number, alert) for number, alert in enumerate(desk.alarm.alerts, 1) if alert.service == service]
     if not chosen:
         raise Refused(f"No alarm went off for {service}")
     if desk.has_numbers(service):
-        return _alarms(desk, chosen, f"alarms of {service}", None, [f"{service} has numbers of its own, and its alarms only repeat them"])
-    measured = [_alarm_text(*one) for one in chosen if one[1].value is not None]
-    return _alarms(desk, chosen, f"alarms of {service}", measured[0] if measured else None, [f"Another system measured this. {service} has no numbers of its own in the records"])
+        return _alarms(desk, chosen, f"alarms of {service}", None, [f"{service} has numbers of its own, and its alarms only repeat them"], rang)
+    measured = [_alarm_text(*one, rang) for one in chosen if one[1].value is not None]
+    return _alarms(desk, chosen, f"alarms of {service}", measured[0] if measured else None, [f"Another system measured this. {service} has no numbers of its own in the records"], rang)
 
 
 TOOLS: dict[str, Callable[..., Found]] = {

@@ -215,10 +215,10 @@ def judge(case: Case, desk: Receipts, began: float, store: Store, settings: Sett
         """If several services raised an alarm, it can be several problems. The judge needs to see which alarm started when."""
         if len(desk.services) == 1:
             return
-        ask("Which alarms went off, and when?", "list_alarms")
+        ask("Which alarms went off, and when?", "list_alarms", rang=True)
         for service in desk.services:
             if not desk.has_numbers(service):
-                ask(f"What did the alarms of {service} measure?", "read_alarms", service=service)
+                ask(f"What did the alarms of {service} measure?", "read_alarms", service=service, rang=True)
         for service, trouble in desk.earlier_trouble().items():
             if desk.has_numbers(service):  # its errors stand in the logs. Being slow stands only in the numbers
                 ask(f"How slow was {service}, from its own first alarm on?", "read_number", service=service, number="p50_ms", start=trouble.isoformat())

@@ -42,7 +42,7 @@ def came_first(desk: Receipts, problem: Problem, change: str | None) -> CheckRes
     if place is None:
         return ends("couldn't be done", "The answer doesn't say where the fault is")
     first = min(problem.alarms, key=lambda number: alerts[number - 1].started_at)
-    alarm = f"Alarm {first} ({alerts[first - 1].service}) went off at {_started(alerts[first - 1])}"
+    alarm = f"The trouble behind alarm {first} ({alerts[first - 1].service}) began at {_started(alerts[first - 1])}"
     if sign is None:
         # Others may write about a place that wrote no warning itself. If they did so in time, that's a yes. If only later, it's no proof of anything
         named = desk.first_named(place)
