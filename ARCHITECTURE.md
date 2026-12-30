@@ -18,18 +18,19 @@ An alarm goes off in an online shop. The person on call would now read logs and 
 ## The whole journey in one picture
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 330, "rankSpacing": 34, "nodeSpacing": 44}}}%%
 flowchart TD
-    alarm(["An alarm goes off"]) --> intake["<b>Intake</b><br/>checks the alarm, hides personal data,<br/>opens one case, freezes the clock"]
+    alarm(["An alarm goes off"]) --> intake["<b>Intake</b><br/>opens one case, freezes the clock"]
     intake --> five["<b>Five first measurements</b><br/>the same in every case"]
-    five --> receipts[("<b>Receipts</b><br/>the number, what's normal,<br/>the exact lines")]
-    receipts --> gate{{"<b>Gate</b><br/>a small AI hides lines that<br/>give orders or name a culprit"}}
-    gate --> investigator["<b>Investigator</b><br/>picks the next tests, and tries to<br/>prove its own favourite wrong"]
-    investigator -- "up to 3 tests a round,<br/>10 in all" --> tools["<b>Ten tools</b><br/>they can only read"]
+    five --> receipts[("<b>Receipts</b><br/>number, normal value, exact lines")]
+    receipts --> gate{{"<b>Gate</b><br/>hides lines that give orders"}}
+    gate -- "up to 10 tests" --> investigator["<b>Investigator</b><br/>picks the next test, and tries<br/>to sink its own favourite"]
+    gate -- "then" --> judge["<b>Judge</b><br/>sees only receipts, and names<br/>the cause or says can't tell"]
+    investigator --> tools["<b>Ten tools</b><br/>they can only read"]
     tools --> receipts
-    gate -- "when the tests<br/>are done" --> judge["<b>Judge</b><br/>sees only the receipts, names<br/>the cause or says can't tell"]
     judge --> checks["<b>Checks</b><br/>measure again, and go<br/>through every sentence"]
-    checks -- "something is wrong:<br/>one more try" --> judge
-    checks --> report["<b>Report</b><br/>cause, proof, one first action,<br/>who to call"]
+    checks -- "wrong? one more try" --> judge
+    checks --> report["<b>Report</b><br/>cause, proof, one first action"]
     report --> person(["A person decides"])
 
     classDef ai fill:#ffe0b3,stroke:#b35c00,color:#1f1f1f
@@ -171,16 +172,17 @@ How sure it is gets counted, never asked: **proven**, **not enough proof** or **
 This only works for our own practice shop. It's a second copy of the shop on the owner's computer, with made-up customers. Everybody can [watch a real repair](https://ai-sre-736055374166.asia-south1.run.app/#/cases/INC-902/watch) on the live page.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 330, "rankSpacing": 34, "nodeSpacing": 44}}}%%
 flowchart TD
-    cause["<b>Cause found</b><br/>in our own practice shop"] --> lab["<b>Fix lab</b><br/>a copy in an empty room: it fails first,<br/>and with the fix it works"]
+    cause["<b>Cause found</b><br/>in our own practice shop"] --> lab["<b>Fix lab</b><br/>a copy fails first, then works with the fix"]
     lab --> yes1(["<b>First yes</b><br/>is it the right fix?"])
-    yes1 -- "at least 60 seconds" --> yes2(["<b>Second yes</b><br/>do it now?"])
     yes1 -- "no: look for another way" --> lab
+    yes1 -- "at least 60 seconds" --> yes2(["<b>Second yes</b><br/>do it now?"])
     yes2 --> dispatcher["<b>Dispatcher</b><br/>checks everything again,<br/>makes one change, once"]
     dispatcher --> counting["<b>Did it help?</b><br/>another part counts real checkouts"]
     counting --> fixed["<b>Fixed</b><br/>5 good minutes in a row"]
     counting --> notfixed["<b>Not fixed</b><br/>back to a person"]
-    counting --> few["<b>Too few customers<br/>to tell</b>"]
+    counting --> few["<b>Can't tell</b><br/>too few customers"]
 
     classDef code fill:#d7eee2,stroke:#17634a,color:#1f1f1f
     classDef person fill:#dbe6ff,stroke:#2f55a4,color:#1f1f1f
