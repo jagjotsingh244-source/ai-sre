@@ -1,13 +1,11 @@
 """Throwaway copies of the shop. They stand in tmp/ and are gone afterwards."""
 
-import os
 import shutil
 import socket
 import subprocess
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
-from itertools import count
 from pathlib import Path
 
 from tests.step2.practice import SETTINGS
@@ -28,7 +26,22 @@ def copy_of_the_shop(version: str = GOOD) -> Iterator[Path]:
         shutil.rmtree(there)
 
 
-_NEXT = count(20_000 + 200 * int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:]), 4)  # each process has its own ports, so tests side by side never meet
+def _own_ports() -> Iterator[int]:
+    """Tests run side by side, two runs can go at the same time, and a test can start tests of its own. So each process takes a block of ports that nobody has.
+    It keeps the first port of the block until it ends. That's the sign for everybody else."""
+    kept = []
+    for start in range(20_000, 32_000, 200):
+        sign = socket.socket()
+        try:
+            sign.bind(("127.0.0.1", start))
+        except OSError:
+            sign.close()
+            continue
+        kept.append(sign)
+        yield from range(start + 4, start + 200, 4)
+
+
+_NEXT = _own_ports()
 
 
 def free_port() -> int:
