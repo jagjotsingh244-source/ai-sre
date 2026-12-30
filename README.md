@@ -146,7 +146,7 @@ The first version is done, in eight steps. Steps 9 to 12 belong to the second ve
 | Five storm alarms alone, with the real AI | Three right, one honest "can't tell", and one sure and wrong: the full disk, "Proven" | None was sure and wrong. postgres, P1: the checks refused its answer. auth, P1: the dead database, proven. checkout, P1: the dead database, proven. notifications, P3: no answer. the disk of web-2, P4: can't tell | All 20 came one by one, and became 3 cases for $0.58. None was sure and wrong. 4 alarms, first notifications, P3: no answer. 2 alarms, first web-2, P4: no answer. 14 alarms, first postgres, P1: the dead database, proven. The longest wait was 180 s |
 | A whole repair, with the real AI | By hand, with a script for the yeses: repaired 3 min 12 s after the alarm, proven after 9 min | With a script for the yeses: repaired 4 min 34 s after the alarm, and after 10 min 2 s it said "Fixed" | Not repeated |
 
-**The twenty promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-29. 11 to 20 can be checked only on the owner's Mac, because the practice shop runs there: not kept in a saved run yet.
+**The twenty promises.** 1 to 10 on the live link: 10 of 10 kept on 2026-12-29. 11 to 20 can be checked only on the owner's Mac, because the practice shop runs there: 10 of 10 kept on the same day.
 <!-- the end of the scores -->
 
 Marked by one set of rules for both. The simple prompt isn't asked what kind of cause it is. So where it blames no change, its words decide. 8 of its 9 answers come from a first small test on the same day.
