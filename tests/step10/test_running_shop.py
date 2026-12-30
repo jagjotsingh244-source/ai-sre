@@ -1,6 +1,7 @@
 """Our practice shop, on a throwaway copy: what may be started, its customers, the two clicks."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -163,3 +164,15 @@ def test_a_whole_minute_has_80_to_120_checkouts_and_the_same_numbers_as_the_cust
     assert minute["checkouts"] == sum(one["what"] == "paid" for one in seen)
     for service in ("catalog", "cart", "checkout"):  # the shop's own lines against the customers' list. One request may end right on the minute
         assert abs(int(rows[service][2]) - sum(one["service"] == service for one in seen)) <= 2 and rows[service][3] == "0"
+
+
+def test_two_test_runs_at_the_same_time_never_share_a_port():
+    """While the shop changes its version, its port is free for a moment. If another run took the same one then, the shop didn't start, and its test failed."""
+    ask = "from tests.step10.practice import free_port; print(*[free_port() for _ in range(60)], flush=True); input()"
+    runs = [subprocess.Popen([sys.executable, "-c", ask], cwd=ROOT, env=os.environ | {"PYTEST_XDIST_WORKER": "gw0"}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(2)]
+    try:
+        one, other = (set(run.stdout.readline().split()) for run in runs)
+        assert len(one) == len(other) == 60 and not one & other
+    finally:
+        for run in runs:
+            run.communicate("\n")
