@@ -56,10 +56,15 @@ def test_a_false_number_still_fails_everything(store, settings):
 
 
 @pytest.mark.parametrize("second", [
-    down(403), verdict(happened=[said("At 14:07:01 a new version went live.", 4)]), verdict(tie=True)], ids=["no answer", "a false time", "too little proof"])
+    down(403), verdict(happened=[said("At 14:07:01 a new version went live.", 4)]), verdict(causes=[idea("A new version cut the connections", receipts_for=[4])])], ids=["no answer", "a false time", "too little proof"])
 def test_a_second_answer_that_fails_or_never_comes_does_not_replace_a_cause_that_holds(store, settings, second):
     run(store, settings, MISPLACED, second)
     assert store.case(1).state == "cause found" and [one.text for one in store.reports(1)[0].crossed_out] == [BAD]
+
+
+def test_if_the_judge_then_says_it_cannot_tell_that_counts(store, settings):
+    run(store, settings, MISPLACED, verdict(tie=True))
+    assert store.case(1).state == "can't tell"
 
 
 def test_a_crossed_out_sentence_clears_no_change(store, settings):
