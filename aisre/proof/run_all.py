@@ -7,7 +7,7 @@
 
 Each result is one more line in aisre/proof/results.jsonl, or rivals.jsonl, with its date, the version of the code and the model.
 The fake AI plays back what the real one said once. Where nothing is saved, it's an AI that doesn't answer.
-A real run stops before the money for the whole project is used up. No database remembers what it cost,
+With a limit for the whole project (USD_FOR_PROJECT), a real run stops before it is reached. No database remembers what it cost,
 so add it to usd_spent_outside in the settings right afterwards.
 """
 
@@ -87,7 +87,7 @@ def main(words: list[str]) -> int:
     results, work = asked.results or (RIVALS if asked.rival else RESULTS), ask_once if asked.rival else work_on
     rows = []
     with throwaway_postgres() as address:
-        spent = {} if asked.real else {"usd_already_spent": 0, "usd_spent_outside": 0}  # what's played back costs nothing, so the project's money can't stop it
+        spent = {} if asked.real else {"usd_already_spent": 0, "usd_spent_outside": 0}  # what's played back costs nothing, so a limit for the project can't stop it
         settings = Settings(_env_file=None, passcode="only-for-this-terminal", database_url=address.format("postgres"), **spent)
         with Store(settings.database_url.get_secret_value()) as store:
             for incident in asked.only:

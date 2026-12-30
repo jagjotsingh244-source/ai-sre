@@ -66,6 +66,7 @@ test('what the AI has cost today and in the whole project', () => {
   expect(show({ money })).toContain('$4.20 of $20')
   expect(show({ money })).not.toContain('role="alert"')
   expect(show({ money: { ...money, warning: 'The whole project has used $15.02 of the $20' } })).toContain('$15.02 of the $20')
+  expect(show({ money: { ...money, whole: null } })).toContain('$4.20 for the whole project')  // no limit, so none is named
   expect(show({})).not.toContain('$0.00 of')  // not loaded yet is never shown as nothing spent
 })
 

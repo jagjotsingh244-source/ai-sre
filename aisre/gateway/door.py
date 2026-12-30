@@ -20,7 +20,7 @@ from pydantic import ValidationError
 from aisre.foundation.forms import Form, Judged
 from aisre.foundation.privacy import hide
 from aisre.foundation.settings import Settings
-from aisre.gateway.money import NOT_ENOUGH, spent
+from aisre.gateway.money import NOT_ENOUGH, left
 from aisre.timeline.store import JUDGED, Store
 
 CHARACTERS_PER_TOKEN = 2.5  # fewer than in real text, so a guess is always on the expensive side
@@ -113,11 +113,11 @@ class Door:
     def _money_left(self) -> float:
         """What the next call may cost at most. Whatever limit is the closest decides."""
         case, limits = self._store.case(self._case), self._settings
-        return min(limits.usd_per_case - case.usd, limits.usd_for_project - spent(self._store, limits).project)
+        return min(limits.usd_per_case - case.usd, left(self._store, limits))
 
     def _too_little(self) -> Stop:
         limits, needed = self._settings, SHORTEST_ANSWER * self._price()[2]
-        if limits.usd_for_project - spent(self._store, limits).project < needed + NOT_ENOUGH:
+        if left(self._store, limits) < needed + NOT_ENOUGH:
             return NoMoney(f"The money for the whole project is used up, ${limits.usd_for_project:g}. What's measured is saved")
         return LimitReached(f"the ${limits.usd_per_case:.2f} for this case are used up")
 
