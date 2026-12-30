@@ -312,7 +312,7 @@ Most of these were tried for real, on version 1, 2 and 3. The table is in the [R
 
 ## How it's tested
 
-- **1,516 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 89 more for the page.
+- **1,517 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 89 more for the page.
 - **Twenty promises.** Each one is a test of its own, such as "it never blames an innocent change". [All twenty](README.md#what-it-promises).
 - **Nine practice incidents** with the real AI. Every run is kept, the bad ones too: [results.jsonl](aisre/proof/results.jsonl).
 - **The same breaks on every version:** the AI is down or hangs, the server is killed, 20 alarms come at once, a tool gets stuck.

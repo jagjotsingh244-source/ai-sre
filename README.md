@@ -276,6 +276,7 @@ Marked by one set of rules for both. The simple prompt isn't asked what kind of 
 **In your terminal,** with [uv](https://docs.astral.sh/uv/) and nothing else. This plays a saved case from the live page:
 
 ```bash
+git clone https://github.com/jagjotsingh244-source/ai-sre.git && cd ai-sre
 uv run aisre watch INC-010
 ```
 
@@ -286,7 +287,7 @@ git clone shop.bundle environment/shop
 PASSCODE=just-looking-around DATABASE_URL=none uv run python -m aisre.foundation.evidence INC-010 receipts
 ```
 
-**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,516 take about 3 minutes:
+**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,517 take about 3 minutes:
 
 ```bash
 npm --prefix aisre/dashboard ci
