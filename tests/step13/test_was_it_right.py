@@ -106,9 +106,10 @@ def test_what_the_page_shows(store):
     assert not locked["ask"] and "locked" in locked["why_not"]
 
 
-def test_only_the_owner_can_answer_and_everybody_can_read(client, store):
+def test_only_the_owner_can_answer_and_everybody_can_read(store, request):
     from tests.conftest import PASSCODE
-    number = put(store, "INC-901")
+    number = put(store, "INC-901")  # before the app starts. Else its worker could take the case while it's only half written
+    client = request.getfixturevalue("client")
     send = lambda **said: client.post(f"/api/cases/{number}/right", json=said)
     assert send(right=True).status_code == 401 and past(store) == []
     assert client.get(f"/api/cases/{number}").json()["memory"]["ask"]
