@@ -289,7 +289,7 @@ git clone shop.bundle environment/shop
 PASSCODE=just-looking-around DATABASE_URL=none uv run python -m aisre.foundation.evidence INC-010 receipts
 ```
 
-**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,717 take about 3 minutes:
+**The tests** cost nothing and need no key. They need the shop's code from above, Node for the page, and Postgres installed, because they start a throwaway one of their own. All 1,718 take about 3 minutes:
 
 ```bash
 npm --prefix aisre/dashboard ci

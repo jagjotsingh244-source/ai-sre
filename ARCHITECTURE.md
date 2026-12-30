@@ -263,7 +263,7 @@ Everything is in one Postgres database.
 | One tool | 10 seconds |
 | One question to the big AI | 80 seconds, and at most 3 tries |
 | Cases at once | 2. The most urgent waiting one is next |
-| The whole project | $20. If less than a whole case is left of it, no new case starts |
+| The whole project | No limit of its own. While it was built there was one, $20, and $19.72 of it was used. The page always shows the sum, and the setting `USD_FOR_PROJECT` brings a limit back. Only somebody with the passcode can start a case that costs money |
 | A yes | 30 minutes. At least 60 seconds between the two |
 | A test in the lab | 3 minutes, 768 MB, no internet |
 
@@ -314,11 +314,11 @@ Most of these were tried for real, on version 1, 2 and 3. The table is in the [R
 | The hint saved nothing | The failure was too easy | Nothing. The result stands above |
 | Two small cases of the storm got no answer | One answer of the AI was cut off, another never came, and the 3 minutes were over | Nothing yet |
 | Nine wrong sentences got past the checks | They look up each number and each time, but not if the two belong together. And the receipt about the alarms showed only when the trouble began, as if the alarm had rung then | Each number has to fit the minutes and the service next to it, and the receipt says both times. Eight of the nine are found now |
-| Playing back saved answers stopped after three incidents, with "the money is used up" | It counted the money that real runs had spent before, though a playback costs nothing | A playback starts at $0. A real run still stops at the limit |
+| Playing back saved answers stopped after three incidents, with "the money is used up" | It counted the money that real runs had spent before, though a playback costs nothing | A playback starts at $0 |
 
 ## How it's tested
 
-- **1,717 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 90 more for the page.
+- **1,718 tests** run in about 3 minutes, cost nothing and need no key. The AI in them is a stand-in. There are 90 more for the page.
 - **Twenty promises.** Each one is a test of its own, such as "it never blames an innocent change". [All twenty](README.md#what-it-promises).
 - **Nine practice incidents** with the real AI. Every run is kept, the bad ones too: [results.jsonl](aisre/proof/results.jsonl).
 - **The same breaks on every version:** the AI is down or hangs, the server is killed, 20 alarms come at once, a tool gets stuck.
@@ -343,7 +343,7 @@ Does the agent say more true things than one big prompt? Every sentence that sta
 
 **What the check finds now:** eight of the nine, and it refuses none of the 123 true sentences. Each of these sentences is a test: [test_every_looked_up_sentence.py](tests/step15/test_every_looked_up_sentence.py). The ninth can't be found this way. In INC-008 the time for one email is called the time for a whole batch. The number and its minutes are real, and no receipt says what the number is not. Three more things it doesn't look at: rounded shares such as "4 in 10", a number next to one single minute, and numbers written as words.
 
-**How far to trust that:** the rule was written with these nine sentences in view. On 259 sentences from later real runs it refused nine, and all nine have the same mistakes as these. But nobody has marked the rest of them, so there's no count of what it missed there. The real AI hasn't seen the new receipt about the alarms yet, because the money for it is nearly used up. So the table above stays as it was measured.
+**How far to trust that:** the rule was written with these nine sentences in view. On 259 sentences from later real runs it refused nine, and all nine have the same mistakes as these. But nobody has marked the rest of them, so there's no count of what it missed there. The real AI hasn't seen the new receipt about the alarms yet. So the table above stays as it was measured.
 
 **Of the six that the records don't show,** three are the headline, such as "about 4 in 10 customers". The records count requests, not customers.
 
@@ -379,7 +379,7 @@ No. It remembers only what the owner confirmed, and only as a hint. The model ne
 Not as it is. The idea carries over, the connections don't. It reads recorded files, so it needs connections to real logs, numbers and deploys. It has one owner, so it needs accounts and a real on-call list. The list of who needs whom would have to come from the company's own systems. And it was only tested on incidents of one small shop.
 
 **What comes next?**
-Three things, in this order. Run the practice incidents with the real AI once more, to see if tying each number to its minutes makes the answers truer. Then a harder test against the one big prompt, with more records than fit. Then the score of the exam, as soon as the answer key is there. The first two need more money than the project has left.
+Three things, in this order. Run the practice incidents with the real AI once more, to see if tying each number to its minutes makes the answers truer. Then a harder test against the one big prompt, with more records than fit. Then the score of the exam, as soon as the answer key is there. The first two cost real money: about $1 and, by a guess, about $5.
 
 ## Where to start reading the code
 
