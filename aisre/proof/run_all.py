@@ -87,7 +87,8 @@ def main(words: list[str]) -> int:
     results, work = asked.results or (RIVALS if asked.rival else RESULTS), ask_once if asked.rival else work_on
     rows = []
     with throwaway_postgres() as address:
-        settings = Settings(_env_file=None, passcode="only-for-this-terminal", database_url=address.format("postgres"))
+        spent = {} if asked.real else {"usd_already_spent": 0, "usd_spent_outside": 0}  # what's played back costs nothing, so the project's money can't stop it
+        settings = Settings(_env_file=None, passcode="only-for-this-terminal", database_url=address.format("postgres"), **spent)
         with Store(settings.database_url.get_secret_value()) as store:
             for incident in asked.only:
                 if asked.real and (no := may_start(store, settings)):
