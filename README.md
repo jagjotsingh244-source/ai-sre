@@ -2,7 +2,9 @@
 
 When an online shop breaks, this agent finds out why, and proves it. It works like a good car mechanic: not "your brakes are fine", but "I measured the pads, 7 mm, here's the photo."
 
-**[Open the live page](https://ai-sre-736055374166.asia-south1.run.app)** · **[How it works inside](ARCHITECTURE.md)** · **[Map of all parts](https://jagjotsingh244-source.github.io/ai-sre/)**
+**[Open the live page](https://ai-sre-736055374166.asia-south1.run.app)** · **[How it works inside](ARCHITECTURE.md)** · **[Map of all parts](https://jagjotsingh244-source.github.io/ai-sre/floorplan/)**
+
+On the map, click a card to read about it, double-click to look inside, and press **Flows** to follow one story step by step.
 
 [![A finished case. On the left the cause in two sentences and a warning about a log line that gives orders. On the right every measurement as a numbered receipt with its seconds and its cost](pictures/a-case.png)](https://ai-sre-736055374166.asia-south1.run.app/#/cases/INC-010)
 
